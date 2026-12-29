@@ -18,7 +18,7 @@ jobs:
       - name: Verify package and pinned source
         run: |
           cd prototype
-          echo 'bb2d329f0001766efd28a45bd734445fcdbb2f70c7b71949bbbf0bcafdd09a27  Primuse-Consolidated-P4.zip' | shasum -a 256 -c
+          echo '3eeb376db275c395151ab27550ad0534070b6e87b54f30f8ebaa5e91454fed62  Primuse-Consolidated-P4.zip' | shasum -a 256 -c
           unzip -q Primuse-Consolidated-P4.zip
       - uses: actions/checkout@v4
         with:
@@ -44,7 +44,7 @@ jobs:
       - name: Verify and unpack source package
         run: |
           cd prototype
-          echo 'bb2d329f0001766efd28a45bd734445fcdbb2f70c7b71949bbbf0bcafdd09a27  Primuse-Consolidated-P4.zip' | shasum -a 256 -c
+          echo '3eeb376db275c395151ab27550ad0534070b6e87b54f30f8ebaa5e91454fed62  Primuse-Consolidated-P4.zip' | shasum -a 256 -c
           unzip -q Primuse-Consolidated-P4.zip
       - uses: actions/checkout@v4
         with:
