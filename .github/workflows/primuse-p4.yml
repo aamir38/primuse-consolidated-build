@@ -1,0 +1,54 @@
+name: Primuse P4 macOS validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: primuse-p4-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: prototype
+          persist-credentials: false
+      - name: Verify and unpack source package
+        run: |
+          cd prototype
+          echo '607847f6c591d43b80982e73ded23afd977e56df13096ed44117562033636d85  Primuse-Consolidated-P4.zip' | shasum -a 256 -c
+          unzip -q Primuse-Consolidated-P4.zip
+      - uses: actions/checkout@v4
+        with:
+          repository: chenqi92/primuse
+          ref: d91b91108c028af628ff14db3f56f7e0606d0f4a
+          path: upstream
+          lfs: true
+          persist-credentials: false
+      - name: Build tools
+        run: |
+          xcodebuild -version
+          if ! command -v xcodegen >/dev/null || ! xcodegen --version | grep -q '2[.]46[.]0'; then
+            git clone --depth 1 --branch 2.46.0 https://github.com/yonaskolb/XcodeGen.git "$RUNNER_TEMP/XcodeGen"
+            (cd "$RUNNER_TEMP/XcodeGen" && swift build -c release --product xcodegen)
+            echo "$RUNNER_TEMP/XcodeGen/.build/release" >> "$GITHUB_PATH"
+          fi
+      - name: Check patch
+        run: python3 prototype/PrimuseP4/tests/test_patch.py upstream
+      - name: Compile and test, then attempt unsigned IPA
+        run: |
+          set -o pipefail
+          bash prototype/PrimuseP4/build-ios.sh "$GITHUB_WORKSPACE/upstream" --device 2>&1 | tee build.log
+      - name: Preserve build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: primuse-p4-build-evidence
+          path: |
+            build.log
+            upstream/PrimuseConsolidatedArtifacts/*.ipa
+            upstream/PrimuseConsolidatedTests-*.xcresult
+          if-no-files-found: warn
+          retention-days: 3
