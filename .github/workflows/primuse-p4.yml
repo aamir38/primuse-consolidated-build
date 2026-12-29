@@ -7,7 +7,33 @@ concurrency:
   group: primuse-p4-build
   cancel-in-progress: false
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: prototype
+          persist-credentials: false
+      - name: Verify package and pinned source
+        run: |
+          cd prototype
+          echo 'e6886549916bf3d1f8843e01abf6263913dd39d0b9de4bdf68762ee31fb95945  Primuse-Consolidated-P4.zip' | shasum -a 256 -c
+          unzip -q Primuse-Consolidated-P4.zip
+      - uses: actions/checkout@v4
+        with:
+          repository: chenqi92/primuse
+          ref: d91b91108c028af628ff14db3f56f7e0606d0f4a
+          path: upstream
+          lfs: true
+          persist-credentials: false
+      - name: Run source preflight
+        run: |
+          python3 prototype/PrimuseP4/tests/test_patch.py upstream
+          python3 prototype/PrimuseP4/install.py upstream
+          python3 prototype/PrimuseP4/preflight.py upstream --package prototype/PrimuseP4
   build:
+    needs: validate
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -18,7 +44,7 @@ jobs:
       - name: Verify and unpack source package
         run: |
           cd prototype
-          echo '607847f6c591d43b80982e73ded23afd977e56df13096ed44117562033636d85  Primuse-Consolidated-P4.zip' | shasum -a 256 -c
+          echo 'e6886549916bf3d1f8843e01abf6263913dd39d0b9de4bdf68762ee31fb95945  Primuse-Consolidated-P4.zip' | shasum -a 256 -c
           unzip -q Primuse-Consolidated-P4.zip
       - uses: actions/checkout@v4
         with:
