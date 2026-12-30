@@ -1,5 +1,5 @@
 # Primuse Bitrise shard workflows: replicate codemagic.yaml primuse-p17-full-1..6 /
-# .github/workflows/primuse-p18-shards.yml. Same SHA pins p14-p19, preflight,
+# .github/workflows/primuse-p18-shards.yml. Same SHA pins p14-p20, preflight,
 # XcodeGen 2.46.0 full distribution + preset assertions, targeted compile,
 # test-without-building shard (618 classes, round-robin, manifest identical).
 # Manual trigger only (no trigger_map) to protect free minutes:
@@ -13,7 +13,7 @@ app:
   - SHARD_COUNT: '6'
 workflows:
   primuse-shard:
-    description: 'Primuse full-suite shard: P14-P19 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
+    description: 'Primuse full-suite shard: P14-P20 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
     envs:
     - SHARD_COUNT: '6'
     meta:
@@ -22,7 +22,7 @@ workflows:
     steps:
     - git-clone@8: {}
     - script@1:
-        title: Layout pinned upstream + apply P14-P19 (SHA-pinned)
+        title: Layout pinned upstream + apply P14-P20 (SHA-pinned)
         inputs:
         - content: '#!/usr/bin/env bash
 
@@ -79,6 +79,12 @@ workflows:
             printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
 
             python3 p19.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+
+            python3 p20.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -119,7 +125,7 @@ workflows:
     - deploy-to-bitrise-io@2:
         is_always_run: true
   primuse-shard-0:
-    description: 'Primuse full-suite shard: P14-P19 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
+    description: 'Primuse full-suite shard: P14-P20 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
     envs:
     - SHARD_INDEX: '0'
     - SHARD_COUNT: '6'
@@ -129,7 +135,7 @@ workflows:
     steps:
     - git-clone@8: {}
     - script@1:
-        title: Layout pinned upstream + apply P14-P19 (SHA-pinned)
+        title: Layout pinned upstream + apply P14-P20 (SHA-pinned)
         inputs:
         - content: '#!/usr/bin/env bash
 
@@ -186,6 +192,12 @@ workflows:
             printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
 
             python3 p19.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+
+            python3 p20.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -226,7 +238,7 @@ workflows:
     - deploy-to-bitrise-io@2:
         is_always_run: true
   primuse-shard-1:
-    description: 'Primuse full-suite shard: P14-P19 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
+    description: 'Primuse full-suite shard: P14-P20 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
     envs:
     - SHARD_INDEX: '1'
     - SHARD_COUNT: '6'
@@ -236,7 +248,7 @@ workflows:
     steps:
     - git-clone@8: {}
     - script@1:
-        title: Layout pinned upstream + apply P14-P19 (SHA-pinned)
+        title: Layout pinned upstream + apply P14-P20 (SHA-pinned)
         inputs:
         - content: '#!/usr/bin/env bash
 
@@ -293,6 +305,12 @@ workflows:
             printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
 
             python3 p19.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+
+            python3 p20.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -333,7 +351,7 @@ workflows:
     - deploy-to-bitrise-io@2:
         is_always_run: true
   primuse-shard-2:
-    description: 'Primuse full-suite shard: P14-P19 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
+    description: 'Primuse full-suite shard: P14-P20 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
     envs:
     - SHARD_INDEX: '2'
     - SHARD_COUNT: '6'
@@ -343,7 +361,7 @@ workflows:
     steps:
     - git-clone@8: {}
     - script@1:
-        title: Layout pinned upstream + apply P14-P19 (SHA-pinned)
+        title: Layout pinned upstream + apply P14-P20 (SHA-pinned)
         inputs:
         - content: '#!/usr/bin/env bash
 
@@ -400,6 +418,12 @@ workflows:
             printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
 
             python3 p19.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+
+            python3 p20.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -440,7 +464,7 @@ workflows:
     - deploy-to-bitrise-io@2:
         is_always_run: true
   primuse-shard-3:
-    description: 'Primuse full-suite shard: P14-P19 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
+    description: 'Primuse full-suite shard: P14-P20 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
     envs:
     - SHARD_INDEX: '3'
     - SHARD_COUNT: '6'
@@ -450,7 +474,7 @@ workflows:
     steps:
     - git-clone@8: {}
     - script@1:
-        title: Layout pinned upstream + apply P14-P19 (SHA-pinned)
+        title: Layout pinned upstream + apply P14-P20 (SHA-pinned)
         inputs:
         - content: '#!/usr/bin/env bash
 
@@ -507,6 +531,12 @@ workflows:
             printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
 
             python3 p19.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+
+            python3 p20.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -547,7 +577,7 @@ workflows:
     - deploy-to-bitrise-io@2:
         is_always_run: true
   primuse-shard-4:
-    description: 'Primuse full-suite shard: P14-P19 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
+    description: 'Primuse full-suite shard: P14-P20 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
     envs:
     - SHARD_INDEX: '4'
     - SHARD_COUNT: '6'
@@ -557,7 +587,7 @@ workflows:
     steps:
     - git-clone@8: {}
     - script@1:
-        title: Layout pinned upstream + apply P14-P19 (SHA-pinned)
+        title: Layout pinned upstream + apply P14-P20 (SHA-pinned)
         inputs:
         - content: '#!/usr/bin/env bash
 
@@ -614,6 +644,12 @@ workflows:
             printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
 
             python3 p19.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+
+            python3 p20.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -654,7 +690,7 @@ workflows:
     - deploy-to-bitrise-io@2:
         is_always_run: true
   primuse-shard-5:
-    description: 'Primuse full-suite shard: P14-P19 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
+    description: 'Primuse full-suite shard: P14-P20 patch chain, preflight, XcodeGen distribution, targeted compile, test-without-building shard. All 6 shards green on same commit = full suite.'
     envs:
     - SHARD_INDEX: '5'
     - SHARD_COUNT: '6'
@@ -664,7 +700,7 @@ workflows:
     steps:
     - git-clone@8: {}
     - script@1:
-        title: Layout pinned upstream + apply P14-P19 (SHA-pinned)
+        title: Layout pinned upstream + apply P14-P20 (SHA-pinned)
         inputs:
         - content: '#!/usr/bin/env bash
 
@@ -721,6 +757,12 @@ workflows:
             printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
 
             python3 p19.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+
+            python3 p20.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 

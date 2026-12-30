@@ -1,6 +1,6 @@
 # Primuse CircleCI full-test shards: rename to .circleci/config.yml (browser).
 # Replicates GitHub primuse-p18-shards / Codemagic primuse-p17-full-1..6 exactly:
-# P13 SHA verify, p14-p19 SHA-pinned patch chain, test_patch/install/preflight,
+# P13 SHA verify, p14-p20 SHA-pinned patch chain, test_patch/install/preflight,
 # XcodeGen 2.46.0 full distribution + preset assertions, targeted compile via
 # build-ios.sh (PRIMUSE_FULL_TESTS=0), then test-without-building shard.
 # 618 test classes round-robin 6 shards; manifest identical across shards.
@@ -41,6 +41,9 @@ jobs:
           name: Apply P19
           command: bash circleci/apply-patch.sh p19.py 24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331
       - run:
+          name: Apply P20
+          command: bash circleci/apply-patch.sh p20.py 46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47
+      - run:
           name: Run source preflight
           command: bash circleci/preflight.sh
   shard:
@@ -58,7 +61,7 @@ jobs:
       - checkout
       - restore_cache:
           keys:
-            - primuse-circle-v1-{{ checksum "p19.py" }}
+            - primuse-circle-v1-{{ checksum "p20.py" }}
             - primuse-circle-v1-
       - run:
           name: Layout prototype and pinned upstream
@@ -82,6 +85,9 @@ jobs:
           name: Apply P19
           command: bash circleci/apply-patch.sh p19.py 24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331
       - run:
+          name: Apply P20
+          command: bash circleci/apply-patch.sh p20.py 46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47
+      - run:
           name: Run source preflight
           command: bash circleci/preflight.sh
       - run:
@@ -92,7 +98,7 @@ jobs:
           command: bash circleci/compile-shard.sh
           no_output_timeout: 90m
       - save_cache:
-          key: primuse-circle-v1-{{ checksum "p19.py" }}
+          key: primuse-circle-v1-{{ checksum "p20.py" }}
           paths:
             - ~/xcodegen-dist
             - ~/Library/Caches/org.swift.swiftpm
