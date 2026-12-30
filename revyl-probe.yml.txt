@@ -1,0 +1,50 @@
+name: Revyl API probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/revyl-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
+    steps:
+      - name: Call Revyl me and usage (no secret printed)
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          key = os.environ.get("REVYL_API_KEY", "")
+          print("secret_present:", bool(key), "secret_length:", len(key))
+          if not key:
+              sys.exit("REVYL_API_KEY secret is empty/missing")
+          ok = True
+          for name, path in [("me", "/api/v1/me"),
+                             ("usage", "/api/v1/execution/billing/usage/current-period")]:
+              req = urllib.request.Request(
+                  "https://backend.revyl.ai" + path,
+                  headers={"Accept": "application/json",
+                           "User-Agent": "muse-revyl-probe/1.0",
+                           "Authorization": "Bearer " + key})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      body = json.loads(r.read() or b"{}")
+                      print(name, "HTTP", r.status)
+                      if name == "usage":
+                          # numeric usage summary only; no identifiers
+                          def nums(d, p=""):
+                              if isinstance(d, dict):
+                                  for k, v in d.items(): nums(v, p + k + ".")
+                              elif isinstance(d, (int, float)) and not isinstance(d, bool):
+                                  print(" usage", p[:-1], "=", d)
+                          nums(body)
+                      else:
+                          print(" me_top_level_keys:", sorted(body) if isinstance(body, dict) else type(body).__name__)
+              except urllib.error.HTTPError as e:
+                  ok = False
+                  print(name, "HTTP", e.code, e.read()[:500].decode("utf-8", "replace"))
+          sys.exit(0 if ok else 1)
+          PY
