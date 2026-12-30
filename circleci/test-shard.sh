@@ -20,4 +20,6 @@ xcodebuild test-without-building -xctestrun "$xctestrun" \
   -destination "$DESTINATION" \
   -resultBundlePath "evidence/PrimuseShard${SHARD_INDEX}Tests-$(date +%s).xcresult" \
   -parallel-testing-enabled YES -parallel-testing-worker-count 1 \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+  -maximum-test-execution-time-allowance 600 \
   "${ONLY[@]}" 2>&1 | tee "evidence/shard${SHARD_INDEX}.log"

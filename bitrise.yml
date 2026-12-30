@@ -94,6 +94,12 @@ workflows:
 
             bash -n PrimuseP4/build-ios.sh
 
+            printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
+
+            python3 p22.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
             '
     - script@1:
         title: Run source preflight (test_patch, install, preflight)
@@ -210,6 +216,12 @@ workflows:
             printf ''%s  %s\n'' ''ffd71ecd17e6ddee9cf19f932d562678e737212bb95dffc30805af07f87ac103'' ''p21.py'' | shasum -a 256 -c
 
             python3 p21.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
+
+            python3 p22.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -332,6 +344,12 @@ workflows:
 
             bash -n PrimuseP4/build-ios.sh
 
+            printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
+
+            python3 p22.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
             '
     - script@1:
         title: Run source preflight (test_patch, install, preflight)
@@ -448,6 +466,12 @@ workflows:
             printf ''%s  %s\n'' ''ffd71ecd17e6ddee9cf19f932d562678e737212bb95dffc30805af07f87ac103'' ''p21.py'' | shasum -a 256 -c
 
             python3 p21.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
+
+            python3 p22.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -570,6 +594,12 @@ workflows:
 
             bash -n PrimuseP4/build-ios.sh
 
+            printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
+
+            python3 p22.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
             '
     - script@1:
         title: Run source preflight (test_patch, install, preflight)
@@ -689,6 +719,12 @@ workflows:
 
             bash -n PrimuseP4/build-ios.sh
 
+            printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
+
+            python3 p22.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
             '
     - script@1:
         title: Run source preflight (test_patch, install, preflight)
@@ -805,6 +841,12 @@ workflows:
             printf ''%s  %s\n'' ''ffd71ecd17e6ddee9cf19f932d562678e737212bb95dffc30805af07f87ac103'' ''p21.py'' | shasum -a 256 -c
 
             python3 p21.py "$PWD/upstream"
+
+            bash -n PrimuseP4/build-ios.sh
+
+            printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
+
+            python3 p22.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
