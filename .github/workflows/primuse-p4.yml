@@ -47,7 +47,7 @@ jobs:
       - name: Apply P17 to verified package
         run: |
           cd prototype
-          printf '%s  %s\n' '6e8da9fb64bed58081da67118e1b4626538cff23e76c7a31a8d8c1dd9f65ec4e' 'p17.py' | shasum -a 256 -c
+          printf '%s  %s\n' 'ca324fee947d59c8d518c9e006c55ebc4bbb626bd02cec4fadcc44ddee3ede18' 'p17.py' | shasum -a 256 -c
           python3 p17.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Run source preflight
@@ -94,7 +94,7 @@ jobs:
       - name: Apply P17 to verified package
         run: |
           cd prototype
-          printf '%s  %s\n' '6e8da9fb64bed58081da67118e1b4626538cff23e76c7a31a8d8c1dd9f65ec4e' 'p17.py' | shasum -a 256 -c
+          printf '%s  %s\n' 'ca324fee947d59c8d518c9e006c55ebc4bbb626bd02cec4fadcc44ddee3ede18' 'p17.py' | shasum -a 256 -c
           python3 p17.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Build tools
