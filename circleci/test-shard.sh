@@ -2,6 +2,7 @@
 # Test-only shard job: attach_workspace provides workspace-out/ (xctestrun +
 # products + shard args from the single build job). No layout/patch/compile.
 set -euo pipefail
+export PYTHONUTF8=1 LANG=C.UTF-8 LC_ALL=C.UTF-8
 # shellcheck disable=SC1091
 source circleci/simulator.sh
 resolve_simulator

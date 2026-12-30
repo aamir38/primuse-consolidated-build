@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """P19: simplify test-target expressions the GitHub Xcode/Swift rejects.
 
 GitHub shard runs (2026-12-30) failed targeted-test compilation where
@@ -40,7 +41,7 @@ for rel, (digest, pairs) in FILES.items():
     raw = (checkout / rel).read_bytes()
     if sha256(raw).hexdigest() != digest:
         raise ValueError('Pin mismatch: ' + rel)
-    text = raw.decode()
+    text = raw.decode("utf-8")
     for old, new in pairs:
         if text.count(old) != 1:
             raise ValueError('Missing or ambiguous anchor in ' + rel + ': ' + old[:70])
@@ -81,12 +82,12 @@ def once(s, old, new):
 
 # p18 has already merged its AmbientSoundMixer entry after P17_PAIRS;
 # insert P19_PAIRS spread before it.
-code = once(installer.read_text(),
+code = once(installer.read_text(encoding="utf-8"),
             'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS, ',
             extra + 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS, **P19_PAIRS, ')
-installer.write_text(code)
+installer.write_text(code, encoding="utf-8")
 
-suite = once(tests.read_text(), 'if __name__ == "__main__":', r"""
+suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r"""
     def test_p19_test_target_expressions_simplified(self):
         # GitHub Xcode rejected: explicit-signature Task.detached
         # closures capturing Self in scale tests (region-based
@@ -101,20 +102,20 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r"""
             'PlayByIDsScaleTests',
         ]
         for name in scale_files:
-            text = (self.root / f'PrimuseTests/{name}.swift').read_text()
+            text = (self.root / f'PrimuseTests/{name}.swift').read_text(encoding="utf-8")
             self.assertNotIn('() throws -> [String] in', text, name)
             self.assertNotIn('try Self.measureAll', text, name)
             self.assertIn(f'let lines: [String] = try await Task.detached(priority: .utility)', text, name)
             self.assertIn(f'try {name}.measureAll(', text, name)
-        backfill = (self.root / 'PrimuseTests/ReleaseCategoryBackfillScaleTests.swift').read_text()
+        backfill = (self.root / 'PrimuseTests/ReleaseCategoryBackfillScaleTests.swift').read_text(encoding="utf-8")
         self.assertNotIn('() throws -> String in', backfill)
         self.assertIn('Task.detached(priority: .utility) { [catalogPath] in', backfill)
-        discovery = (self.root / 'PrimuseTests/MusicDiscoveryEngineEquivalenceTests.swift').read_text()
+        discovery = (self.root / 'PrimuseTests/MusicDiscoveryEngineEquivalenceTests.swift').read_text(encoding="utf-8")
         self.assertIn('var songs: [Song] = []', discovery)
         self.assertIn('let dateAdded: Date = now.addingTimeInterval(-Double((index * 7919) % (90 * 86_400)))', discovery)
         self.assertIn('let idNumber: Int = (index % 997 == 0 && index > 0) ? index - 1 : index', discovery)
         self.assertNotIn('return (0..<count).map { index in', discovery)
-        listening = (self.root / 'PrimuseTests/ListeningFeaturesTests.swift').read_text()
+        listening = (self.root / 'PrimuseTests/ListeningFeaturesTests.swift').read_text(encoding="utf-8")
         self.assertIn('var items: [SpokenWordBookItem] = []', listening)
         self.assertIn('let snapshotIDs: [String] = snapshot.listeningEntries.map { $0.id }', listening)
         self.assertIn('XCTAssertEqual(snapshotIDs, [book2ID, book1ID])', listening)
@@ -126,4 +127,4 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r"""
             self.assertIn(rel, patcher.HASHES)
 
 if __name__ == "__main__":""")
-tests.write_text(suite)
+tests.write_text(suite, encoding="utf-8")

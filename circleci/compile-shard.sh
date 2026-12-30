@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Primuse CircleCI step script (extracted verbatim from config; see circleci-config.yml).
 set -euo pipefail
+export PYTHONUTF8=1 LANG=C.UTF-8 LC_ALL=C.UTF-8
 cd ci
 
 # --- Simulator resolution (CircleCI Xcode 26.4 executor ships no pre-created

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """P20: simplify stride/filter pixel-count expressions GitHub Swift times out on.
 
 GitHub shard run: FloatingLyricsTests.swift:455
@@ -32,7 +33,7 @@ for rel, (digest, pairs) in FILES.items():
     raw = (checkout / rel).read_bytes()
     if sha256(raw).hexdigest() != digest:
         raise ValueError('Pin mismatch: ' + rel)
-    text = raw.decode()
+    text = raw.decode("utf-8")
     for old, new in pairs:
         if text.count(old) != 1:
             raise ValueError('Missing or ambiguous anchor in ' + rel + ': ' + old[:70])
@@ -73,19 +74,19 @@ def once(s, old, new):
 
 # p18 has already merged its AmbientSoundMixer entry after P17_PAIRS;
 # insert P20_PAIRS spread before it.
-code = once(installer.read_text(),
+code = once(installer.read_text(encoding="utf-8"),
             'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS, **P19_PAIRS, ',
             extra + 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS, **P19_PAIRS, **P20_PAIRS, ')
-installer.write_text(code)
+installer.write_text(code, encoding="utf-8")
 
-suite = once(tests.read_text(), 'if __name__ == "__main__":', r"""
+suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r"""
     def test_p20_pixel_stride_expressions_simplified(self):
         # GitHub Swift timed out type-checking FloatingLyricsTests:455
         # stride/filter multi-term Int arithmetic; same shape in the
         # blue/alpha counts there, MissingArtwork pinkPixels and TV
         # saturatedPixels. Explicit loops, thresholds verbatim.
         patcher.patch(self.root)
-        floating = (self.root / 'PrimuseTests/FloatingLyricsTests.swift').read_text()
+        floating = (self.root / 'PrimuseTests/FloatingLyricsTests.swift').read_text(encoding="utf-8")
         self.assertIn('var changed: Int = 0', floating)
         self.assertIn('let totalDiff: Int = redDiff + greenDiff + blueDiff', floating)
         self.assertIn('if totalDiff > 12 { changed += 1 }', floating)
@@ -94,13 +95,13 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r"""
         self.assertIn('var allAlphaOpaque: Bool = true', floating)
         self.assertNotIn('.filter {', floating)
         self.assertNotIn('.allSatisfy { frame[$0] == 255 }', floating)
-        missing = (self.root / 'PrimuseTests/MissingArtworkRenderingTests.swift').read_text()
+        missing = (self.root / 'PrimuseTests/MissingArtworkRenderingTests.swift').read_text(encoding="utf-8")
         self.assertIn('if red > green + 40 && blue > green + 20 { count += 1 }', missing)
-        tv = (self.root / 'PrimuseTVTests/TVColorBackgroundIsolationTests.swift').read_text()
+        tv = (self.root / 'PrimuseTVTests/TVColorBackgroundIsolationTests.swift').read_text(encoding="utf-8")
         self.assertIn('let otherChannel: Int = channel == 0 ? 2 : 0', tv)
         self.assertIn('if value > green + 80 && value > other + 30 { count += 1 }', tv)
         for rel in patcher.P20_PAIRS:
             self.assertIn(rel, patcher.HASHES)
 
 if __name__ == "__main__":""")
-tests.write_text(suite)
+tests.write_text(suite, encoding="utf-8")

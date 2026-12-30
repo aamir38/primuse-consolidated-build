@@ -17,6 +17,7 @@
 # /usr/bin/ruby ships psych; a Homebrew ruby earlier in PATH may not.
 # Config PATH is system-first; this script proves it and repairs if needed.
 set -euo pipefail
+export PYTHONUTF8=1 LANG=C.UTF-8 LC_ALL=C.UTF-8
 echo "== tool audit =="
 for tool in git git-lfs rsync curl unzip shasum grep tee python3 ruby xcodebuild xcrun /usr/bin/plutil /usr/libexec/PlistBuddy; do
   if command -v "$tool" >/dev/null 2>&1; then

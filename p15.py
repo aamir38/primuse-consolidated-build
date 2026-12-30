@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """P15: prepare exact reversible edits from the verified upstream checkout."""
 from pathlib import Path
 from hashlib import sha256
@@ -18,7 +19,7 @@ def verified(path, digest):
     data = (checkout / path).read_bytes()
     if sha256(data).hexdigest() != digest:
         raise ValueError('Upstream changed: ' + path)
-    return data.decode()
+    return data.decode("utf-8")
 
 song = 'Primuse/Views/Library/SongListView.swift'
 audio = 'Primuse/Services/Audio/AudioSessionManager.swift'
@@ -97,7 +98,7 @@ extra = 'P15_PAIRS = {}\n'
 for path in pins:
     extra += f'HASHES[Path({path!r})] = {pins[path]!r}\nP15_PAIRS[Path({path!r})] = {pairs[path]!r}\n'
 extra += 'P15_FALLBACK = ' + repr(fallback) + '\n'
-code = once(installer.read_text(), 'def edits():\n    return {P14_ALERT:',
+code = once(installer.read_text(encoding="utf-8"), 'def edits():\n    return {P14_ALERT:',
     extra + 'def edits():\n    return {**P15_PAIRS, P14_ALERT:')
 code = once(code, 'VERTICAL_BAR: [(VERTICAL_BAR_OLD, VERTICAL_BAR_NEW)]',
     'VERTICAL_BAR: [(VERTICAL_BAR_OLD, VERTICAL_BAR_NEW), ("import SwiftUI\\nimport PrimuseKit", "import SwiftUI\\nimport PrimuseKit" + P15_FALLBACK)]')
@@ -127,13 +128,13 @@ SWIFT
 probe_feature PRIMUSE_NATIVE_OVERFLOW "$probe_dir/overflow.swift"
 probe_feature PRIMUSE_AUDIO_INTERRUPTION_API "$probe_dir/interruptions.swift"
 """
-script = once(build.read_text(), 'video_flags=(', probes + 'video_flags=(')
-suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
+script = once(build.read_text(encoding="utf-8"), 'video_flags=(', probes + 'video_flags=(')
+suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r'''
     def test_song_list_preserves_entire_modifier_chain(self):
         patcher.patch(self.root)
         path = Path('Primuse/Views/Library/SongListView.swift')
-        before = self.original[path].decode()
-        after = (self.root/path).read_text()
+        before = self.original[path].decode("utf-8")
+        after = (self.root/path).read_text(encoding="utf-8")
         normalized = after.replace("private var sortedSongContent: some View", "var body: some View")
         for declaration, base in [("private var filteredSongContent","sortedSongContent"),
                                   ("private var updatedSongContent","filteredSongContent"),
@@ -145,12 +146,12 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
 
     def test_overflow_and_interruptions(self):
         patcher.patch(self.root)
-        shared = (self.root/patcher.VERTICAL_BAR).read_text()
+        shared = (self.root/patcher.VERTICAL_BAR).read_text(encoding="utf-8")
         self.assertIn("!PRIMUSE_NATIVE_OVERFLOW",shared)
         self.assertIn("Menu { items }",shared)
         for path, pairs in patcher.P15_PAIRS.items():
             if "Audio" not in path.parts: continue
-            text = (self.root/path).read_text()
+            text = (self.root/path).read_text(encoding="utf-8")
             self.assertEqual(text.count("#if PRIMUSE_AUDIO_INTERRUPTION_API"),2)
             for old,new in pairs:
                 self.assertIn(old,new)
@@ -159,6 +160,6 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
             self.assertIn("options.contains(.shouldResume)",text)
 
 if __name__ == "__main__":''')
-installer.write_text(code)
-tests.write_text(suite)
-build.write_text(script)
+installer.write_text(code, encoding="utf-8")
+tests.write_text(suite, encoding="utf-8")
+build.write_text(script, encoding="utf-8")

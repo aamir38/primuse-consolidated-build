@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """P17: partition presentation-heavy view bodies codebase-wide.
 
 Run #23 failed RadioStationsView (7 sheets+4 alerts+2 confirmationDialogs
@@ -44,7 +45,7 @@ def split_view(rel, digest, line, decl, cuts):
     raw = (checkout / rel).read_bytes()
     if sha256(raw).hexdigest() != digest:
         raise ValueError('Pin mismatch: ' + rel)
-    lines = raw.decode().splitlines(keepends=True)
+    lines = raw.decode("utf-8").splitlines(keepends=True)
     i = line - 1
     if lines[i].strip() != decl + ': some View {':
         raise ValueError(rel + ' decl at ' + str(line) + ': ' + lines[i])
@@ -63,7 +64,7 @@ def split_view(rel, digest, line, decl, cuts):
     # Trade blank lines between declarations for seam lines, as separate
     # small pairs so the body pair never overlaps other patches' regions.
     text_all = ''.join(lines)
-    installer_text = installer.read_text()
+    installer_text = installer.read_text(encoding="utf-8")
     blank_pairs = []
     chosen = []
     candidates = [k for k in range(len(lines) - 1, 0, -1)
@@ -146,24 +147,24 @@ _traw = (checkout / _trel).read_bytes()
 _tdigest = '7d52f0e2e8dc618e912390b4445489aeeb514549fe804bcaecb9f2e873287b32'
 if sha256(_traw).hexdigest() != _tdigest:
     raise ValueError('Pin mismatch: ' + _trel)
-_told = _traw.decode()
+_told = _traw.decode("utf-8")
 if _told.count('request: answer)') != 7:
     raise ValueError('Expected 7 request: answer sites')
 _tnew = _told.replace('request: answer)', 'request: { self.answer($0) })')
 extra += f'HASHES[Path({_trel!r})] = {_tdigest!r}\nP17_PAIRS.setdefault(Path({_trel!r}), []).extend([({_told!r},{_tnew!r})])\n'
 
-code = once(installer.read_text(), 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS,',
+code = once(installer.read_text(encoding="utf-8"), 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS,',
             extra + 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS,')
 # P9 already edits NowPlayingView; merge instead of overwriting P17 pairs.
 code = once(code, 'PLAYLIST_LIST: PLAYLIST_LIST_PAIRS',
             'PLAYLIST_LIST: P17_PAIRS[PLAYLIST_LIST] + PLAYLIST_LIST_PAIRS')
 code = once(code, 'P9_NOW_PLAYING: P9_NOW_PLAYING_PAIRS',
             'P9_NOW_PLAYING: P17_PAIRS[P9_NOW_PLAYING] + P9_NOW_PLAYING_PAIRS')
-suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
+suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r'''
     def test_p17_exact_presentation_roundtrip(self):
         patcher.patch(self.root)
         for path, split_list in patcher.P17_SPLITS.items():
-            actual = (self.root / path).read_text()
+            actual = (self.root / path).read_text(encoding="utf-8")
             for old, new in patcher.edits()[path]:
                 if (old, new) not in patcher.P17_PAIRS[path]:
                     actual = actual.replace(new, old)
@@ -177,7 +178,7 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
                     self.assertEqual(actual.count(new_line), 1, str(path))
                     actual = actual.replace(new_line, old_line)
             self.assertEqual([l for l in actual.splitlines() if l],
-                             [l for l in self.original[path].decode().splitlines() if l],
+                             [l for l in self.original[path].decode("utf-8").splitlines() if l],
                              str(path))
 
     def test_p17_segments_carry_viewbuilder(self):
@@ -188,7 +189,7 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
         import re
         patcher.patch(self.root)
         for path, split_list in patcher.P17_SPLITS.items():
-            actual = (self.root / path).read_text()
+            actual = (self.root / path).read_text(encoding="utf-8")
             for signature, original, seams, returns in split_list:
                 if returns:
                     self.assertNotIn('@ViewBuilder', signature, str(path))
@@ -209,7 +210,7 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
 
     def test_p17_spoken_test_closure_wrapped(self):
         patcher.patch(self.root)
-        text = (self.root / 'PrimuseTests/SpokenChapterGeneratorTests.swift').read_text()
+        text = (self.root / 'PrimuseTests/SpokenChapterGeneratorTests.swift').read_text(encoding="utf-8")
         self.assertNotIn('request: answer)', text)
         self.assertEqual(text.count('request: { self.answer($0) })'), 7)
 
@@ -233,7 +234,7 @@ def presentation_chain_errors(root):
     pres = ('sheet', 'alert', 'confirmationDialog', 'fullScreenCover', 'popover')
     findings = []
     for path in sorted((root / "Primuse").rglob("*.swift")):
-        lines = path.read_text(errors="replace").splitlines()
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         i = 0
         while i < len(lines):
             m = re.match(r"^(\\s*)(?:@\\w+\\s+)?(?:private\\s+)?(?:var|func)\\s+(\\w+)[^{]*:\\s*some\\s+(?:View|ToolbarContent)\\b[^{]*\\{\\s*$", lines[i])
@@ -283,10 +284,13 @@ def presentation_chain_errors(root):
     return findings
 
 '''
-pf = preflight.read_text()
+pf = preflight.read_text(encoding="utf-8")
 pf = once(pf, 'def main():', gate + 'def main():')
 pf = once(pf, '    findings = swift_localization_errors(root)',
           '    findings = swift_localization_errors(root) + presentation_chain_errors(root)')
-installer.write_text(code)
-tests.write_text(suite)
-preflight.write_text(pf)
+pf = pf.replace(".read_text()", '.read_text(encoding="utf-8")')
+if not pf.startswith("# -*- coding"):
+    pf = "# -*- coding: utf-8 -*-\n" + pf
+installer.write_text(code, encoding="utf-8")
+tests.write_text(suite, encoding="utf-8")
+preflight.write_text(pf, encoding="utf-8")

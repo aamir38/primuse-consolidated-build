@@ -5,6 +5,7 @@
 # products + all shard args into workspace-out/ for persist_to_workspace.
 # Test jobs then run test-without-building against this bundle: no recompile.
 set -euo pipefail
+export PYTHONUTF8=1 LANG=C.UTF-8 LC_ALL=C.UTF-8
 # shellcheck disable=SC1091
 source circleci/simulator.sh
 resolve_simulator

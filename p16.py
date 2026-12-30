@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """Partition the three longest remaining chains of view event handlers."""
 import sys
 from pathlib import Path
@@ -21,7 +22,7 @@ def split_view(file, digest, line, decl, cuts):
     raw = (checkout / rel).read_bytes()
     if sha256(raw).hexdigest() != digest:
         raise ValueError('Pin mismatch: ' + rel)
-    lines = raw.decode().splitlines(keepends=True)
+    lines = raw.decode("utf-8").splitlines(keepends=True)
     i = line - 1
     if lines[i].strip() != decl + ': some View {':
         raise ValueError(rel)
@@ -62,14 +63,14 @@ split_view('ContentView','6fe456563e64ab69508688c9e8a35d86e960928222f4d08203c993
     ('rootFeedbackContent','.onChange(of: player.hasCurrentSong)'),
     ('rootNavigationContent','.fullScreenCover(isPresented: $showInitialOnboarding)')])
 
-code = once(installer.read_text(), 'def edits():\n    return {**P15_PAIRS,',
+code = once(installer.read_text(encoding="utf-8"), 'def edits():\n    return {**P15_PAIRS,',
     extra+'def edits():\n    return {**P15_PAIRS, **P16_PAIRS,')
 code = once(code, 'SEARCH: [(OLD, NEW)]', 'SEARCH: P16_PAIRS[SEARCH] + [(OLD, NEW)]')
-suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
+suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r'''
     def test_p16_exact_handler_roundtrip(self):
         patcher.patch(self.root)
         for path,(signature,original,seams) in patcher.P16_SPLITS.items():
-            actual = (self.root/path).read_text()
+            actual = (self.root/path).read_text(encoding="utf-8")
             if path == patcher.SEARCH:
                 self.assertIn(patcher.NEW,actual)
                 actual = actual.replace(patcher.NEW,patcher.OLD,1)
@@ -79,11 +80,11 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
             self.assertEqual(actual.count(signature),1)
             actual = actual.replace(signature,original)
             self.assertEqual([l for l in actual.splitlines() if l],
-                             [l for l in self.original[path].decode().splitlines() if l])
+                             [l for l in self.original[path].decode("utf-8").splitlines() if l])
 
 if __name__ == "__main__":''')
 # Ask the Swift driver to report independent errors when it supports the flag.
-script = once(build.read_text(),'video_flags=("OTHER_SWIFT_FLAGS=',r"""
+script = once(build.read_text(encoding="utf-8"),'video_flags=("OTHER_SWIFT_FLAGS=',r"""
 driver_help="$(xcrun swiftc -help-hidden 2>&1 || true)"
 driver_flags=""
 if [[ "$driver_help" == *"-continue-building-after-errors"* ]]; then
@@ -91,6 +92,6 @@ if [[ "$driver_help" == *"-continue-building-after-errors"* ]]; then
 fi
 """ + 'video_flags=("OTHER_SWIFT_FLAGS=')
 script = once(script, '$(inherited)$swift_defines"', '$(inherited)$swift_defines$driver_flags"')
-installer.write_text(code)
-tests.write_text(suite)
-build.write_text(script)
+installer.write_text(code, encoding="utf-8")
+tests.write_text(suite, encoding="utf-8")
+build.write_text(script, encoding="utf-8")

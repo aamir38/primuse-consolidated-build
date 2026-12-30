@@ -4,6 +4,7 @@
 # 2>&1 | tee evidence/preflight.log; shell pipefail preserves exit code),
 # so the exact failing check is in the stored artifact even on failure.
 set -xeuo pipefail
+export PYTHONUTF8=1 LANG=C.UTF-8 LC_ALL=C.UTF-8
 echo "preflight python3: $(command -v python3 || echo MISSING)"
 python3 --version
 python3 -c 'import sys; print("sys.executable:", sys.executable)'

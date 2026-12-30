@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """P18: activate the audio session before creating ambient-mixer voices.
 
 Codemagic build #2 (2026-12-30): AmbientSoundMixerTests
@@ -157,7 +158,7 @@ PAIRS = [
 raw = (checkout / REL).read_bytes()
 if sha256(raw).hexdigest() != DIGEST:
     raise ValueError('Pin mismatch: ' + REL)
-text = raw.decode()
+text = raw.decode("utf-8")
 for old, new in PAIRS:
     if text.count(old) != 1:
         raise ValueError('Missing or ambiguous anchor: ' + old[:70])
@@ -174,11 +175,11 @@ extra = (
     f'P18_PAIRS.setdefault(Path({REL!r}), []).extend({PAIRS!r})\n'
 )
 # Merge with p15's pairs for the same file instead of overwriting them.
-code = once(installer.read_text(), 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS,',
+code = once(installer.read_text(encoding="utf-8"), 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS,',
             extra + 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS, '
                     f'Path({REL!r}): P15_PAIRS[Path({REL!r})] + P18_PAIRS[Path({REL!r})],')
 
-suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
+suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r'''
     def test_p18_mixer_activates_session_before_creating_voices(self):
         # Codemagic build #2: voices were created before session
         # activation, so cold-start AVAudioPlayer creation could throw
@@ -186,7 +187,7 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
         # in both add and play, be skipped while interrupted/already
         # playing, and be consumed exactly once by startPlayback.
         patcher.patch(self.root)
-        text = (self.root / 'Primuse/Services/Audio/AmbientSoundMixer.swift').read_text()
+        text = (self.root / 'Primuse/Services/Audio/AmbientSoundMixer.swift').read_text(encoding="utf-8")
         self.assertEqual(text.count('activateSessionBeforeCreatingVoices()\n'), 2)
         for marker in ('voice = try makeVoice(url)', 'let voice = try makeVoice(url)'):
             voice_at = text.index(marker)
@@ -204,5 +205,5 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
 
 if __name__ == "__main__":''')
 
-installer.write_text(code)
-tests.write_text(suite)
+installer.write_text(code, encoding="utf-8")
+tests.write_text(suite, encoding="utf-8")

@@ -53,7 +53,7 @@ workflows:
 
         unzip -q Primuse-Consolidated-P13.zip
 
-        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''f06699ab6de950e3fb9ce96314c5cf7498f572da8be07c2fc2b753ff27003aa6'' ''p14.py'' | shasum -a 256 -c
 
         python3 p14.py
 
@@ -65,7 +65,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''771b616ddc6569ccb57eb54d9a8ad4cd4d5b8ed4357ae6bede24f1009f8dc561'' ''p15.py'' | shasum -a 256 -c
 
         python3 p15.py ../upstream
 
@@ -77,7 +77,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''75b5b62159f34b23f9099418d0c5f385f12118dc7070341745f8e2d0b5e1a980'' ''p16.py'' | shasum -a 256 -c
 
         python3 p16.py ../upstream
 
@@ -89,7 +89,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''44bb559f369bff913808f236d2c32d90426471cae4ac9424bd359882ade1aecb'' ''p17.py'' | shasum -a 256 -c
 
         python3 p17.py ../upstream
 
@@ -101,7 +101,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''2e93c8cc67d60faf4b707d538c5309feedbd4ba0e6114523f6821c83acdbc500'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
 
@@ -113,7 +113,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''c1ca9452e9c9bb3cfa05c85c612d321abe8bed3bcc128b0f52519b92a63dcc5b'' ''p19.py'' | shasum -a 256 -c
 
         python3 p19.py ../upstream
 
@@ -125,7 +125,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''50385619d5e1fafe95fabe03f28613689a70ba127a79b2dfd3898b83c81bcbc6'' ''p20.py'' | shasum -a 256 -c
 
         python3 p20.py ../upstream
 
@@ -221,7 +221,7 @@ workflows:
 
         unzip -q Primuse-Consolidated-P13.zip
 
-        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''f06699ab6de950e3fb9ce96314c5cf7498f572da8be07c2fc2b753ff27003aa6'' ''p14.py'' | shasum -a 256 -c
 
         python3 p14.py
 
@@ -233,7 +233,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''771b616ddc6569ccb57eb54d9a8ad4cd4d5b8ed4357ae6bede24f1009f8dc561'' ''p15.py'' | shasum -a 256 -c
 
         python3 p15.py ../upstream
 
@@ -245,7 +245,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''75b5b62159f34b23f9099418d0c5f385f12118dc7070341745f8e2d0b5e1a980'' ''p16.py'' | shasum -a 256 -c
 
         python3 p16.py ../upstream
 
@@ -257,7 +257,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''44bb559f369bff913808f236d2c32d90426471cae4ac9424bd359882ade1aecb'' ''p17.py'' | shasum -a 256 -c
 
         python3 p17.py ../upstream
 
@@ -269,7 +269,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''2e93c8cc67d60faf4b707d538c5309feedbd4ba0e6114523f6821c83acdbc500'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
 
@@ -281,7 +281,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''c1ca9452e9c9bb3cfa05c85c612d321abe8bed3bcc128b0f52519b92a63dcc5b'' ''p19.py'' | shasum -a 256 -c
 
         python3 p19.py ../upstream
 
@@ -293,7 +293,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''50385619d5e1fafe95fabe03f28613689a70ba127a79b2dfd3898b83c81bcbc6'' ''p20.py'' | shasum -a 256 -c
 
         python3 p20.py ../upstream
 
@@ -396,7 +396,7 @@ workflows:
 
         unzip -q Primuse-Consolidated-P13.zip
 
-        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''f06699ab6de950e3fb9ce96314c5cf7498f572da8be07c2fc2b753ff27003aa6'' ''p14.py'' | shasum -a 256 -c
 
         python3 p14.py
 
@@ -408,7 +408,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''771b616ddc6569ccb57eb54d9a8ad4cd4d5b8ed4357ae6bede24f1009f8dc561'' ''p15.py'' | shasum -a 256 -c
 
         python3 p15.py ../upstream
 
@@ -420,7 +420,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''75b5b62159f34b23f9099418d0c5f385f12118dc7070341745f8e2d0b5e1a980'' ''p16.py'' | shasum -a 256 -c
 
         python3 p16.py ../upstream
 
@@ -432,7 +432,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''44bb559f369bff913808f236d2c32d90426471cae4ac9424bd359882ade1aecb'' ''p17.py'' | shasum -a 256 -c
 
         python3 p17.py ../upstream
 
@@ -444,7 +444,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''2e93c8cc67d60faf4b707d538c5309feedbd4ba0e6114523f6821c83acdbc500'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
 
@@ -456,7 +456,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''c1ca9452e9c9bb3cfa05c85c612d321abe8bed3bcc128b0f52519b92a63dcc5b'' ''p19.py'' | shasum -a 256 -c
 
         python3 p19.py ../upstream
 
@@ -468,7 +468,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''50385619d5e1fafe95fabe03f28613689a70ba127a79b2dfd3898b83c81bcbc6'' ''p20.py'' | shasum -a 256 -c
 
         python3 p20.py ../upstream
 
@@ -571,7 +571,7 @@ workflows:
 
         unzip -q Primuse-Consolidated-P13.zip
 
-        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''f06699ab6de950e3fb9ce96314c5cf7498f572da8be07c2fc2b753ff27003aa6'' ''p14.py'' | shasum -a 256 -c
 
         python3 p14.py
 
@@ -583,7 +583,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''771b616ddc6569ccb57eb54d9a8ad4cd4d5b8ed4357ae6bede24f1009f8dc561'' ''p15.py'' | shasum -a 256 -c
 
         python3 p15.py ../upstream
 
@@ -595,7 +595,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''75b5b62159f34b23f9099418d0c5f385f12118dc7070341745f8e2d0b5e1a980'' ''p16.py'' | shasum -a 256 -c
 
         python3 p16.py ../upstream
 
@@ -607,7 +607,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''44bb559f369bff913808f236d2c32d90426471cae4ac9424bd359882ade1aecb'' ''p17.py'' | shasum -a 256 -c
 
         python3 p17.py ../upstream
 
@@ -619,7 +619,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''2e93c8cc67d60faf4b707d538c5309feedbd4ba0e6114523f6821c83acdbc500'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
 
@@ -631,7 +631,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''c1ca9452e9c9bb3cfa05c85c612d321abe8bed3bcc128b0f52519b92a63dcc5b'' ''p19.py'' | shasum -a 256 -c
 
         python3 p19.py ../upstream
 
@@ -643,7 +643,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''50385619d5e1fafe95fabe03f28613689a70ba127a79b2dfd3898b83c81bcbc6'' ''p20.py'' | shasum -a 256 -c
 
         python3 p20.py ../upstream
 
@@ -746,7 +746,7 @@ workflows:
 
         unzip -q Primuse-Consolidated-P13.zip
 
-        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''f06699ab6de950e3fb9ce96314c5cf7498f572da8be07c2fc2b753ff27003aa6'' ''p14.py'' | shasum -a 256 -c
 
         python3 p14.py
 
@@ -758,7 +758,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''771b616ddc6569ccb57eb54d9a8ad4cd4d5b8ed4357ae6bede24f1009f8dc561'' ''p15.py'' | shasum -a 256 -c
 
         python3 p15.py ../upstream
 
@@ -770,7 +770,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''75b5b62159f34b23f9099418d0c5f385f12118dc7070341745f8e2d0b5e1a980'' ''p16.py'' | shasum -a 256 -c
 
         python3 p16.py ../upstream
 
@@ -782,7 +782,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''44bb559f369bff913808f236d2c32d90426471cae4ac9424bd359882ade1aecb'' ''p17.py'' | shasum -a 256 -c
 
         python3 p17.py ../upstream
 
@@ -794,7 +794,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''2e93c8cc67d60faf4b707d538c5309feedbd4ba0e6114523f6821c83acdbc500'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
 
@@ -806,7 +806,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''c1ca9452e9c9bb3cfa05c85c612d321abe8bed3bcc128b0f52519b92a63dcc5b'' ''p19.py'' | shasum -a 256 -c
 
         python3 p19.py ../upstream
 
@@ -818,7 +818,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''50385619d5e1fafe95fabe03f28613689a70ba127a79b2dfd3898b83c81bcbc6'' ''p20.py'' | shasum -a 256 -c
 
         python3 p20.py ../upstream
 
@@ -921,7 +921,7 @@ workflows:
 
         unzip -q Primuse-Consolidated-P13.zip
 
-        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''f06699ab6de950e3fb9ce96314c5cf7498f572da8be07c2fc2b753ff27003aa6'' ''p14.py'' | shasum -a 256 -c
 
         python3 p14.py
 
@@ -933,7 +933,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''771b616ddc6569ccb57eb54d9a8ad4cd4d5b8ed4357ae6bede24f1009f8dc561'' ''p15.py'' | shasum -a 256 -c
 
         python3 p15.py ../upstream
 
@@ -945,7 +945,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''75b5b62159f34b23f9099418d0c5f385f12118dc7070341745f8e2d0b5e1a980'' ''p16.py'' | shasum -a 256 -c
 
         python3 p16.py ../upstream
 
@@ -957,7 +957,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''44bb559f369bff913808f236d2c32d90426471cae4ac9424bd359882ade1aecb'' ''p17.py'' | shasum -a 256 -c
 
         python3 p17.py ../upstream
 
@@ -969,7 +969,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''2e93c8cc67d60faf4b707d538c5309feedbd4ba0e6114523f6821c83acdbc500'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
 
@@ -981,7 +981,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''c1ca9452e9c9bb3cfa05c85c612d321abe8bed3bcc128b0f52519b92a63dcc5b'' ''p19.py'' | shasum -a 256 -c
 
         python3 p19.py ../upstream
 
@@ -993,7 +993,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''50385619d5e1fafe95fabe03f28613689a70ba127a79b2dfd3898b83c81bcbc6'' ''p20.py'' | shasum -a 256 -c
 
         python3 p20.py ../upstream
 
@@ -1096,7 +1096,7 @@ workflows:
 
         unzip -q Primuse-Consolidated-P13.zip
 
-        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''f06699ab6de950e3fb9ce96314c5cf7498f572da8be07c2fc2b753ff27003aa6'' ''p14.py'' | shasum -a 256 -c
 
         python3 p14.py
 
@@ -1108,7 +1108,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''771b616ddc6569ccb57eb54d9a8ad4cd4d5b8ed4357ae6bede24f1009f8dc561'' ''p15.py'' | shasum -a 256 -c
 
         python3 p15.py ../upstream
 
@@ -1120,7 +1120,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''75b5b62159f34b23f9099418d0c5f385f12118dc7070341745f8e2d0b5e1a980'' ''p16.py'' | shasum -a 256 -c
 
         python3 p16.py ../upstream
 
@@ -1132,7 +1132,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''44bb559f369bff913808f236d2c32d90426471cae4ac9424bd359882ade1aecb'' ''p17.py'' | shasum -a 256 -c
 
         python3 p17.py ../upstream
 
@@ -1144,7 +1144,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''2e93c8cc67d60faf4b707d538c5309feedbd4ba0e6114523f6821c83acdbc500'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
 
@@ -1156,7 +1156,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''c1ca9452e9c9bb3cfa05c85c612d321abe8bed3bcc128b0f52519b92a63dcc5b'' ''p19.py'' | shasum -a 256 -c
 
         python3 p19.py ../upstream
 
@@ -1168,7 +1168,7 @@ workflows:
 
         cd ci/prototype
 
-        printf ''%s  %s\n'' ''46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47'' ''p20.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''50385619d5e1fafe95fabe03f28613689a70ba127a79b2dfd3898b83c81bcbc6'' ''p20.py'' | shasum -a 256 -c
 
         python3 p20.py ../upstream
 
