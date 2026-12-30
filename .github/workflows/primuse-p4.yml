@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: primuse-p4-build
-  cancel-in-progress: false
+  group: primuse-p17-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -58,7 +58,7 @@ jobs:
   build:
     needs: validate
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -97,14 +97,30 @@ jobs:
           printf '%s  %s\n' '6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640' 'p17.py' | shasum -a 256 -c
           python3 p17.py ../upstream
           bash -n PrimuseP4/build-ios.sh
+      - name: Cache XcodeGen and SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/xcodegen-bin
+            ~/Library/Caches/org.swift.swiftpm
+            upstream/.primuse-consolidated-build/SourcePackages
+            upstream/.youtube-prototype-build-device/SourcePackages
+          key: primuse-mac-${{ runner.os }}-xcodegen2.46.0-${{ hashFiles('prototype/p17.py') }}
+          restore-keys: |
+            primuse-mac-${{ runner.os }}-xcodegen2.46.0-
       - name: Build tools
         run: |
           xcodebuild -version
-          if ! command -v xcodegen >/dev/null || ! xcodegen --version | grep -q '2[.]46[.]0'; then
-            git clone --depth 1 --branch 2.46.0 https://github.com/yonaskolb/XcodeGen.git "$RUNNER_TEMP/XcodeGen"
-            (cd "$RUNNER_TEMP/XcodeGen" && swift build -c release --product xcodegen)
-            echo "$RUNNER_TEMP/XcodeGen/.build/release" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/xcodegen-bin"
+          if [ ! -x "$RUNNER_TEMP/xcodegen-bin/xcodegen" ]; then
+            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+            printf '%s  %s\n' '4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806' "$RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-download"
+            cp "$(find "$RUNNER_TEMP/xcodegen-download" -type f -name xcodegen | head -n 1)" "$RUNNER_TEMP/xcodegen-bin/xcodegen"
+            chmod +x "$RUNNER_TEMP/xcodegen-bin/xcodegen"
           fi
+          echo "$RUNNER_TEMP/xcodegen-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/xcodegen-bin/xcodegen" --version | grep -q '2[.]46[.]0'
       - name: Check patch
         run: python3 prototype/PrimuseP4/tests/test_patch.py upstream
       - name: Compile and test, then attempt unsigned IPA
