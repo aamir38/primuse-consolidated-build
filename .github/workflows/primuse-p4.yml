@@ -101,26 +101,39 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            ${{ runner.temp }}/xcodegen-bin
+            ${{ runner.temp }}/xcodegen-dist
             ~/Library/Caches/org.swift.swiftpm
             upstream/.primuse-consolidated-build/SourcePackages
             upstream/.youtube-prototype-build-device/SourcePackages
-          key: primuse-mac-${{ runner.os }}-xcodegen2.46.0-${{ hashFiles('prototype/p17.py') }}
+          key: primuse-mac-v2-${{ runner.os }}-xcodegen2.46.0-${{ hashFiles('prototype/p17.py') }}
           restore-keys: |
-            primuse-mac-${{ runner.os }}-xcodegen2.46.0-
+            primuse-mac-v2-${{ runner.os }}-xcodegen2.46.0-
       - name: Build tools
         run: |
           xcodebuild -version
-          mkdir -p "$RUNNER_TEMP/xcodegen-bin"
-          if [ ! -x "$RUNNER_TEMP/xcodegen-bin/xcodegen" ]; then
+          if [[ -x "$RUNNER_TEMP/xcodegen-dist/bin/xcodegen" && -f "$RUNNER_TEMP/xcodegen-dist/share/xcodegen/SettingPresets/base.yml" ]]; then
+            echo "$RUNNER_TEMP/xcodegen-dist/bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/xcodegen-dist/bin:$PATH"
+          elif command -v xcodegen >/dev/null && xcodegen --version | grep -q '2[.]46[.]0'; then
+            :
+          else
             curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
-            printf '%s  %s\n' '4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806' "$RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
-            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-download"
-            cp "$(find "$RUNNER_TEMP/xcodegen-download" -type f -name xcodegen | head -n 1)" "$RUNNER_TEMP/xcodegen-bin/xcodegen"
-            chmod +x "$RUNNER_TEMP/xcodegen-bin/xcodegen"
+            echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+            rm -rf "$RUNNER_TEMP/xcodegen-dist"
+            mkdir -p "$RUNNER_TEMP/xcodegen-dist"
+            unzip -oq "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-dl"
+            cp -R "$RUNNER_TEMP/xcodegen-dl/xcodegen/." "$RUNNER_TEMP/xcodegen-dist/"
+            chmod +x "$RUNNER_TEMP/xcodegen-dist/bin/xcodegen"
+            echo "$RUNNER_TEMP/xcodegen-dist/bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/xcodegen-dist/bin:$PATH"
           fi
-          echo "$RUNNER_TEMP/xcodegen-bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/xcodegen-bin/xcodegen" --version | grep -q '2[.]46[.]0'
+          xcodegen --version | grep -q '2[.]46[.]0'
+          xcodegen_bin="$(python3 -c 'import os,shutil; print(os.path.realpath(shutil.which("xcodegen")))')"
+          presets="$(dirname "$xcodegen_bin")/../share/xcodegen/SettingPresets"
+          for f in base.yml Configs/debug.yml Configs/release.yml Platforms/iOS.yml Platforms/macOS.yml SupportedDestinations/iOS.yml SupportedDestinations/macOS.yml; do
+            test -f "$presets/$f" || { echo "XcodeGen preset missing: $presets/$f (binary: $xcodegen_bin)"; exit 1; }
+          done
+          echo "XcodeGen presets OK: $presets"
       - name: Check patch
         run: python3 prototype/PrimuseP4/tests/test_patch.py upstream
       - name: Compile and test, then attempt unsigned IPA
