@@ -1,4 +1,4 @@
-# Primuse P17+P18 split workflows: device/IPA + 6 full-suite shards. Same SHA pins/patch chain/preflight/gates as primuse-p17.
+# Primuse P17+P18+P19 split workflows: device/IPA + 6 full-suite shards. Same SHA pins/patch chain/preflight/gates as primuse-p17.
 # Full suite coverage: shard-manifest.txt (transitive XCTestCase closure, round-robin, disjoint, union=all).
 # IPA from device workflow is provisional until all 6 shard workflows pass on same commit.
 workflows:
@@ -104,6 +104,18 @@ workflows:
         printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P19
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+
+        python3 p19.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -248,6 +260,18 @@ workflows:
         printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P19
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+
+        python3 p19.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -403,6 +427,18 @@ workflows:
         bash -n PrimuseP4/build-ios.sh
 
         '
+    - name: Apply P19
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+
+        python3 p19.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
     - name: Run source preflight
       script: 'set -euo pipefail
 
@@ -550,6 +586,18 @@ workflows:
         printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P19
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+
+        python3 p19.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -705,6 +753,18 @@ workflows:
         bash -n PrimuseP4/build-ios.sh
 
         '
+    - name: Apply P19
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+
+        python3 p19.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
     - name: Run source preflight
       script: 'set -euo pipefail
 
@@ -856,6 +916,18 @@ workflows:
         bash -n PrimuseP4/build-ios.sh
 
         '
+    - name: Apply P19
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+
+        python3 p19.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
     - name: Run source preflight
       script: 'set -euo pipefail
 
@@ -1003,6 +1075,18 @@ workflows:
         printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
 
         python3 p18.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P19
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331'' ''p19.py'' | shasum -a 256 -c
+
+        python3 p19.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
