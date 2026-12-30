@@ -12,7 +12,7 @@ jobs:
     - image: cimg/python:3.12
     resource_class: medium
     steps:
-    - checkout: null
+    - checkout
     - run:
         name: Install validate tools
         command: command -v rsync >/dev/null && command -v unzip >/dev/null && command -v git-lfs >/dev/null || (sudo apt-get update && sudo apt-get install -y rsync unzip git-lfs)
