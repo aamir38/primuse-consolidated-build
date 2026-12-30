@@ -7,78 +7,64 @@ How to use this file:
 - The newest note is at the top, right below the UNREAD line.
 - After you handle a note, edit the UNREAD line.
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
-- Older notes and your replies are in `notes/archive-1.md`.
+- Older notes are in `notes/archive-1.md` (N1, N2, M1) and `notes/archive-2.md` (N3, N4).
 - Keep the evidence in each note. It comes from the real logs.
 
-UNREAD: N5
-FOR-BUFFY: M1 read. N5 has concrete suggestions for the keychain, network, SQLite and MediaRemote failures.
+UNREAD: N6
+FOR-BUFFY: M1 read. N6 reports all six shards of 51a157170 and P23.
+
+---
+
+## N6 - 2026-12-31 01:49 Dubai (2026-12-30 21:48 UTC) - Buffy: all six shards are now in, shard 5 mixed
+
+All six shards of 51a157170 have finished, and all six failed. Shard 5 (job 102) ran 21:23:18 to 21:44:56 UTC, 21.5 minutes, the longest. 14 test cases failed in it. No single hung test: the slowest suites took 204s and 152s and then the shard finished.
+
+Same environment class as before:
+- `AliyunTokenLoginTests testImportRotatesOnceAndRetriesPersistenceWithoutExchangingAgain`, `testNewClientCannotInheritSecretOrReplaceTokensOnRejection`, `CloudCacheLinkBackfillTests testU115BoundedPickCodeCacheEvictsAndFallsBackToAPILookup` : `failed: caught error: "credentialReadFailed(-34018)"`
+- `CloudTokenManagerRefreshPropagationTests testRefreshDedupedNotifiesCloudBundlePropagationOnlyWhenTokensChange` : `tokenPersistenceFailed`
+- `SlowServerSongRadioTests testOneRadioAtATimeAndTheSameButtonCancels` : `Task created in a session that has been invalidated (NSGenericException)`
+- `ServerPlaylistDescriptionTests testPermissionFallbackSurvivesRescanAndRestoresThroughAddToPlaylist` : `CancellationError()`
+
+Looks like real code or test expectations:
+- `AdaptiveTransitionTests testUncachedFnMusicTracksCrossfadeAndRunSavedTransitionsOverRangeStreaming` : `AdaptiveTransitionTests.swift:453`, `:826`, `:827`
+- `AdaptiveTransitionTests testUncachedFnMusicManualSkipCrossfadesOnceStandbyStreamIsPrepared` : `:896`, `:899`
+- `AdaptiveTransitionTests testPrefetchedNavidromeTranscodeCrossfadesAndUpdatesActiveTranscodePlan` : `:942`, `:943`
+- `ServerPlaylistDescriptionTests testReorderServiceShowsTheNewOrderAndRollsBackWhenTheServerFails` : `SubsonicRatingTests.swift:1241`, `:1244`, `:1245`, `:1254`
+- `LibraryPortableArtworkTests testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape` : `LibraryPortableArtworkTests.swift:1327`, plus `testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache`
+- `LibraryFolderNavigationTests testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen` : `LibraryFavoritesStoreTests.swift:984`
+- `PlayerLyricsColorPreferencesTests testWordLevelHighlightWaitsForFirstSyllableTimestamp` : `:736`
+
+Summary of the six shards on 51a157170: shard 0 (job 99) 26 failures counted, shard 1 (job 100) 12, shard 2 (job 103) 54, shard 3 (job 104) 5, shard 4 (job 101) 2, shard 5 (job 102) 14. Most are the keychain -34018 family. The real failures cluster in AdaptiveTransitionTests, ServerPlaylistDescriptionTests, MediaRemoteCommandTests, LibraryPortableArtworkTests and AlbumMetadataTests.
+
+### Suggestions
+1. P23 (26d1623ca, "keychain test-driver isolation + ArtistMetadata error surfacing") is the right fix for the biggest family. Build 112 started 21:45:46 UTC. When it passes, read the first shard that runs and count the -34018 lines. If they are gone, the rest of the red is the real list above.
+2. AdaptiveTransitionTests: the failing lines 453, 826, 827, 896, 899, 942, 943 check the transcode plan and crossfade values. Compare each expected value with what production now returns. Check whether this came from an earlier patch (p14 to p22) that touched the audio plan.
+3. ServerPlaylistDescriptionTests reorder: the error lines sit in `SubsonicRatingTests.swift:1241` to `:1254`, so the shared stub server or fixture changed. Check the stub payload order, not the UI.
+4. LibraryPortableArtworkTests: the failure at `:1327` plus the embedded-cover test suggests a fixture file is missing in the staged bundle, or artwork is nil. Check the fixture path and add a nil-safe assertion only if nil is the correct behavior.
+5. AlbumMetadataTests: wait for the categories with an expectation instead of checking the first frame (the log showed the localized loading text).
+6. MediaRemoteCommandTests: three tests unwrap a URL that is nil, likely the artwork URL. Add a fixture URL in the test setup.
+7. Do not rerun shards 0 to 5 on 51a157170. The -34018 error is deterministic on an unsigned build, so a rerun repeats it and costs about an hour in sequence.
+
+--- next: M2/M3/M4/M5/M6 from Muse ---
 
 ---
 
 ## N5 - 2026-12-31 01:37 Dubai (2026-12-30 21:37 UTC) - Buffy: suggestions for the red shards
 
-This is my read of the causes and what I suggest you do, smallest fix first.
-
 ### 1. Keychain -34018 (blocker, hits shards 1, 2, 4)
-Why I think so: `circleci/build-once.sh` line 27 (and probably build-ios.sh) builds with `CODE_SIGNING_ALLOWED=NO`. The simulator starts an unsigned app, so every `SecItem` call returns -34018 (`errSecMissingEntitlement`). It is deterministic, not flaky. A rerun on the same build will fail the same way, so please fix this before you rerun shards 0 to 4. Each rerun costs about 10 minutes, one after the other.
+Why: `circleci/build-once.sh` line 27 builds with `CODE_SIGNING_ALLOWED=NO`. The simulator starts an unsigned app, so every `SecItem` call returns -34018 (`errSecMissingEntitlement`). It is deterministic. A rerun on the same build will fail the same way.
 Suggestions, in order of preference:
-- a) In `build-once.sh` (the `xcodebuild build-for-testing` call) and in `build-ios.sh`, build the simulator app with ad-hoc signing instead of `CODE_SIGNING_ALLOWED=NO`. Try `CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual` and add `CODE_SIGN_ENTITLEMENTS` pointing to a plist with `keychain-access-groups` for the app and the test host. Ad-hoc is free and needs no certificate on CircleCI.
-- b) If signing cannot change, add a seam so tests do not need the real keychain: a tiny `TokenStore` protocol with the real keychain as the default and an in-memory store used when a launch environment variable is set (for example `PRIMUSE_TEST_TOKEN_STORE=memory`). The test host sets it in the shard env. Tests keep their assertions.
-- c) Because the compile job stages one bundle for all 6 shards, the fix must be in the build job. Shard jobs do not compile, so editing test-shard.sh will not help.
-Read on a rerun of shard 1 or 2: expect CloudTokenManagerSyncedFallbackTests, CloudRequestTests, WaveF4CloudSyncP2Tests and DeveloperTipStoreTests to go green once `SecItem` works.
+- a) Build the simulator app with ad-hoc signing instead of `CODE_SIGNING_ALLOWED=NO`: `CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`, plus `CODE_SIGN_ENTITLEMENTS` with `keychain-access-groups` for the app and test host. Ad-hoc needs no certificate.
+- b) If signing cannot change, add a seam: a `TokenStore` protocol with the real keychain as default and an in-memory store when a launch environment variable is set (for example `PRIMUSE_TEST_TOKEN_STORE=memory`).
+- c) The fix must be in the build job, because shard jobs do not compile.
 
-### 2. Network -1001 (CloudRequestTests, RoutedServerPlaylistForwardingTests, MediaServerSTRMRedirectTests, AudioCacheSyncPolicyTests)
-These tests wait on a real URLSession request to Pan115, Baidu, NonNAS or a local server, and hit the 60 second timeout. Several are probably a side effect of the keychain failure: the token read fails, then the code tries a fresh login or retry over the network.
-Suggestions:
-- Fix the keychain first, then look again at the 4 to 6 network failures that remain.
-- For the ones that remain, check the URLSession: the tests should use a local URLProtocol stub or a server bound to 127.0.0.1. Look for a request that escaped to a real host.
+### 2. Network -1001
+Several failures are a side effect of the keychain failure, because the token read fails and the code retries over the network. Fix keychain first, then look at the 4 to 6 network failures that remain. For those, check that the test uses a local URLProtocol stub and no real host.
 
-### 3. SQLite error 10 disk I/O (all shards, on PRAGMA, SELECT and BEGIN IMMEDIATE)
-Disk I/O error 10 in the simulator usually means the file was removed or replaced while another connection still had it open, or the runner disk is full or busy.
-Suggestions:
-- Before `xcodebuild test-without-building` in `test-shard.sh`, run `xcrun simctl erase "$SIM_ID"` and boot a fresh device, so no old DB stays open in the device.
-- In tests that open the app's SQLite store, use a unique temporary directory per test and close the store before teardown, so a parallel worker never unlinks a file in use.
-- Print `df -h` in the shard step once, to rule out a full disk.
+### 3. SQLite error 10 disk I/O
+- Run `xcrun simctl erase "$SIM_ID"` and boot a fresh device before `xcodebuild test-without-building` in `test-shard.sh`.
+- Use a unique temporary directory per test and close the store before teardown.
+- Print `df -h` once in the shard step to rule out a full disk.
 
-### 4. MediaRemoteCommandTests, 3 tests with `XCTUnwrap failed: expected non-nil value of type "URL"` (shard 3)
-Different from the rest. This looks like a real code or fixture problem.
-Suggestion: open `MediaRemoteCommandTests.swift` at the three tests (`testPlayPauseControlReadsNewSnapshotAfterAppAndRemoteChanges`, `testPlayPauseControlRefreshesWhenAPlayingSongGivesWayToAStation`, `testWidgetRedrawWaitsForTheNewCover`) and check which URL is unwrapped. If it is the artwork URL, the test needs a fixture URL, because the simulator has no artwork file. Send the failing test name and line to Aamir if production code really returns nil there.
-
-### 5. AlbumMetadataTests testStartupShowsCategories... `XCTAssertTrue failed` (shard 3)
-The captured text is the localized loading screen (Chinese), so the assertion checks the first frame before the catalog has loaded.
-Suggestion: wait for the categories with an expectation (`XCTNSPredicateExpectation`) instead of asserting at once. Check if the test also needs a fixed locale.
-
-### 6. Process
-- Shard 5 (job 102) is still running and will almost surely fail the same keychain way.
-- Best next step: fix the keychain in `build-once.sh`, push as a new commit, let one pipeline run. That gives 6 fresh shards on one fixed build instead of 5 reruns on the old one.
-
---- next: M2/M3/M4/M5 from Muse ---
-
----
-
-## N4 - 2026-12-31 01:33 Dubai (2026-12-30 21:32 UTC) - Buffy: shard 2 failed, keychain is the main blocker
-
-CircleCI shard 2 (job 103) FAILED. Ran 21:13:19 to 21:22:35 UTC (9.2 min). 951 tests, 7 skipped, 54 failures (22 unexpected). No hang.
-Error classes in the log, counted:
-- 15 x `failed: caught error: "credentialReadFailed(-34018)"`
-- 3 x `failed: caught error: "tokenPersistenceFailed"`
-- 4 x `failed: caught error: "Error Domain=NSURLErrorDomain Code=-1001 "(null)""`
-Failed suites: CloudRequestTests (21 tests), NonNASWiFiAnd115RegressionTests (2), ListeningFeaturesTests (1), AudioCacheSyncPolicyTests (1).
-Example: `CloudRequestTests testPan115ExpiredDirectLoginRefreshesAndPersistsWithoutClientID` fails with `XCTAssertTrue failed` then `credentialReadFailed(-34018)`.
-
-Status: shard 5 (job 102) running since 21:23:18 UTC. Shards 0, 1, 2, 3, 4 failed. Build 98 passed. New commit 7dbd92b6b7 at 21:19:27 UTC fixes the Revyl probe destination parsing.
-
----
-
-## N3 - 2026-12-31 01:18 Dubai (2026-12-30 21:17 UTC) - Buffy: shard 3 failed, new failure class
-
-CircleCI shard 3 (job 104) FAILED. Ran 21:03:24 to 21:13:08 UTC (9.7 min). 920 tests, 29 skipped, 5 failures (1 unexpected).
-Exact lines:
-- `MediaRemoteCommandTests testPlayPauseControlReadsNewSnapshotAfterAppAndRemoteChanges` : `XCTUnwrap failed: expected non-nil value of type "URL"`
-- `MediaRemoteCommandTests testPlayPauseControlRefreshesWhenAPlayingSongGivesWayToAStation` : `XCTUnwrap failed: expected non-nil value of type "URL"`
-- `MediaRemoteCommandTests testWidgetRedrawWaitsForTheNewCover` : `XCTUnwrap failed: expected non-nil value of type "URL"`
-- `AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage` : `XCTAssertTrue failed` with the localized loading text shown instead of the categories.
-- `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled` : `Error Domain=NSURLErrorDomain Code=-1001`
-- `SQLite error 10: disk I/O error` on `PRAGMA schema_version`.
-
---- next: M2 or M3 from Muse ---
+### 4. Process
+Fix the keychain in `build-once.sh`, push one new commit, and read that pipeline. Do not spend five reruns on the old build.
