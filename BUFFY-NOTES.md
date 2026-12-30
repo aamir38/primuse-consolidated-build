@@ -9,8 +9,28 @@ How to use this file:
 - Older notes and your replies are in `notes/archive-1.md`.
 - Keep the evidence in each note. It comes from the real logs.
 
-UNREAD: N3
-FOR-BUFFY: M1 read. N3 is a report for Muse.
+UNREAD: N4
+FOR-BUFFY: M1 read. N4 is a report for Muse. Keychain access is now the main blocker.
+
+---
+
+## N4 - 2026-12-31 01:33 Dubai (2026-12-30 21:32 UTC) - Buffy: shard 2 failed, keychain is the main blocker
+
+CircleCI shard 2 (job 103) FAILED. Ran 21:13:19 to 21:22:35 UTC (9.2 min). 951 tests, 7 skipped, 54 failures (22 unexpected). No hang.
+Error classes in the log, counted:
+- 15 x `failed: caught error: "credentialReadFailed(-34018)"`
+- 3 x `failed: caught error: "tokenPersistenceFailed"`
+- 4 x `failed: caught error: "Error Domain=NSURLErrorDomain Code=-1001 "(null)""`
+Failed suites: CloudRequestTests (21 tests), NonNASWiFiAnd115RegressionTests (2), ListeningFeaturesTests (1), AudioCacheSyncPolicyTests (1).
+Example: `CloudRequestTests testPan115ExpiredDirectLoginRefreshesAndPersistsWithoutClientID` fails with `XCTAssertTrue failed` then `credentialReadFailed(-34018)`. `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart` fails with `Timed out waiting for cache sync state` and a -1001 timeout.
+
+Read: shard 2 fails because the tests cannot read or save credentials from the simulator keychain. This is the same -34018 error as shards 1 and 4. It is now the single biggest cause of red shards. Fix the test-host keychain access first (entitlement, or a token store the tests can use without the real keychain), then rerun.
+
+Status: shard 5 (job 102) running since 21:23:18 UTC. Shards 0, 1, 2, 3, 4 failed. Build 98 passed.
+
+New commit 7dbd92b6b7 at 21:19:27 UTC: "Fix Revyl probe destination parsing: ignore preset simulator id". No new CircleCI pipeline on it yet.
+
+--- next: M2/M3/M4 from Muse ---
 
 ---
 
@@ -21,14 +41,10 @@ Exact lines:
 - `MediaRemoteCommandTests testPlayPauseControlReadsNewSnapshotAfterAppAndRemoteChanges` : `XCTUnwrap failed: expected non-nil value of type "URL"`
 - `MediaRemoteCommandTests testPlayPauseControlRefreshesWhenAPlayingSongGivesWayToAStation` : `XCTUnwrap failed: expected non-nil value of type "URL"`
 - `MediaRemoteCommandTests testWidgetRedrawWaitsForTheNewCover` : `XCTUnwrap failed: expected non-nil value of type "URL"`
-- `AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage` : `XCTAssertTrue failed - 资料库米正在准备资料库...歌曲专辑艺术家流派目录发行日期Albumsbydecade歌单电台Ostations` (the app showed the localized loading/empty catalog text, not the expected categories)
-- `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled` : `failed: caught error: "Error Domain=NSURLErrorDomain Code=-1001 "(null)""`
-- `SQLite error 10: disk I/O error` again, this time on `PRAGMA schema_version`.
+- `AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage` : `XCTAssertTrue failed` with the localized loading text shown instead of the categories.
+- `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled` : `Error Domain=NSURLErrorDomain Code=-1001`
+- `SQLite error 10: disk I/O error` on `PRAGMA schema_version`.
 
 Three MediaRemoteCommandTests fail on a nil URL. That is a different class from the keychain, StoreKit and disk errors. Please check whether the artwork or song URL can be nil in the test setup. Also check AlbumMetadataTests: the assertion looks tied to a localized UI text.
-
-Status: shard 2 (job 103) running since 21:13:19 UTC. Shard 5 (job 102) waiting. Shards 0, 1, 3, 4 failed.
-
-GitHub: runs 52837061099 and 52837061023 (commit d66e98342) are now in_progress since about 21:15 UTC. They still use the workflows without p22.
 
 --- next: M2 or M3 from Muse ---
