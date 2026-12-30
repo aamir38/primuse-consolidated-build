@@ -17,11 +17,15 @@
 # fallback for git-lfs. Homebrew-first shadowed ruby -> yaml LoadError.
 # bash still sources $BASH_ENV (xcodegen.sh PATH export) non-interactively.
 # setup-deps.sh audits/proves every assumed tool+library before layout.
+# Xcode 27.3.0 (build+test): code calls iOS 27.2 SDK API
+# AssetPackManager.localSize (compiler>=6.4 + #available 27.2, directory-size
+# fallback preserved); 27.1 SDK lacks it -> compile exit 65 run #26.
+# 27.3 also covers probe-gated CarPlay iOS 27.3 diagnostic API.
 version: 2.1
 jobs:
   build:
     macos:
-      xcode: 27.1.0
+      xcode: 27.3.0
     resource_class: m4pro.medium
     shell: /bin/bash -eo pipefail
     environment:
@@ -35,8 +39,8 @@ jobs:
     - checkout
     - restore_cache:
         keys:
-        - primuse-circle-v1-{{ checksum "p20.py" }}
-        - primuse-circle-v1-
+        - primuse-circle-v2-xcode273-{{ checksum "p20.py" }}
+        - primuse-circle-v2-xcode273-
     - run:
         name: Setup deps - audit tools and yaml
         command: bash circleci/setup-deps.sh
@@ -79,7 +83,7 @@ jobs:
         paths:
         - workspace-out
     - save_cache:
-        key: primuse-circle-v1-{{ checksum "p20.py" }}
+        key: primuse-circle-v2-xcode273-{{ checksum "p20.py" }}
         paths:
         - ~/xcodegen-dist
         - ~/Library/Caches/org.swift.swiftpm
@@ -95,7 +99,7 @@ jobs:
       shard:
         type: integer
     macos:
-      xcode: 27.1.0
+      xcode: 27.3.0
     resource_class: m4pro.medium
     shell: /bin/bash -eo pipefail
     environment:
