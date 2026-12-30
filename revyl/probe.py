@@ -135,14 +135,17 @@ def build_payload(schemas, app_id, source_key, commit_sha):
             if value is not None:
                 out[name] = value
         return out
+    # Discriminator is REQUIRED, not schema-discovery-dependent:
+    # RemoteBuildRequest.source is a oneOf union discriminated on "type"
+    # (mapping archive->RemoteBuildArchiveSource, git->RemoteBuildGitSource)
+    # and RemoteBuildArchiveSource requires ["type", "key"] with
+    # type const "archive" (RevylAI/revyl-cli openapi.json). Omitting it
+    # when OpenAPI discovery is unavailable returns HTTP 422.
     source = req("RemoteBuildArchiveSource",
-                 [("key", source_key), ("commit_sha", commit_sha)])
-    # Union discriminator, if the schema declares one with an archive enum.
-    for prop, spec in schemas.get("RemoteBuildArchiveSource", {}).items():
-        if prop.lower() in ("type", "kind", "source_type") and isinstance(spec, dict):
-            for enum in spec.get("enum", []) or [spec.get("const")]:
-                if enum and "archive" in str(enum).lower():
-                    source[prop] = enum
+                 [("type", "archive"), ("key", source_key),
+                  ("commit_sha", commit_sha)])
+    if source.get("type") != "archive" or not source.get("key"):
+        raise SystemExit("source discriminator/key missing; aborting pre-spend")
     step = req("RecipeStep", [("type", "run"),
                               ("name", "Native XCTest probe (one class)"),
                               ("command", "bash revyl/native-probe.sh")])
@@ -168,7 +171,8 @@ def build_payload(schemas, app_id, source_key, commit_sha):
                 raise SystemExit(f"schema {schema} missing {must}; aborting pre-spend")
     if not source or not recipe:
         raise SystemExit("empty source/recipe payload; aborting pre-spend")
-    print("trigger payload keys:", sorted(payload), "recipe keys:", sorted(recipe))
+    print("trigger payload keys:", sorted(payload), "recipe keys:", sorted(recipe),
+          "source:", {k: source[k] for k in sorted(source) if k != "key"})
     return payload
 
 def upload_source(app_id, schemas):
