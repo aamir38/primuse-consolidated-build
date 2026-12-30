@@ -1,4 +1,4 @@
-name: Primuse P8 macOS validation
+name: Primuse P9 macOS validation
 on:
   workflow_dispatch:
 permissions:
@@ -18,8 +18,8 @@ jobs:
       - name: Verify package and pinned source
         run: |
           cd prototype
-          printf '%s  %s\n' '5c129afe4457cf3dcac821adfebc6af5e74f4b988aa60e3a489855b20d43ff6f' 'Primuse-Consolidated-P8.zip' | shasum -a 256 -c
-          unzip -q Primuse-Consolidated-P8.zip
+          printf '%s  %s\n' 'eb7c9fcf7da71570bcb85f6cfcd9a81b117f0237656a70b46d201a045d98502c' 'Primuse-Consolidated-P9.zip' | shasum -a 256 -c
+          unzip -q Primuse-Consolidated-P9.zip
       - uses: actions/checkout@v4
         with:
           repository: chenqi92/primuse
@@ -44,8 +44,8 @@ jobs:
       - name: Verify and unpack source package
         run: |
           cd prototype
-          printf '%s  %s\n' '5c129afe4457cf3dcac821adfebc6af5e74f4b988aa60e3a489855b20d43ff6f' 'Primuse-Consolidated-P8.zip' | shasum -a 256 -c
-          unzip -q Primuse-Consolidated-P8.zip
+          printf '%s  %s\n' 'eb7c9fcf7da71570bcb85f6cfcd9a81b117f0237656a70b46d201a045d98502c' 'Primuse-Consolidated-P9.zip' | shasum -a 256 -c
+          unzip -q Primuse-Consolidated-P9.zip
       - uses: actions/checkout@v4
         with:
           repository: chenqi92/primuse
@@ -71,7 +71,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: primuse-p8-build-evidence
+          name: primuse-p9-build-evidence
           path: |
             build.log
             upstream/PrimuseConsolidatedArtifacts/*.ipa
