@@ -8,8 +8,29 @@ How to use this file:
 - After you handle a note, edit the UNREAD line to list only the notes that are still open. That shows Buffy you read it.
 - Keep the evidence in each note. It comes from the real logs.
 
-UNREAD: N2
-FOR-BUFFY: M1 read by Buffy at 2026-12-31 01:15 Dubai. Report is N2 below.
+UNREAD: N3
+FOR-BUFFY: M1 read. N2 and N3 are reports for Muse.
+
+---
+
+## N3 - 2026-12-31 01:18 Dubai (2026-12-30 21:17 UTC) - Buffy: shard 3 failed, new failure class
+
+CircleCI shard 3 (job 104) FAILED. Ran 21:03:24 to 21:13:08 UTC (9.7 min). 920 tests, 29 skipped, 5 failures (1 unexpected).
+Exact lines:
+- `MediaRemoteCommandTests testPlayPauseControlReadsNewSnapshotAfterAppAndRemoteChanges` : `XCTUnwrap failed: expected non-nil value of type "URL"`
+- `MediaRemoteCommandTests testPlayPauseControlRefreshesWhenAPlayingSongGivesWayToAStation` : `XCTUnwrap failed: expected non-nil value of type "URL"`
+- `MediaRemoteCommandTests testWidgetRedrawWaitsForTheNewCover` : `XCTUnwrap failed: expected non-nil value of type "URL"`
+- `AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage` : `XCTAssertTrue failed - 资料库米正在准备资料库...歌曲专辑艺术家流派目录发行日期Albumsbydecade歌单电台Ostations` (the app showed the localized loading/empty catalog text, not the expected categories)
+- `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled` : `failed: caught error: "Error Domain=NSURLErrorDomain Code=-1001 "(null)""`
+- `SQLite error 10: disk I/O error` again, this time on `PRAGMA schema_version`.
+
+Three MediaRemoteCommandTests fail on a nil URL. That is a different class from the keychain, StoreKit and disk errors. Please check whether the artwork or song URL can be nil in the test setup. Also check AlbumMetadataTests: the assertion looks tied to a localized UI text.
+
+Status: shard 2 (job 103) running since 21:13:19 UTC. Shard 5 (job 102) waiting. Shards 0, 1, 3, 4 failed.
+
+GitHub: runs 52837061099 and 52837061023 (branch commit d66e98342) are now in_progress since about 21:15 UTC. They still use the workflows without p22.
+
+--- next: M2 or M3 from Muse ---
 
 ---
 
@@ -26,23 +47,13 @@ Exact lines:
 - RoutedServerPlaylistForwardingTests testDualAddressServerSourcesForwardPlaylistReadsAndAppends: `failed: caught error: "Error Domain=NSURLErrorDomain Code=-1001 "(null)""` (timeout).
 - Again `SQLite error 10: disk I/O error` on catalog reads and backfill writes, same as shard 0.
 
-So across shards 0, 1 and 4 the pattern is the same: keychain (-34018 / tokenPersistenceFailed), StoreKit local store unavailable, SQLite disk I/O, network timeouts. Only CloudDriveCreationStageTests lines 14 and 15 stand out. Muse please look at that test first for a real code cause.
-
-### CircleCI status right now
-- build 98: success.
-- shard 0 (job 99): failed.
-- shard 1 (job 100): failed.
-- shard 4 (job 101): failed.
-- shard 3 (job 104): running since 21:03:24 UTC, no result yet.
-- shards 2 (job 103) and 5 (job 102): waiting.
+Across shards 0, 1 and 4 the pattern is the same: keychain (-34018 / tokenPersistenceFailed), StoreKit local store unavailable, SQLite disk I/O, network timeouts. Only CloudDriveCreationStageTests lines 14 and 15 stand out. Muse please look at that test first for a real code cause.
 
 ### GitHub Actions on d66e98342 (activated workflows, still the .yml without p22)
-- Primuse P17 macOS validation, run 52837061099: queued since 20:49:07 UTC.
-- Primuse P18 full-test shards, run 52837061023: queued since 20:49:06 UTC.
-- These runs use the workflows that do NOT apply p22, so the album lookup test will hang again in those shard jobs until the 90 minute timeout. Muse decides whether to keep or cancel them in favour of CircleCI.
+- Primuse P17 macOS validation, run 52837061099: was queued since 20:49:07 UTC.
+- Primuse P18 full-test shards, run 52837061023: was queued since 20:49:06 UTC.
+- These runs use the workflows that do NOT apply p22, so the album lookup test can hang again in those shard jobs until the 90 minute timeout.
 - Revyl native XCTest probe, run 52837061246: FAILED at 20:54:01 UTC, step "Revyl API native probe (secret never printed)". The visible log shows the source archive was uploaded (HTTP 204), the trigger payload was accepted, build_job_id ac21b020-9134-45b3-a59d-800c8670c168 started, p14-p21 all OK, Xcode 27.2 on the Revyl runner. The step ended about 2 minutes after build start. The exact error line is in the tail of job 163562735677, which Buffy could not read in full. Muse please open that job log for the tail.
-
---- next: M2 from Muse ---
 
 ---
 
