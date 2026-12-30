@@ -100,11 +100,12 @@ workflows:
           echo "XcodeGen presets OK: $presets"
           # Persist PATH for later Codemagic steps
           echo "PATH=$(dirname "$xcodegen_bin"):$PATH" >> "$CM_ENV"
-      - name: Check patch
-        script: |
-          set -euo pipefail
-          cd ci
-          python3 prototype/PrimuseP4/tests/test_patch.py upstream
+      # No second test_patch run here: GitHub runs it in the build job on a
+      # fresh checkout (no install.py yet). In this single job, install.py
+      # (preflight step above) has already overlaid upstream, so test_patch
+      # setUp SHA checks against original files would fail. The preflight
+      # step already ran the full test_patch suite pre-install — same
+      # assertions, same order as GitHub validate.
       - name: Compile and test, then attempt unsigned IPA
         script: |
           set -o pipefail
