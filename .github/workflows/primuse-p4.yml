@@ -1,4 +1,4 @@
-name: Primuse P14 macOS validation
+name: Primuse P15 macOS validation
 on:
   workflow_dispatch:
 permissions:
@@ -30,6 +30,12 @@ jobs:
           path: upstream
           lfs: true
           persist-credentials: false
+      - name: Apply P15 to verified package
+        run: |
+          cd prototype
+          printf '%s  %s\n' '0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753' 'p15.py' | shasum -a 256 -c
+          python3 p15.py ../upstream
+          bash -n PrimuseP4/build-ios.sh
       - name: Run source preflight
         run: |
           python3 prototype/PrimuseP4/tests/test_patch.py upstream
@@ -59,6 +65,12 @@ jobs:
           path: upstream
           lfs: true
           persist-credentials: false
+      - name: Apply P15 to verified package
+        run: |
+          cd prototype
+          printf '%s  %s\n' '0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753' 'p15.py' | shasum -a 256 -c
+          python3 p15.py ../upstream
+          bash -n PrimuseP4/build-ios.sh
       - name: Build tools
         run: |
           xcodebuild -version
@@ -88,7 +100,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: primuse-p14-build-evidence
+          name: primuse-p15-build-evidence
           path: |
             build.log
             upstream/PrimuseConsolidatedArtifacts/*.ipa
