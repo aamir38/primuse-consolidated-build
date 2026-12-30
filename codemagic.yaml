@@ -1,0 +1,121 @@
+# Primuse P17 macOS validation on Codemagic — parallel to GitHub Actions.
+# Replicates .github/workflows/primuse-p4.yml exactly: same SHA pins, same
+# patch chain, same tests/preflight, same build-ios.sh --device. No weakening.
+workflows:
+  primuse-p17:
+    name: Primuse P17 macOS validation
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        XCODEGEN_VERSION: "2.46.0"
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: primuse-p17-repair
+          include: true
+          source: true
+    cache:
+      cache_paths:
+        - $HOME/Library/Caches/org.swift.swiftpm
+        - $CM_BUILD_DIR/ci/upstream/.primuse-consolidated-build/SourcePackages
+        - $CM_BUILD_DIR/ci/upstream/.youtube-prototype-build-device/SourcePackages
+    scripts:
+      - name: Layout prototype and pinned upstream
+        script: |
+          set -euo pipefail
+          mkdir -p ci/prototype
+          # Repo root is the prototype package; mirror GitHub layout ci/prototype + ci/upstream
+          rsync -a --exclude ci --exclude .git ./ ci/prototype/
+          git lfs install
+          git clone https://github.com/chenqi92/primuse.git ci/upstream
+          cd ci/upstream
+          git checkout d91b91108c028af628ff14db3f56f7e0606d0f4a
+          git lfs pull
+      - name: Verify package and apply P14
+        script: |
+          set -euo pipefail
+          cd ci/prototype
+          printf '%s  %s\n' 'd0b4d7dd9a4871852d71ff94bbc32dcf514ae829744752f866cabcfc49714027' 'Primuse-Consolidated-P13.zip' | shasum -a 256 -c
+          unzip -q Primuse-Consolidated-P13.zip
+          printf '%s  %s\n' '6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f' 'p14.py' | shasum -a 256 -c
+          python3 p14.py
+          bash -n PrimuseP4/build-ios.sh
+      - name: Apply P15
+        script: |
+          set -euo pipefail
+          cd ci/prototype
+          printf '%s  %s\n' '0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753' 'p15.py' | shasum -a 256 -c
+          python3 p15.py ../upstream
+          bash -n PrimuseP4/build-ios.sh
+      - name: Apply P16
+        script: |
+          set -euo pipefail
+          cd ci/prototype
+          printf '%s  %s\n' '999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd' 'p16.py' | shasum -a 256 -c
+          python3 p16.py ../upstream
+          bash -n PrimuseP4/build-ios.sh
+      - name: Apply P17
+        script: |
+          set -euo pipefail
+          cd ci/prototype
+          printf '%s  %s\n' '6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640' 'p17.py' | shasum -a 256 -c
+          python3 p17.py ../upstream
+          bash -n PrimuseP4/build-ios.sh
+      - name: Run source preflight
+        script: |
+          set -euo pipefail
+          cd ci
+          python3 prototype/PrimuseP4/tests/test_patch.py upstream
+          python3 prototype/PrimuseP4/install.py upstream
+          python3 prototype/PrimuseP4/preflight.py upstream --package prototype/PrimuseP4
+      - name: Build tools - XcodeGen full distribution
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          # Full distribution required: presets load from ../share relative to binary.
+          DIST="$HOME/xcodegen-dist"
+          if [[ -x "$DIST/bin/xcodegen" && -f "$DIST/share/xcodegen/SettingPresets/base.yml" ]]; then
+            export PATH="$DIST/bin:$PATH"
+          elif command -v xcodegen >/dev/null && xcodegen --version | grep -q '2[.]46[.]0'; then
+            : # system XcodeGen in place, never copy lone binary
+          else
+            curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip
+            echo "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806  /tmp/xcodegen.zip" | shasum -a 256 -c
+            rm -rf "$DIST" /tmp/xcodegen-dl
+            mkdir -p "$DIST"
+            unzip -oq /tmp/xcodegen.zip -d /tmp/xcodegen-dl
+            cp -R /tmp/xcodegen-dl/xcodegen/. "$DIST/"
+            chmod +x "$DIST/bin/xcodegen"
+            export PATH="$DIST/bin:$PATH"
+          fi
+          xcodegen --version | grep -q '2[.]46[.]0'
+          xcodegen_bin="$(python3 -c 'import os,shutil; print(os.path.realpath(shutil.which("xcodegen")))')"
+          presets="$(dirname "$xcodegen_bin")/../share/xcodegen/SettingPresets"
+          for f in base.yml Configs/debug.yml Configs/release.yml Platforms/iOS.yml Platforms/macOS.yml SupportedDestinations/iOS.yml SupportedDestinations/macOS.yml; do
+            test -f "$presets/$f" || { echo "XcodeGen preset missing: $presets/$f"; exit 1; }
+          done
+          echo "XcodeGen presets OK: $presets"
+          # Persist PATH for later Codemagic steps
+          echo "PATH=$(dirname "$xcodegen_bin"):$PATH" >> "$CM_ENV"
+      - name: Check patch
+        script: |
+          set -euo pipefail
+          cd ci
+          python3 prototype/PrimuseP4/tests/test_patch.py upstream
+      - name: Compile and test, then attempt unsigned IPA
+        script: |
+          set -o pipefail
+          cd ci
+          bash prototype/PrimuseP4/build-ios.sh "$PWD/upstream" --device 2>&1 | tee ../build.log
+    artifacts:
+      - build.log
+      - ci/upstream/PrimuseConsolidatedArtifacts/*.ipa
+      - ci/upstream/PrimuseConsolidatedTests-*.xcresult
+      - ci/upstream/PrimuseFullTests-*.xcresult
+      - ci/upstream/PrimuseSDKCapabilities.txt
+      - ci/upstream/targeted.log
+      - ci/upstream/full.log
+      - ci/upstream/device.log
