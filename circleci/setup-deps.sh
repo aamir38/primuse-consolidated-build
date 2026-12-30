@@ -26,7 +26,26 @@ for tool in git git-lfs rsync curl unzip shasum grep tee python3 ruby xcodebuild
     exit 1
   fi
 done
+# python3 full-path check: every script (circleci/*.sh, p14-p20,
+# test_patch/install/preflight, downstream gate check-*.py) invokes bare
+# `python3`, so it must resolve to a working interpreter, not a broken
+# pyenv/Homebrew shim (executor profile already showed missing
+# pyenv-version-name). Prove bare and system python3, repair PATH if the
+# bare one is broken but /usr/bin/python3 works.
+echo "== python3 full-path check =="
+echo "command -v python3: $(command -v python3 || echo MISSING)"
+ls -l "$(command -v python3 2>/dev/null)" /usr/bin/python3 2>/dev/null || true
+if ! python3 -c 'import sys, json, re, os, shutil, plistlib, glob, hashlib; print("bare python3 OK:", sys.executable, sys.version)' 2>/dev/null; then
+  echo "bare python3 broken; trying /usr/bin/python3"
+  /usr/bin/python3 -c 'import sys; print("system python3 OK:", sys.executable, sys.version)'
+  echo 'export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"' >> "$BASH_ENV"
+  export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+  hash -r
+  echo "command -v python3 after PATH repair: $(command -v python3)"
+fi
 python3 --version
+python3 -c 'import sys; print("sys.executable:", sys.executable)'
+/usr/bin/python3 --version 2>/dev/null || echo "WARNING: /usr/bin/python3 unavailable (bare python3 proven above)"
 ruby --version
 # Ruby yaml (psych) is required by gate check-widget-platforms.rb.
 if ! ruby -ryaml -e 'YAML.load("a: 1")' 2>/dev/null; then
