@@ -1,6 +1,8 @@
-name: Primuse P16 macOS validation
+name: Primuse P17 macOS validation
 on:
   workflow_dispatch:
+  push:
+    branches: [primuse-p17-repair]
 permissions:
   contents: read
 concurrency:
@@ -41,6 +43,12 @@ jobs:
           cd prototype
           printf '%s  %s\n' '999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd' 'p16.py' | shasum -a 256 -c
           python3 p16.py ../upstream
+          bash -n PrimuseP4/build-ios.sh
+      - name: Apply P17 to verified package
+        run: |
+          cd prototype
+          printf '%s  %s\n' '16d545245e33886b6beb06822e67aad6d6da373fc5c32b0ccddff04c1bac5347' 'p17.py' | shasum -a 256 -c
+          python3 p17.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Run source preflight
         run: |
@@ -83,6 +91,12 @@ jobs:
           printf '%s  %s\n' '999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd' 'p16.py' | shasum -a 256 -c
           python3 p16.py ../upstream
           bash -n PrimuseP4/build-ios.sh
+      - name: Apply P17 to verified package
+        run: |
+          cd prototype
+          printf '%s  %s\n' '16d545245e33886b6beb06822e67aad6d6da373fc5c32b0ccddff04c1bac5347' 'p17.py' | shasum -a 256 -c
+          python3 p17.py ../upstream
+          bash -n PrimuseP4/build-ios.sh
       - name: Build tools
         run: |
           xcodebuild -version
@@ -112,7 +126,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: primuse-p16-build-evidence
+          name: primuse-p17-build-evidence
           path: |
             build.log
             upstream/PrimuseConsolidatedArtifacts/*.ipa
