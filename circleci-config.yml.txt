@@ -1,0 +1,128 @@
+# Primuse CircleCI full-test shards: rename to .circleci/config.yml (browser).
+# Replicates GitHub primuse-p18-shards / Codemagic primuse-p17-full-1..6 exactly:
+# P13 SHA verify, p14-p20 SHA-pinned patch chain, test_patch/install/preflight,
+# XcodeGen 2.46.0 full distribution + preset assertions, targeted compile via
+# build-ios.sh (PRIMUSE_FULL_TESTS=0), then test-without-building shard.
+# 618 test classes round-robin 6 shards; manifest identical across shards.
+# CircleCI is the final qualification lane: all 6 shards, worker count 1
+# (serial within shard to avoid shared-state pollution; other providers backup).
+# All 6 shards green on same commit = full suite. No test weakening.
+# Long step commands live in circleci/*.sh (CircleCI expression limit 2048 chars);
+# this config only calls them. Checkout step synced with web-editor fix.
+version: 2.1
+jobs:
+  validate:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install validate tools
+          command: command -v rsync >/dev/null && command -v unzip >/dev/null && command -v git-lfs >/dev/null || (sudo apt-get update && sudo apt-get install -y rsync unzip git-lfs)
+      - run:
+          name: Layout prototype and pinned upstream
+          command: bash circleci/layout.sh
+      - run:
+          name: Verify package and apply P14
+          command: bash circleci/apply-p14.sh
+      - run:
+          name: Apply P15
+          command: bash circleci/apply-patch.sh p15.py 0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753
+      - run:
+          name: Apply P16
+          command: bash circleci/apply-patch.sh p16.py 999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd
+      - run:
+          name: Apply P17
+          command: bash circleci/apply-patch.sh p17.py 6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640
+      - run:
+          name: Apply P18
+          command: bash circleci/apply-patch.sh p18.py 604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19
+      - run:
+          name: Apply P19
+          command: bash circleci/apply-patch.sh p19.py 24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331
+      - run:
+          name: Apply P20
+          command: bash circleci/apply-patch.sh p20.py 46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47
+      - run:
+          name: Run source preflight
+          command: bash circleci/preflight.sh
+  shard:
+    parameters:
+      shard:
+        type: integer
+    macos:
+      xcode: 27.1.0
+    resource_class: m4pro.medium
+    environment:
+      SHARD_INDEX: << parameters.shard >>
+      SHARD_COUNT: '6'
+      XCODEGEN_VERSION: 2.46.0
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - primuse-circle-v1-{{ checksum "p20.py" }}
+            - primuse-circle-v1-
+      - run:
+          name: Layout prototype and pinned upstream
+          command: bash circleci/layout.sh
+      - run:
+          name: Verify package and apply P14
+          command: bash circleci/apply-p14.sh
+      - run:
+          name: Apply P15
+          command: bash circleci/apply-patch.sh p15.py 0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753
+      - run:
+          name: Apply P16
+          command: bash circleci/apply-patch.sh p16.py 999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd
+      - run:
+          name: Apply P17
+          command: bash circleci/apply-patch.sh p17.py 6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640
+      - run:
+          name: Apply P18
+          command: bash circleci/apply-patch.sh p18.py 604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19
+      - run:
+          name: Apply P19
+          command: bash circleci/apply-patch.sh p19.py 24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331
+      - run:
+          name: Apply P20
+          command: bash circleci/apply-patch.sh p20.py 46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47
+      - run:
+          name: Run source preflight
+          command: bash circleci/preflight.sh
+      - run:
+          name: Build tools - XcodeGen full distribution
+          command: bash circleci/xcodegen.sh
+      - run:
+          name: Compile (targeted) then full-suite shard << parameters.shard >>/6
+          command: bash circleci/compile-shard.sh
+          no_output_timeout: 90m
+      - save_cache:
+          key: primuse-circle-v1-{{ checksum "p20.py" }}
+          paths:
+            - ~/xcodegen-dist
+            - ~/Library/Caches/org.swift.swiftpm
+            - ~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex
+      - run:
+          name: Collect evidence
+          when: always
+          command: bash circleci/collect-evidence.sh
+      - store_artifacts:
+          path: evidence
+workflows:
+  primuse-shards:
+    jobs:
+      - validate:
+          filters:
+            branches:
+              only: primuse-p17-repair
+      - shard:
+          requires:
+            - validate
+          matrix:
+            parameters:
+              shard: [0, 1, 2, 3, 4, 5]
+          filters:
+            branches:
+              only: primuse-p17-repair

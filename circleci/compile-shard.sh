@@ -115,5 +115,5 @@ xcodebuild test-without-building -project Primuse.xcodeproj -scheme Primuse \
   -configuration Debug -destination "$DESTINATION" \
   -derivedDataPath "$PWD/.primuse-consolidated-build" \
   -resultBundlePath "$PWD/PrimuseShard${SHARD_INDEX}Tests-$(date +%s).xcresult" \
-  -parallel-testing-enabled YES -parallel-testing-worker-count 2 \
+  -parallel-testing-enabled YES -parallel-testing-worker-count 1 \
   "${ONLY[@]}" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$PWD/shard${SHARD_INDEX}.log"
