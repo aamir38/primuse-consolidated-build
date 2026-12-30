@@ -4,10 +4,15 @@ Run #23 failed RadioStationsView (7 sheets+4 alerts+2 confirmationDialogs
 chained in one body). Run #24 then failed SettingsView:1330: the scraper
 body starts with a local @Bindable declaration, which only compiled because
 View.body carries an implicit @ViewBuilder; the partitioned private var
-lost it and had no return. Every generated segment therefore carries an
-explicit @ViewBuilder (unless the original declaration already had one on
-the preceding line), restoring the original result-builder semantics for
-all 13 bodies. A codebase-wide scan (presentation+handler modifiers
+lost it and had no return. Run #26 proved explicit @ViewBuilder alone is
+still insufficient for that segment: a local @Bindable declaration inside a
+result builder breaks opaque-type inference over the huge Form chain. A
+segment whose first statement is a local declaration therefore becomes a
+plain computed property with an explicit `return` before the view
+expression (local declaration kept verbatim, bindings unchanged); every
+other segment carries explicit @ViewBuilder (unless the original
+declaration already had one on the preceding line). Audit of all 13
+bodies: SettingsView scraper is the only local-declaration-first segment. A codebase-wide scan (presentation+handler modifiers
 per view body) found equal/worse bodies that would fail next. Partition each
 at modifier boundaries into chained private vars, preserving order, triggers,
 payloads, dismissal, and line budget (blank lines between declarations are
@@ -80,8 +85,34 @@ def split_view(rel, digest, line, decl, cuts):
     old = ''.join(lines[i:end])
     body = old
     inherited_builder = lines[i-1].strip() == '@ViewBuilder'
-    signature = ('    ' if inherited_builder else '    @ViewBuilder ') + 'private var ' + cuts[0][0] + ': some View {\n'
+    # Local-declaration-first segment (SettingsView @Bindable, runs #24/#26):
+    # neither implicit nor explicit @ViewBuilder infers the opaque type, so
+    # use a plain computed property + explicit return (see docstring).
+    import re as _re
+    first = next((x for x in lines[i+1:end] if x.strip() and not x.strip().startswith('//')), '')
+    local_first = bool(_re.match(r'\s*(@\w+\s+)?(let|var)\s', first))
+    if local_first and inherited_builder:
+        raise ValueError(rel + ' local-declaration-first with inherited @ViewBuilder')
+    signature = ('    ' if inherited_builder or local_first else '    @ViewBuilder ') + 'private var ' + cuts[0][0] + ': some View {\n'
     new = signature + body[len(lines[i]):]
+    returns = []
+    if local_first:
+        nl = new.splitlines(keepends=True)
+        seen_decl = False
+        for k in range(1, len(nl)):
+            t = nl[k].strip()
+            if not t or t.startswith('//'):
+                continue
+            if not seen_decl:
+                seen_decl = True
+                continue
+            old_line = nl[k]
+            nl[k] = _re.sub(r'^(\s*)', r'\1return ', old_line, count=1)
+            returns.append((old_line, nl[k]))
+            break
+        if not returns:
+            raise ValueError(rel + ' no view expression after local declaration')
+        new = ''.join(nl)
     splits = []
     for k, (name, anchor) in enumerate(cuts):
         nxt = '@ViewBuilder private var ' + cuts[k+1][0] if k+1 < len(cuts) else decl
@@ -100,7 +131,7 @@ def split_view(rel, digest, line, decl, cuts):
     if len(new.splitlines()) != len(old.splitlines()) + 3 * len(cuts):
         raise ValueError('Unexpected line count: ' + rel)
     extra += f'HASHES[Path({rel!r})] = {digest!r}\nP17_PAIRS.setdefault(Path({rel!r}), []).extend([({old!r},{new!r})] + {blank_pairs!r})\n'
-    extra += f'P17_SPLITS.setdefault(Path({rel!r}), []).append({(signature, lines[i], splits)!r})\n'
+    extra += f'P17_SPLITS.setdefault(Path({rel!r}), []).append({(signature, lines[i], splits, returns)!r})\n'
 
 # Digests/decl lines are filled by the generator below (PINS placeholder).
 TARGETS = [('Primuse/Views/Radio/RadioStationsView.swift', '95fb538844f5993d51c3eb16ac581b1d77322d66c36a3c9f716b918b0ce942cd', 124, 'var body', [('radioChromeContent', '.sheet(isPresented: $showingNewStation)'), ('radioSheetContent', '.confirmationDialog(\n            String(localized: "radio_manage_delete_confirm_title"),\n            isPresented: batchDeleteDialogPresented'), ('radioDialogContent', '.sheet(item: $detailStation)'), ('radioDetailContent', '.onChange(of: visibleStationIDs)')]), ('Primuse/Views/Settings/SettingsView.swift', '2e462f90d60e09991e81ab6d23c5f2ef31efb67333b9fee953506ee73b2a728b', 1330, 'var body', [('scraperFormContent', '.sheet(item: $libraryTidySongs)'), ('scraperSheetContent', '.alert("cookie_config"'), ('scraperAlertContent', '.alert(\n            "lyrics_embed_confirm_title",')]), ('Primuse/Views/Components/SongRowView.swift', '87720c9ff96595d63ead753dc81955f1a05e4eab4810e173bce89ab796e08736', 225, 'private var presentationHost', [('songRowAlertContent', '.sheet(isPresented: $showAddToPlaylist)'), ('songRowSheetContent', '.alert(\n            String(localized: "offline_download_failed"),'), ('songRowConfirmContent', '#if os(macOS)\n        .task(id: actionRequest?.id)')]), ('Primuse/Views/Sources/SourcesView.swift', '6eb9ca3514629134cb5a30acb7f6e5a29ac4edefce49dec195f7aa3ae51fd9cb', 477, 'var body', [('sourcesChromeContent', '.sheet(isPresented: $showTransfer)'), ('sourcesSheetContent', '.sheet(item: $diagnosingSource)'), ('sourcesDetailContent', '.navigationDestination(item: $openedSource)')]), ('Primuse/Views/NowPlaying/NowPlayingView.swift', '590b97ccaa1356eb248cdfda0f0f358ff89c3fe7e74d918f250e2d86a5680c6a', 5200, 'private var mediaPresentations', [('mediaSheetContent', '#if os(iOS)\n        .fullScreenCover(isPresented: $showKaraoke)'), ('mediaCoverContent', '.sheet(item: $lyricPosterComposer)'), ('mediaPanelContent', '#if os(iOS)\n        .sheet(item: $audioPanel)')]), ('Primuse/Views/Settings/CarPlaySettingsView.swift', '3495755b962b6dad597e91ce7284a244c450b61fa836775aca5417ca5f5f4981', 64, 'var body', [('carPlayChromeContent', '.sheet(isPresented: $addingModule)'), ('carPlaySheetContent', '.alert("carplay_save_preset"')]), ('Primuse/Views/Library/PlaylistDetailView.swift', 'cc1af05047d8be01cff815b85d25fff4779fcd2eac3e4f63e763d08214275aaf', 526, 'var body', [('playlistChromeContent', '.alert("playlist_remove_offline_none"'), ('playlistDialogContent', '.sheet(isPresented: $showsDescriptionEditor)'), ('playlistSheetContent', '.sheet(isPresented: $showArtworkEditor)')]), ('Primuse/Views/Library/ArtistDetailView.swift', 'acb952930b15c0bfc6bb2cfdf7158819bef5374eaa7c433fc22dc5278e4edc57', 277, 'var body', [('artistChromeContent', '#if os(iOS)\n        .navigationDestination(isPresented: $showsAllSongs)'), ('artistNavContent', '#if os(iOS) || os(macOS)\n        .background {'), ('artistSheetContent', '#if os(iOS)\n        .toolbar {')])] + [('Primuse/Views/Library/PlaylistListView.swift', '3f301b2f2d4f706210d5083e507d6a2e87ba75bbd2e491d1c75ef31cab9e4536', 158, 'var body', [('playlistListChromeContent', '.sheet(isPresented: $showPlaylistImport)'), ('playlistListSheetContent', '.alert(LocalizedStringKey(editingGroupID')]), ('Primuse/Views/Library/LyricsEditorView.swift', 'a1566c410f473d7c533a21ab04d67d82dc3c707cee5733be93afdbbdf5554c3c', 165, 'var body', [('lyricsEditorChromeContent', '.sheet(item: $alignmentDraft)'), ('lyricsEditorSheetContent', '.sheet(isPresented: $showTimingRepair)')]), ('Primuse/Views/Library/TagEditorView.swift', '8d0f908c235f28128d772fffd5c322d184d2316b780e0e77581ec76367107b61', 143, 'var body', [('tagEditorChromeContent', '.alert(String(localized: "tag_editor_lyrics_error_title")'), ('tagEditorAlertContent', '#if os(macOS)\n        // iOS 的这个确认挂在工具栏的「保存」上（见 legacyBody）。\n        .confirmationDialog(')]), ('Primuse/Views/Sharing/ListeningShareViews.swift', 'fe69ea846df49eed2287c1f1180b85b176a01d12463a119c9f82c9a6022c9031', 675, 'var body', [('shareHubChromeContent', '.sheet(item: $outgoing)'), ('shareHubSheetContent', '.sheet(isPresented: $sharesBookLink)')]), ('Primuse/Views/NowPlaying/NowPlayingView.swift', '590b97ccaa1356eb248cdfda0f0f358ff89c3fe7e74d918f250e2d86a5680c6a', 5098, 'private var libraryPresentations', [('librarySheetContent', '#if os(iOS)\n        .sheet('), ('libraryPanelContent', '.sheet(item: $scrapeTargetSong)')])]
@@ -122,28 +153,45 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
             for old, new in patcher.edits()[path]:
                 if (old, new) not in patcher.P17_PAIRS[path]:
                     actual = actual.replace(new, old)
-            for signature, original, seams in split_list:
+            for signature, original, seams, returns in split_list:
                 for seam in seams:
                     self.assertEqual(actual.count(seam), 1, str(path))
                     actual = actual.replace(seam, '')
                 self.assertEqual(actual.count(signature), 1, str(path))
                 actual = actual.replace(signature, original)
+                for old_line, new_line in returns:
+                    self.assertEqual(actual.count(new_line), 1, str(path))
+                    actual = actual.replace(new_line, old_line)
             self.assertEqual([l for l in actual.splitlines() if l],
                              [l for l in self.original[path].decode().splitlines() if l],
                              str(path))
 
     def test_p17_segments_carry_viewbuilder(self):
-        # Run #24: a partitioned segment starting with a local declaration
-        # (@Bindable in SettingsView) needs @ViewBuilder or an explicit
-        # return; View.body's implicit builder does not transfer.
+        # Runs #24/#26: a segment starting with a local declaration
+        # (@Bindable in SettingsView) fails opaque inference with implicit
+        # AND explicit @ViewBuilder; it must be a plain var with explicit
+        # return. All other segments carry @ViewBuilder.
+        import re
         patcher.patch(self.root)
         for path, split_list in patcher.P17_SPLITS.items():
             actual = (self.root / path).read_text()
-            for signature, original, seams in split_list:
-                if '@ViewBuilder' not in signature:
+            for signature, original, seams, returns in split_list:
+                if returns:
+                    self.assertNotIn('@ViewBuilder', signature, str(path))
+                    for old_line, new_line in returns:
+                        self.assertIn(new_line, actual, str(path))
+                        self.assertTrue(new_line.lstrip().startswith('return '))
+                elif '@ViewBuilder' not in signature:
                     self.assertIn('@ViewBuilder\n' + signature, actual, str(path))
                 for seam in seams[:-1]:
                     self.assertIn('@ViewBuilder private var', seam, str(path))
+            # No generated segment may open with a local declaration
+            # unless an explicit return follows in that segment.
+            for name in re.findall(r'private var (\w+Content): some View \{', actual):
+                seg = actual.split('private var ' + name + ': some View {', 1)[1]
+                first = next(x for x in seg.splitlines() if x.strip())
+                if re.match(r'\s*(@\w+\s+)?(let|var)\s', first):
+                    self.assertRegex(seg, r'(?m)^\s+return\b', f'{path} {name}')
 
     def test_p17_presentation_counts_preserved(self):
         patcher.patch(self.root)
@@ -168,7 +216,7 @@ def presentation_chain_errors(root):
         lines = path.read_text(errors="replace").splitlines()
         i = 0
         while i < len(lines):
-            m = re.match(r"^(\\s*)(?:private\\s+)?(?:var|func)\\s+(\\w+)[^{]*:\\s*some\\s+(?:View|ToolbarContent)\\b[^{]*\\{\\s*$", lines[i])
+            m = re.match(r"^(\\s*)(?:@\\w+\\s+)?(?:private\\s+)?(?:var|func)\\s+(\\w+)[^{]*:\\s*some\\s+(?:View|ToolbarContent)\\b[^{]*\\{\\s*$", lines[i])
             if not m:
                 i += 1
                 continue
@@ -178,16 +226,36 @@ def presentation_chain_errors(root):
                 depth += lines[j].count("{") - lines[j].count("}")
                 j += 1
             body = "\\n".join(lines[i:j])
-            # Opaque-return trap (run #24): a non-body 'some View' var whose
-            # first statement is a local declaration, with no @ViewBuilder
-            # and no explicit return, cannot infer its underlying type.
+            # Opaque-return trap (runs #24/#26): a non-body 'some View' var
+            # whose first statement is a property-wrapper local declaration
+            # (@Bindable etc.) with no explicit return cannot infer its
+            # underlying type -- explicit inline @ViewBuilder does NOT save
+            # it (run #26). Plain let locals are proven upstream and pass;
+            # @ViewBuilder on its own preceding line is the proven upstream
+            # Mac pattern and passes.
             seg = [x for x in lines[i+1:j] if x.strip() and not x.strip().startswith("//")]
-            has_builder = "ViewBuilder" in lines[i] or (i > 0 and "Builder" in lines[i-1])
+            own_line_builder = i > 0 and "Builder" in lines[i-1]
             if (m.group(2) != "body" and ": some View" in lines[i] and seg
-                    and re.match(r"\\s*(@\\w+\\s+)?(let|var)\\s", seg[0])
-                    and not has_builder
+                    and re.match(r"\\s*@\\w+\\s+(let|var)\\s", seg[0])
+                    and not own_line_builder
                     and not any(re.match(r"\\s+return\\b", x) for x in lines[i:j])):
-                findings.append(f"{path.relative_to(root)}:{i+1} {m.group(2)} opaque some View with local declaration, no @ViewBuilder/return")
+                findings.append(f"{path.relative_to(root)}:{i+1} {m.group(2)} opaque some View with property-wrapper local declaration, no explicit return")
+            # Comprehensive segment audit gates (2026-12-30): duplicate
+            # builder attribute, unbalanced #if inside one property, and
+            # result-builder-only first statement (if/switch/for) in a
+            # non-builder 'some View' var. ToolbarContent vars carry an
+            # implicit/explicit ToolbarContentBuilder and are exempt.
+            if "ViewBuilder" in lines[i] and own_line_builder:
+                findings.append(f"{path.relative_to(root)}:{i+1} {m.group(2)} duplicate @ViewBuilder")
+            ifs = sum(1 for x in lines[i:j] if re.match(r"\\s*#if\\b", x))
+            endifs = sum(1 for x in lines[i:j] if re.match(r"\\s*#endif\\b", x))
+            if ifs != endifs:
+                findings.append(f"{path.relative_to(root)}:{i+1} {m.group(2)} unbalanced #if ({ifs} vs {endifs} #endif)")
+            if (m.group(2) != "body" and ": some View" in lines[i] and seg
+                    and "ViewBuilder" not in lines[i] and not own_line_builder
+                    and re.match(r"(if|switch|for)\\b", seg[0].strip())
+                    and not any(re.match(r"\\s+return\\b", x) for x in lines[i:j])):
+                findings.append(f"{path.relative_to(root)}:{i+1} {m.group(2)} result-builder-only first statement, no @ViewBuilder/return")
             count = sum(len(re.findall(r"\\." + k + r"\\b", body)) for k in pres)
             if count > 7 and "Views/Mac/" not in str(path) and path.name not in ("SongListView.swift", "LibraryInsightCard.swift"):  # SongList already P15-partitioned; InsightCard uses nested transparent host
                 findings.append(f"{path.relative_to(root)}:{i+1} {m.group(2)} chains {count} presentation modifiers (>7)")
