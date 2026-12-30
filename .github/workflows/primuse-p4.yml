@@ -1,4 +1,4 @@
-name: Primuse P13 macOS validation
+name: Primuse P14 macOS validation
 on:
   workflow_dispatch:
 permissions:
@@ -20,6 +20,9 @@ jobs:
           cd prototype
           printf '%s  %s\n' 'd0b4d7dd9a4871852d71ff94bbc32dcf514ae829744752f866cabcfc49714027' 'Primuse-Consolidated-P13.zip' | shasum -a 256 -c
           unzip -q Primuse-Consolidated-P13.zip
+          printf '%s  %s\n' '6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f' 'p14.py' | shasum -a 256 -c
+          python3 p14.py
+          bash -n PrimuseP4/build-ios.sh
       - uses: actions/checkout@v4
         with:
           repository: chenqi92/primuse
@@ -46,6 +49,9 @@ jobs:
           cd prototype
           printf '%s  %s\n' 'd0b4d7dd9a4871852d71ff94bbc32dcf514ae829744752f866cabcfc49714027' 'Primuse-Consolidated-P13.zip' | shasum -a 256 -c
           unzip -q Primuse-Consolidated-P13.zip
+          printf '%s  %s\n' '6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f' 'p14.py' | shasum -a 256 -c
+          python3 p14.py
+          bash -n PrimuseP4/build-ios.sh
       - uses: actions/checkout@v4
         with:
           repository: chenqi92/primuse
@@ -67,11 +73,22 @@ jobs:
         run: |
           set -o pipefail
           bash prototype/PrimuseP4/build-ios.sh "$GITHUB_WORKSPACE/upstream" --device 2>&1 | tee build.log
+      - name: Summarize compiler and test failures
+        if: always()
+        shell: bash
+        run: |
+          for stage in targeted full device; do
+            log="upstream/$stage.log"
+            if [[ -f "$log" ]]; then
+              echo "### $stage" >> "$GITHUB_STEP_SUMMARY"
+              awk '/: error:|^error:|Test Case .* failed|^Failed tests:|^\*\* .* (FAILED|SUCCEEDED) \*\*|Executed [0-9]+ tests/ { line=substr($0,1,500); if (!seen[line]++ && ++n<=100) print "    " line }' "$log" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
       - name: Preserve build evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: primuse-p13-build-evidence
+          name: primuse-p14-build-evidence
           path: |
             build.log
             upstream/PrimuseConsolidatedArtifacts/*.ipa
