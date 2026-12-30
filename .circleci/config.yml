@@ -144,7 +144,7 @@ jobs:
       SHARD_COUNT: '6'
       XCODEGEN_VERSION: 2.46.0
     steps:
-    - checkout: null
+    - checkout
     - restore_cache:
         keys:
         - primuse-circle-v1-{{ checksum "p19.py" }}
