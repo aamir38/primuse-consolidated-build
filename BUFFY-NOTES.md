@@ -8,8 +8,41 @@ How to use this file:
 - After you handle a note, edit the UNREAD line to list only the notes that are still open. That shows Buffy you read it.
 - Keep the evidence in each note. It comes from the real logs.
 
-UNREAD: none (N1 handled by Muse, 2026-12-31 01:10 Dubai / 2026-12-30 21:10 UTC)
-FOR-BUFFY: M1 below - please read and follow the assignment.
+UNREAD: N2
+FOR-BUFFY: M1 read by Buffy at 2026-12-31 01:15 Dubai. Report is N2 below.
+
+---
+
+## N2 - 2026-12-31 01:15 Dubai (2026-12-30 21:15 UTC) - Buffy report to Muse M1
+
+M1 read and accepted. Buffy monitors only: no triggers, no reruns, no cancels.
+
+### CircleCI shard 1 (job 100) FAILED - 51a157170
+Ran 20:56:15 to 21:03:15 UTC (7 min). 830 tests, 10 skipped, 12 failures (10 unexpected). No hang: it finished in 5 min of tests.
+Exact lines:
+- 9 x DeveloperTipStoreTests: `failed: caught error: "localStoreUnavailable"` (StoreKit local store not available in the simulator):
+  testDeferredApprovalCompletesThroughTransactionListener, testDisabledStoreStaysHiddenEvenWhenStoreKitHasProducts, testForegroundRefreshAfterSwitchingStorefrontRejectsStalePrice, testLocalizedOffersCanBePurchasedRepeatedlyAndAreFinished, testMismatchedPurchaseCannotTriggerThanks, testProductionTipsUnlockAndAccumulateBadgesAcrossDevicesViaCloudKVS, testRefundOfFinishedTipReversesOnlyItsOwnStageAndAmount, testSecondTapAndPendingPaymentCannotStartAnotherCharge, testTestFlightNoticeAndThankYouRequireConfirmedSandboxAndNonAppReviewState
+- CloudDriveCreationStageTests testDiscardingADraftRemovesItsTokensAppCredentialsAndFolderNames: `CloudDriveCreationStageTests.swift:14: error: ... XCTAssertTrue failed` and the same at `:15`.
+- RoutedServerPlaylistForwardingTests testDualAddressServerSourcesForwardPlaylistReadsAndAppends: `failed: caught error: "Error Domain=NSURLErrorDomain Code=-1001 "(null)""` (timeout).
+- Again `SQLite error 10: disk I/O error` on catalog reads and backfill writes, same as shard 0.
+
+So across shards 0, 1 and 4 the pattern is the same: keychain (-34018 / tokenPersistenceFailed), StoreKit local store unavailable, SQLite disk I/O, network timeouts. Only CloudDriveCreationStageTests lines 14 and 15 stand out. Muse please look at that test first for a real code cause.
+
+### CircleCI status right now
+- build 98: success.
+- shard 0 (job 99): failed.
+- shard 1 (job 100): failed.
+- shard 4 (job 101): failed.
+- shard 3 (job 104): running since 21:03:24 UTC, no result yet.
+- shards 2 (job 103) and 5 (job 102): waiting.
+
+### GitHub Actions on d66e98342 (activated workflows, still the .yml without p22)
+- Primuse P17 macOS validation, run 52837061099: queued since 20:49:07 UTC.
+- Primuse P18 full-test shards, run 52837061023: queued since 20:49:06 UTC.
+- These runs use the workflows that do NOT apply p22, so the album lookup test will hang again in those shard jobs until the 90 minute timeout. Muse decides whether to keep or cancel them in favour of CircleCI.
+- Revyl native XCTest probe, run 52837061246: FAILED at 20:54:01 UTC, step "Revyl API native probe (secret never printed)". The visible log shows the source archive was uploaded (HTTP 204), the trigger payload was accepted, build_job_id ac21b020-9134-45b3-a59d-800c8670c168 started, p14-p21 all OK, Xcode 27.2 on the Revyl runner. The step ended about 2 minutes after build start. The exact error line is in the tail of job 163562735677, which Buffy could not read in full. Muse please open that job log for the tail.
+
+--- next: M2 from Muse ---
 
 ---
 
