@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: prototype
           persist-credentials: false
@@ -25,7 +25,7 @@ jobs:
           printf '%s  %s\n' '6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f' 'p14.py' | shasum -a 256 -c
           python3 p14.py
           bash -n PrimuseP4/build-ios.sh
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: chenqi92/primuse
           ref: d91b91108c028af628ff14db3f56f7e0606d0f4a
@@ -47,7 +47,7 @@ jobs:
       - name: Apply P17 to verified package
         run: |
           cd prototype
-          printf '%s  %s\n' 'ca324fee947d59c8d518c9e006c55ebc4bbb626bd02cec4fadcc44ddee3ede18' 'p17.py' | shasum -a 256 -c
+          printf '%s  %s\n' '6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640' 'p17.py' | shasum -a 256 -c
           python3 p17.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Run source preflight
@@ -60,7 +60,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: prototype
           persist-credentials: false
@@ -72,7 +72,7 @@ jobs:
           printf '%s  %s\n' '6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f' 'p14.py' | shasum -a 256 -c
           python3 p14.py
           bash -n PrimuseP4/build-ios.sh
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: chenqi92/primuse
           ref: d91b91108c028af628ff14db3f56f7e0606d0f4a
@@ -94,7 +94,7 @@ jobs:
       - name: Apply P17 to verified package
         run: |
           cd prototype
-          printf '%s  %s\n' 'ca324fee947d59c8d518c9e006c55ebc4bbb626bd02cec4fadcc44ddee3ede18' 'p17.py' | shasum -a 256 -c
+          printf '%s  %s\n' '6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640' 'p17.py' | shasum -a 256 -c
           python3 p17.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Build tools
@@ -124,7 +124,7 @@ jobs:
           done
       - name: Preserve build evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: primuse-p17-build-evidence
           path: |
