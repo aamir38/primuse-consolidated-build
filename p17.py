@@ -17,6 +17,7 @@ per view body) found equal/worse bodies that would fail next. Partition each
 at modifier boundaries into chained private vars, preserving order, triggers,
 payloads, dismissal, and line budget (blank lines between declarations are
 traded for seam lines). No functionality removed or altered.
+Also (run #26, other-AI review verified): PrimuseTests SpokenChapterGeneratorTests passes @MainActor-isolated method reference `answer` to @MainActor async-throws closure param; Swift 6/Xcode 26 rejects. Wrap all 7 sites as { self.answer($0) }; assertions unchanged.
 """
 import sys
 from pathlib import Path
@@ -138,6 +139,19 @@ TARGETS = [('Primuse/Views/Radio/RadioStationsView.swift', '95fb538844f5993d51c3
 for rel, digest, line, decl, cuts in TARGETS:
     split_view(rel, digest, line, decl, cuts)
 
+# Test-target Swift 6 concurrency fix (run #26): bare method reference to
+# @MainActor-isolated `answer` passed as @MainActor async throws closure.
+_trel = 'PrimuseTests/SpokenChapterGeneratorTests.swift'
+_traw = (checkout / _trel).read_bytes()
+_tdigest = '7d52f0e2e8dc618e912390b4445489aeeb514549fe804bcaecb9f2e873287b32'
+if sha256(_traw).hexdigest() != _tdigest:
+    raise ValueError('Pin mismatch: ' + _trel)
+_told = _traw.decode()
+if _told.count('request: answer)') != 7:
+    raise ValueError('Expected 7 request: answer sites')
+_tnew = _told.replace('request: answer)', 'request: { self.answer($0) })')
+extra += f'HASHES[Path({_trel!r})] = {_tdigest!r}\nP17_PAIRS.setdefault(Path({_trel!r}), []).extend([({_told!r},{_tnew!r})])\n'
+
 code = once(installer.read_text(), 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS,',
             extra + 'def edits():\n    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS,')
 # P9 already edits NowPlayingView; merge instead of overwriting P17 pairs.
@@ -192,6 +206,12 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
                 first = next(x for x in seg.splitlines() if x.strip())
                 if re.match(r'\s*(@\w+\s+)?(let|var)\s', first):
                     self.assertRegex(seg, r'(?m)^\s+return\b', f'{path} {name}')
+
+    def test_p17_spoken_test_closure_wrapped(self):
+        patcher.patch(self.root)
+        text = (self.root / 'PrimuseTests/SpokenChapterGeneratorTests.swift').read_text()
+        self.assertNotIn('request: answer)', text)
+        self.assertEqual(text.count('request: { self.answer($0) })'), 7)
 
     def test_p17_presentation_counts_preserved(self):
         patcher.patch(self.root)
