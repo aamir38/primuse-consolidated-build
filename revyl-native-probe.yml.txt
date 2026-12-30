@@ -1,0 +1,38 @@
+name: Revyl native XCTest probe
+# Staged as .yml.txt: the GitHub connector lacks workflows permission.
+# Browser step: rename this file to .github/workflows/revyl-native-probe.yml
+# on branch primuse-p17-repair. That rename push triggers ONE probe run
+# (paths filter below); later runs are manual workflow_dispatch only.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe = submit one-class remote build; discover = API/app/schema checks only, no build, no minutes"
+        type: choice
+        options: [probe, discover]
+        default: probe
+  push:
+    branches: [primuse-p17-repair]
+    paths: [".github/workflows/revyl-native-probe.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: revyl-native-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: primuse-p17-repair
+      - name: Revyl API native probe (secret never printed)
+        run: |
+          if [ "${{ inputs.mode }}" = "discover" ]; then
+            python3 revyl/probe.py --discover-only
+          else
+            python3 revyl/probe.py
+          fi

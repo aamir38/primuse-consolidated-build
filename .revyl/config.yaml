@@ -1,0 +1,22 @@
+# Revyl native XCTest probe profile (one targeted class only).
+# app_id is created/listed by revyl/probe.py via the API and injected
+# into the remote-build recipe; replace the placeholder with that UUID
+# before using the Revyl CLI against this file. Image pinned to
+# Xcode 27.2 (AssetPackManager.localSize SDK floor; default is 27.0).
+# Never set REVYL_USE_FINGERPRINT: fingerprint reuse would skip the
+# native test step. No Revyl computer / Pro / card involved.
+build:
+  framework: ios
+  env:
+    PYTHONUTF8: "1"
+    LANG: C.UTF-8
+    LC_ALL: C.UTF-8
+  profiles:
+    native-test:
+      ios:
+        app_id: "REPLACE_WITH_IOS_APP_UUID"
+        image: ios-macos-26-xcode-27.2
+        build_commands:
+          - name: Native XCTest probe (one class)
+            run: bash revyl/native-probe.sh
+        output_path: build/Primuse.app
