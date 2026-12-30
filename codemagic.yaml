@@ -156,6 +156,18 @@ workflows:
         bash -n PrimuseP4/build-ios.sh
 
         '
+    - name: Apply P23
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''f2e4cafc2a0a00c74f2cd75bc021a3de580164e729ddca48338dab51d6c60f3b'' ''p23.py'' | shasum -a 256 -c
+
+        python3 p23.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
     - name: Run source preflight
       script: 'set -euo pipefail
 
@@ -344,6 +356,18 @@ workflows:
         printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
 
         python3 p22.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P23
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''f2e4cafc2a0a00c74f2cd75bc021a3de580164e729ddca48338dab51d6c60f3b'' ''p23.py'' | shasum -a 256 -c
+
+        python3 p23.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -547,6 +571,18 @@ workflows:
         bash -n PrimuseP4/build-ios.sh
 
         '
+    - name: Apply P23
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''f2e4cafc2a0a00c74f2cd75bc021a3de580164e729ddca48338dab51d6c60f3b'' ''p23.py'' | shasum -a 256 -c
+
+        python3 p23.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
     - name: Run source preflight
       script: 'set -euo pipefail
 
@@ -742,6 +778,18 @@ workflows:
         printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
 
         python3 p22.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P23
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''f2e4cafc2a0a00c74f2cd75bc021a3de580164e729ddca48338dab51d6c60f3b'' ''p23.py'' | shasum -a 256 -c
+
+        python3 p23.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -945,6 +993,18 @@ workflows:
         bash -n PrimuseP4/build-ios.sh
 
         '
+    - name: Apply P23
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''f2e4cafc2a0a00c74f2cd75bc021a3de580164e729ddca48338dab51d6c60f3b'' ''p23.py'' | shasum -a 256 -c
+
+        python3 p23.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
     - name: Run source preflight
       script: 'set -euo pipefail
 
@@ -1144,6 +1204,18 @@ workflows:
         bash -n PrimuseP4/build-ios.sh
 
         '
+    - name: Apply P23
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''f2e4cafc2a0a00c74f2cd75bc021a3de580164e729ddca48338dab51d6c60f3b'' ''p23.py'' | shasum -a 256 -c
+
+        python3 p23.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
     - name: Run source preflight
       script: 'set -euo pipefail
 
@@ -1339,6 +1411,18 @@ workflows:
         printf ''%s  %s\n'' ''77df9edbae6a114b2f813864aab48c276edd980e77deba7e52d1b9c220a88e56'' ''p22.py'' | shasum -a 256 -c
 
         python3 p22.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P23
+      script: 'set -euo pipefail
+
+        cd ci/prototype
+
+        printf ''%s  %s\n'' ''f2e4cafc2a0a00c74f2cd75bc021a3de580164e729ddca48338dab51d6c60f3b'' ''p23.py'' | shasum -a 256 -c
+
+        python3 p23.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
