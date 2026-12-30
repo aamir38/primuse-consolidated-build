@@ -1,0 +1,231 @@
+# Primuse P18 GitHub matrix: 6 parallel macOS shard jobs, same shard lists/manifest as codemagic.yaml primuse-p17-full-1..6.
+# Same SHA pins p14-p18, preflight, XcodeGen full distribution. Public repo = free macOS minutes.
+# All 6 shards green on same commit = full suite. Paste as .github/workflows/primuse-p18-shards.yml (browser; connector lacks workflows permission).
+name: Primuse P18 full-test shards (matrix)
+on:
+  workflow_dispatch: null
+  push:
+    branches:
+    - primuse-p17-repair
+permissions:
+  contents: read
+concurrency:
+  group: primuse-p18-shards-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        path: prototype
+        persist-credentials: false
+    - name: Verify package and pinned source
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''d0b4d7dd9a4871852d71ff94bbc32dcf514ae829744752f866cabcfc49714027'' ''Primuse-Consolidated-P13.zip'' | shasum -a 256 -c
+
+        unzip -q Primuse-Consolidated-P13.zip
+
+        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+
+        python3 p14.py
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - uses: actions/checkout@v5
+      with:
+        repository: chenqi92/primuse
+        ref: d91b91108c028af628ff14db3f56f7e0606d0f4a
+        path: upstream
+        lfs: true
+        persist-credentials: false
+    - name: Apply P15 to verified package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+
+        python3 p15.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P16 to verified package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+
+        python3 p16.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P17 to verified package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+
+        python3 p17.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P18 to verified package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+
+        python3 p18.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Run source preflight
+      run: 'python3 prototype/PrimuseP4/tests/test_patch.py upstream
+
+        python3 prototype/PrimuseP4/install.py upstream
+
+        python3 prototype/PrimuseP4/preflight.py upstream --package prototype/PrimuseP4
+
+        '
+  shard:
+    needs: validate
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        path: prototype
+        persist-credentials: false
+    - name: Verify and unpack source package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''d0b4d7dd9a4871852d71ff94bbc32dcf514ae829744752f866cabcfc49714027'' ''Primuse-Consolidated-P13.zip'' | shasum -a 256 -c
+
+        unzip -q Primuse-Consolidated-P13.zip
+
+        printf ''%s  %s\n'' ''6a03a67dead2f88895dcc01185c450059d40a369b62e17cc30684743c043482f'' ''p14.py'' | shasum -a 256 -c
+
+        python3 p14.py
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - uses: actions/checkout@v5
+      with:
+        repository: chenqi92/primuse
+        ref: d91b91108c028af628ff14db3f56f7e0606d0f4a
+        path: upstream
+        lfs: true
+        persist-credentials: false
+    - name: Apply P15 to verified package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753'' ''p15.py'' | shasum -a 256 -c
+
+        python3 p15.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P16 to verified package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd'' ''p16.py'' | shasum -a 256 -c
+
+        python3 p16.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P17 to verified package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640'' ''p17.py'' | shasum -a 256 -c
+
+        python3 p17.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Apply P18 to verified package
+      run: 'cd prototype
+
+        printf ''%s  %s\n'' ''604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19'' ''p18.py'' | shasum -a 256 -c
+
+        python3 p18.py ../upstream
+
+        bash -n PrimuseP4/build-ios.sh
+
+        '
+    - name: Cache XcodeGen and SwiftPM
+      uses: actions/cache@v4
+      with:
+        path: '${{ runner.temp }}/xcodegen-dist
+
+          ~/Library/Caches/org.swift.swiftpm
+
+          upstream/.primuse-consolidated-build/SourcePackages
+
+          upstream/.youtube-prototype-build-device/SourcePackages
+
+          '
+        key: primuse-mac-v2-${{ runner.os }}-xcodegen2.46.0-${{ hashFiles('prototype/p17.py') }}
+        restore-keys: 'primuse-mac-v2-${{ runner.os }}-xcodegen2.46.0-
+
+          '
+    - name: Build tools
+      run: "xcodebuild -version\n# XcodeGen binary alone is NOT sufficient: it loads\n# ../share/xcodegen/SettingPresets (base/debug/release/platform/\n# SupportedDestinations) relative to the binary. Copying the lone\n# binary (run #34) silently drops preset settings such as\n# SUPPORTED_PLATFORMS and fails the widget-platform gate.\n# Always use the full distribution layout bin/ + share/.\nif [[ -x \"$RUNNER_TEMP/xcodegen-dist/bin/xcodegen\" && -f \"$RUNNER_TEMP/xcodegen-dist/share/xcodegen/SettingPresets/base.yml\" ]]; then\n  echo \"$RUNNER_TEMP/xcodegen-dist/bin\" >> \"$GITHUB_PATH\"\n  export PATH=\"$RUNNER_TEMP/xcodegen-dist/bin:$PATH\"\nelif command -v xcodegen >/dev/null && xcodegen --version | grep -q '2[.]46[.]0'; then\n  : # Use system XcodeGen in place; never copy its lone binary.\nelse\n  curl -fsSL -o \"$RUNNER_TEMP/xcodegen.zip\" https://github.com/yonaskolb/XcodeGen/releases/download/2.46.0/xcodegen.zip\n  echo \"4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806\
+        \  $RUNNER_TEMP/xcodegen.zip\" | shasum -a 256 -c\n  rm -rf \"$RUNNER_TEMP/xcodegen-dist\"\n  mkdir -p \"$RUNNER_TEMP/xcodegen-dist\"\n  unzip -oq \"$RUNNER_TEMP/xcodegen.zip\" -d \"$RUNNER_TEMP/xcodegen-dl\"\n  cp -R \"$RUNNER_TEMP/xcodegen-dl/xcodegen/.\" \"$RUNNER_TEMP/xcodegen-dist/\"\n  chmod +x \"$RUNNER_TEMP/xcodegen-dist/bin/xcodegen\"\n  echo \"$RUNNER_TEMP/xcodegen-dist/bin\" >> \"$GITHUB_PATH\"\n  export PATH=\"$RUNNER_TEMP/xcodegen-dist/bin:$PATH\"\nfi\nxcodegen --version | grep -q '2[.]46[.]0'\nxcodegen_bin=\"$(python3 -c 'import os,shutil; print(os.path.realpath(shutil.which(\"xcodegen\")))')\"\npresets=\"$(dirname \"$xcodegen_bin\")/../share/xcodegen/SettingPresets\"\nfor f in base.yml Configs/debug.yml Configs/release.yml Platforms/iOS.yml Platforms/macOS.yml SupportedDestinations/iOS.yml SupportedDestinations/macOS.yml; do\n  test -f \"$presets/$f\" || { echo \"XcodeGen preset missing: $presets/$f (binary: $xcodegen_bin)\"; exit 1; }\ndone\necho \"XcodeGen presets\
+        \ OK: $presets\"\n"
+    - name: Check patch
+      run: python3 prototype/PrimuseP4/tests/test_patch.py upstream
+    - name: Compile (targeted) then full-suite shard ${{ matrix.shard }}/6
+      run: "set -o pipefail\n# Compile once via targeted pass (same defines/probes/gates as build-ios.sh), full suite sharded below.\nPRIMUSE_FULL_TESTS=0 bash prototype/PrimuseP4/build-ios.sh \"$PWD/upstream\" 2>&1 | tee build.log\ncd upstream\npython3 - \"$SHARD_INDEX\" \"$SHARD_COUNT\" > ../shard-args.txt <<'PYEOF'\nimport re,glob,sys,hashlib\nidx,count=int(sys.argv[1]),int(sys.argv[2])\ndecl={}\nfor f in glob.glob('PrimuseTests/**/*.swift',recursive=True):\n    s=open(f,errors='ignore').read()\n    for m in re.finditer(r'(?m)^(?:@\\w+\\s+)*(?:private\\s+|fileprivate\\s+|public\\s+|internal\\s+)?(?:final\\s+)?class\\s+(\\w+)\\s*:\\s*([A-Za-z0-9_]+)',s):\n        decl.setdefault(m.group(1),m.group(2))\ndef is_test(c,seen=()):\n    return c=='XCTestCase' or (c in decl and c not in seen and is_test(decl[c],seen+(c,)))\ntests={c for c in decl if is_test(c) and c!='XCTestCase'}\nfor f in glob.glob('PrimuseTests/*.m'):\n    s=open(f,errors='ignore').read()\n    tests.update(re.findall(r'@interface\\\
+        s+(\\w+)\\s*:\\s*XCTestCase',s))\ntests=sorted(tests)\nassert len(tests)>=600, len(tests)\nshard=[c for i,c in enumerate(tests) if i%count==idx]\n# Coverage manifest: identical in every shard workflow; union of shards == all classes, disjoint.\nwith open('../shard-manifest.txt','w') as fh:\n    fh.write(f\"total={len(tests)} shards={count} sha256={hashlib.sha256(chr(10).join(tests).encode()).hexdigest()}\\n\")\n    for i,c in enumerate(tests): fh.write(f\"{i%count} {c}\\n\")\nprint(f\"shard {idx}/{count}: {len(shard)} of {len(tests)} test classes\",file=sys.stderr)\nfor c in shard: print(f\"-only-testing:PrimuseTests/{c}\")\nPYEOF\nmapfile -t ONLY < ../shard-args.txt\ntest \"${#ONLY[@]}\" -gt 50\nsimulator=\"${SIMULATOR_ID:-$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)[\"devices\"]; rows=[x for runtime,items in reversed(list(d.items())) if \"iOS\" in runtime for x in items if x.get(\"isAvailable\") and x[\"name\"].startswith(\"iPhone\"\
+        )]; print(rows[0][\"udid\"] if rows else \"\")')}\"\ntest -n \"$simulator\"\nxcodebuild test-without-building -project Primuse.xcodeproj -scheme Primuse \\\n  -configuration Debug -destination \"platform=iOS Simulator,id=$simulator\" \\\n  -derivedDataPath \"$PWD/.primuse-consolidated-build\" \\\n  -resultBundlePath \"$PWD/PrimuseShard${SHARD_INDEX}Tests-$(date +%s).xcresult\" \\\n  -parallel-testing-enabled YES -parallel-testing-worker-count 2 \\\n  \"${ONLY[@]}\" CODE_SIGNING_ALLOWED=NO 2>&1 | tee \"$PWD/shard${SHARD_INDEX}.log\"\n"
+      shell: bash
+    - name: Summarize compiler and test failures
+      if: always()
+      shell: bash
+      run: "for stage in targeted shard${{ matrix.shard }}; do\n  log=\"upstream/$stage.log\"\n  if [[ -f \"$log\" ]]; then\n    echo \"### $stage\" >> \"$GITHUB_STEP_SUMMARY\"\n    awk '/: error:|^error:|Test Case .* failed|^Failed tests:|^\\*\\* .* (FAILED|SUCCEEDED) \\*\\*|Executed [0-9]+ tests/ { line=substr($0,1,500); if (!seen[line]++ && ++n<=100) print \"    \" line }' \"$log\" >> \"$GITHUB_STEP_SUMMARY\"\n  fi\ndone\n"
+    - name: Preserve build evidence
+      if: always()
+      uses: actions/upload-artifact@v5
+      with:
+        name: primuse-p18-shard-${{ matrix.shard }}-evidence
+        path: 'build.log
+
+          shard-manifest.txt
+
+          shard-args.txt
+
+          upstream/shard${{ matrix.shard }}.log
+
+          upstream/PrimuseShard*.xcresult
+
+          upstream/PrimuseConsolidatedTests-*.xcresult
+
+          upstream/PrimuseSDKCapabilities.txt
+
+          upstream/targeted.log
+
+          '
+        if-no-files-found: warn
+        retention-days: 3
+    name: Full tests shard ${{ matrix.shard }}/6
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+    env:
+      SHARD_INDEX: ${{ matrix.shard }}
+      SHARD_COUNT: '6'
