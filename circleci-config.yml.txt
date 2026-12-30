@@ -1,0 +1,118 @@
+# Primuse CircleCI v2 COMPILE-ONCE: rename to .circleci/config.yml (browser).
+# Old v1 recompiled app+tests in every shard job (6x ~18m compile = 162m/cycle).
+# v2: ONE build job (layout, p14-p20 SHA-pinned chain, preflight incl.
+# test_patch, XcodeGen presets, targeted gate via build-ios.sh which compiles
+# full PrimuseTests target) persists .xctestrun + Debug-iphonesimulator
+# products + shard args via workspace; 6 test jobs attach and run
+# test-without-building only (worker count 1, 618 classes round-robin).
+# Validate docker job dropped (preflight in build job covers it pre-compile).
+# Cache: XcodeGen dist + SwiftPM + Xcode CompilationCache (not full
+# DerivedData: stale incremental state can mask compile errors).
+# All 6 test shards green same commit = full suite. No test weakening.
+version: 2.1
+jobs:
+  build:
+    macos:
+      xcode: 27.1.0
+    resource_class: m4pro.medium
+    environment:
+      SHARD_COUNT: '6'
+      XCODEGEN_VERSION: 2.46.0
+    steps:
+    - checkout
+    - restore_cache:
+        keys:
+        - primuse-circle-v1-{{ checksum "p20.py" }}
+        - primuse-circle-v1-
+    - run:
+        name: Layout prototype and pinned upstream
+        command: bash circleci/layout.sh
+    - run:
+        name: Verify package and apply P14
+        command: bash circleci/apply-p14.sh
+    - run:
+        name: Apply P15
+        command: bash circleci/apply-patch.sh p15.py 0bbbe2b6548d0abab5f4528c18785331e6e503a9bc139e62ac0f3ae701a31753
+    - run:
+        name: Apply P16
+        command: bash circleci/apply-patch.sh p16.py 999928b034558a80e4eea713f559dfa235c190686a2c0e83b05ae95d0884bbfd
+    - run:
+        name: Apply P17
+        command: bash circleci/apply-patch.sh p17.py 6fc8d506fd2b4642061cfa7f895ce2990e186b2abe5ca54dde698fcb3a2d1640
+    - run:
+        name: Apply P18
+        command: bash circleci/apply-patch.sh p18.py 604d602a91979c9cd13b686c5f484f881c3ebfaaa65b7eee241ae45441368c19
+    - run:
+        name: Apply P19
+        command: bash circleci/apply-patch.sh p19.py 24eb1a7b8a0676f9207b52411f61645804334456c4d0502e8ee1ae205e959331
+    - run:
+        name: Apply P20
+        command: bash circleci/apply-patch.sh p20.py 46eb4f40fdfe739e6127f94bd0c83cf56fa9b95d11e8ceea7eb640824c7e0e47
+    - run:
+        name: Run source preflight
+        command: bash circleci/preflight.sh
+    - run:
+        name: Build tools - XcodeGen full distribution
+        command: bash circleci/xcodegen.sh
+    - run:
+        name: Compile once (targeted gate) + stage test bundle
+        command: bash circleci/build-once.sh
+        no_output_timeout: 90m
+    - persist_to_workspace:
+        root: .
+        paths:
+        - workspace-out
+    - save_cache:
+        key: primuse-circle-v1-{{ checksum "p20.py" }}
+        paths:
+        - ~/xcodegen-dist
+        - ~/Library/Caches/org.swift.swiftpm
+        - ~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex
+    - run:
+        name: Collect build evidence
+        when: always
+        command: mkdir -p evidence && cp -f build.log workspace-out/shard-manifest.txt evidence/ 2>/dev/null; ls -la evidence; true
+    - store_artifacts:
+        path: evidence
+  test:
+    parameters:
+      shard:
+        type: integer
+    macos:
+      xcode: 27.1.0
+    resource_class: m4pro.medium
+    environment:
+      SHARD_INDEX: << parameters.shard >>
+      SHARD_COUNT: '6'
+    steps:
+    - checkout
+    - attach_workspace:
+        at: .
+    - run:
+        name: Test shard << parameters.shard >>/6 (no compile)
+        command: bash circleci/test-shard.sh
+        no_output_timeout: 90m
+    - store_artifacts:
+        path: evidence
+workflows:
+  primuse-shards:
+    jobs:
+    - build:
+        filters:
+          branches:
+            only: primuse-p17-repair
+    - test:
+        requires:
+        - build
+        matrix:
+          parameters:
+            shard:
+            - 0
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+        filters:
+          branches:
+            only: primuse-p17-repair
