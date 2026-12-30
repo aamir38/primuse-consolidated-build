@@ -50,11 +50,30 @@ source "$BASH_ENV" || true
 
 # shellcheck disable=SC1091
 source circleci/simulator.sh
+# Revyl runner may preset SIMULATOR_ID/DESTINATION to its own device
+# identifiers (not a CoreSimulator UDID); trusting them verbatim makes
+# xcodebuild reject -destination parsing (exit 64) before compiling.
+# Ignore presets, resolve a real local iPhone, then validate strictly.
+echo "preset_simulator_id: ${SIMULATOR_ID:-<unset>} preset_destination: ${DESTINATION:-<unset>}"
+unset SIMULATOR_ID DESTINATION
 resolve_simulator
-if [[ -z "${SIMULATOR_ID:-}" ]]; then
+# Sanitize: keep only a bare UUID (strip whitespace/CR/extra tokens).
+SIMULATOR_ID="$(printf '%s' "${SIMULATOR_ID:-}" | grep -Eo '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}' | head -1 || true)"
+# Verify it is an available local device; otherwise create/find one.
+if [[ -z "$SIMULATOR_ID" ]] || ! xcrun simctl list devices available | grep -qF "$SIMULATOR_ID"; then
+  echo "resolved simulator not available locally; creating/finding iPhone" >&2
+  xcrun simctl list devices available >&2 || true
+  SIMULATOR_ID="$(create_iphone | grep -Eo '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}' | tail -1 || true)"
+  [[ -n "$SIMULATOR_ID" ]] || SIMULATOR_ID="$(find_iphone | grep -Eo '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}' | head -1 || true)"
+fi
+if [[ -z "$SIMULATOR_ID" ]]; then
   echo "No iPhone simulator resolvable on Revyl runner; aborting" >&2
   exit 2
 fi
+export SIMULATOR_ID
+DESTINATION="platform=iOS Simulator,id=$SIMULATOR_ID"
+export DESTINATION
+xcrun simctl boot "$SIMULATOR_ID" 2>/dev/null || true
 echo "simulator_id: $SIMULATOR_ID destination: $DESTINATION"
 
 repo_root="$PWD"
