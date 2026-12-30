@@ -1,7 +1,13 @@
 """P17: partition presentation-heavy view bodies codebase-wide.
 
 Run #23 failed RadioStationsView (7 sheets+4 alerts+2 confirmationDialogs
-chained in one body). A codebase-wide scan (presentation+handler modifiers
+chained in one body). Run #24 then failed SettingsView:1330: the scraper
+body starts with a local @Bindable declaration, which only compiled because
+View.body carries an implicit @ViewBuilder; the partitioned private var
+lost it and had no return. Every generated segment therefore carries an
+explicit @ViewBuilder (unless the original declaration already had one on
+the preceding line), restoring the original result-builder semantics for
+all 13 bodies. A codebase-wide scan (presentation+handler modifiers
 per view body) found equal/worse bodies that would fail next. Partition each
 at modifier boundaries into chained private vars, preserving order, triggers,
 payloads, dismissal, and line budget (blank lines between declarations are
@@ -73,11 +79,12 @@ def split_view(rel, digest, line, decl, cuts):
         raise ValueError('Cannot preserve line budget: ' + rel)
     old = ''.join(lines[i:end])
     body = old
-    signature = '    private var ' + cuts[0][0] + ': some View {\n'
+    inherited_builder = lines[i-1].strip() == '@ViewBuilder'
+    signature = ('    ' if inherited_builder else '    @ViewBuilder ') + 'private var ' + cuts[0][0] + ': some View {\n'
     new = signature + body[len(lines[i]):]
     splits = []
     for k, (name, anchor) in enumerate(cuts):
-        nxt = 'private var ' + cuts[k+1][0] if k+1 < len(cuts) else decl
+        nxt = '@ViewBuilder private var ' + cuts[k+1][0] if k+1 < len(cuts) else decl
         seam = '    }\n    ' + nxt + ': some View {\n        ' + name + '\n'
         # anchor may start with #if (indent 8) or a modifier (indent 8/12)
         found = None
@@ -125,6 +132,19 @@ suite = once(tests.read_text(), 'if __name__ == "__main__":', r'''
                              [l for l in self.original[path].decode().splitlines() if l],
                              str(path))
 
+    def test_p17_segments_carry_viewbuilder(self):
+        # Run #24: a partitioned segment starting with a local declaration
+        # (@Bindable in SettingsView) needs @ViewBuilder or an explicit
+        # return; View.body's implicit builder does not transfer.
+        patcher.patch(self.root)
+        for path, split_list in patcher.P17_SPLITS.items():
+            actual = (self.root / path).read_text()
+            for signature, original, seams in split_list:
+                if '@ViewBuilder' not in signature:
+                    self.assertIn('@ViewBuilder\n' + signature, actual, str(path))
+                for seam in seams[:-1]:
+                    self.assertIn('@ViewBuilder private var', seam, str(path))
+
     def test_p17_presentation_counts_preserved(self):
         patcher.patch(self.root)
         for path in patcher.P17_SPLITS:
@@ -158,6 +178,16 @@ def presentation_chain_errors(root):
                 depth += lines[j].count("{") - lines[j].count("}")
                 j += 1
             body = "\\n".join(lines[i:j])
+            # Opaque-return trap (run #24): a non-body 'some View' var whose
+            # first statement is a local declaration, with no @ViewBuilder
+            # and no explicit return, cannot infer its underlying type.
+            seg = [x for x in lines[i+1:j] if x.strip() and not x.strip().startswith("//")]
+            has_builder = "ViewBuilder" in lines[i] or (i > 0 and "Builder" in lines[i-1])
+            if (m.group(2) != "body" and ": some View" in lines[i] and seg
+                    and re.match(r"\\s*(@\\w+\\s+)?(let|var)\\s", seg[0])
+                    and not has_builder
+                    and not any(re.match(r"\\s+return\\b", x) for x in lines[i:j])):
+                findings.append(f"{path.relative_to(root)}:{i+1} {m.group(2)} opaque some View with local declaration, no @ViewBuilder/return")
             count = sum(len(re.findall(r"\\." + k + r"\\b", body)) for k in pres)
             if count > 7 and "Views/Mac/" not in str(path) and path.name not in ("SongListView.swift", "LibraryInsightCard.swift"):  # SongList already P15-partitioned; InsightCard uses nested transparent host
                 findings.append(f"{path.relative_to(root)}:{i+1} {m.group(2)} chains {count} presentation modifiers (>7)")
