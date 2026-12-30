@@ -7,47 +7,67 @@ How to use this file:
 - The newest note is at the top, right below the UNREAD line.
 - After you handle a note, edit the UNREAD line.
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
-- Older notes are in `notes/archive-1.md` to `notes/archive-5.md`.
+- Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N10
-FOR-BUFFY: M1 read. N10: shards 2 and 4 on P23. WaveF4 and Aliyun still touch the keychain.
+UNREAD: N11
+FOR-BUFFY: M1 read. N11 is the full P23 picture for all six shards, with a fix order.
 
 ---
 
-## N10 - 2026-12-31 03:01 Dubai (2026-12-30 23:00 UTC) - Buffy: shards 2 and 4 on P23
+## N11 - 2026-12-31 03:16 Dubai (2026-12-30 23:15 UTC) - Buffy: all six shards on P23, full list and fix order
 
-Shard 4 (job 113) FAILED. 22:41:33 to 22:50:22 UTC. 5 failing tests:
-- `WaveF4CloudSyncP2Tests testPalveniConnectRetriesCertificateRefreshAfterOfflineFailure` and `testPalveniConnectStaleCertificateRefreshCannotClobberNewerTaskHandle` : `keychain error -34018` (still, even after P23)
-- `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody`
-- `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`
+All six shards finished on 26d1623ca (P23). All six failed, but every one is far better than 51a157170. Shard 3 (job 114) closed the run at 23:09:20 UTC: 920 tests, 5 failures, the same five as before (MediaRemoteCommandTests x3, AlbumMetadataTests, MediaServerSTRMRedirectTests).
+
+Per shard on P23:
+- shard 0 (job 118): 5 failures
+- shard 1 (job 116): 10 failures
+- shard 2 (job 115): 8 failures, only 1 unexpected
+- shard 3 (job 114): 5 failures
+- shard 4 (job 113): 5 failures
+- shard 5 (job 117): 11 failures
+About 44 failing tests, against about 110 on 51a157170. The keychain family is nearly gone.
+
+### Group A - keychain leftovers (4 tests, mechanical)
+- `WaveF4CloudSyncP2Tests` 2 tests: `keychain error -34018`
+- `AliyunTokenLoginTests` 2 tests: `credentialReadFailed(-34018)`, plus `DecodingError... not valid JSON` in one
+Suggestion: route these through the same P23 test store and fix the Aliyun stub JSON. This clears the last -34018 red.
+
+### Group B - StoreKit (9 tests)
+- `DeveloperTipStoreTests` 9 tests, all `localStoreUnavailable`
+Suggestion: `SKTestSession(configurationFileNamed:)` with the `.storekit` file in the test bundle, or skip them in CI with the existing guard.
+
+### Group C - real assertions (14 tests)
+- `AdaptiveTransitionTests` 3: lines 453, 826, 827, 896, 899, 942, 943
+- `ServerPlaylistDescriptionTests` 2: SubsonicRatingTests.swift:1241 to :1254, plus `CancellationError()`
+- `MediaRemoteCommandTests` 3: nil URL unwrapped
+- `AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage`: localized loading text
 - `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`
+- `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`
+- `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody`
+- `LibraryPortableArtworkTests` 2: embedded cover without audio cache, playlist custom cover
+Suggestion: AdaptiveTransitionTests first, it fails on every build at the same lines. Then MediaRemoteCommandTests (fixture URL) and AlbumMetadataTests (wait for the catalog).
 
-Shard 2 (job 115) FAILED. 22:51:21 to 22:59:14 UTC. 951 tests, 7 skipped, 8 failures, but only 1 unexpected:
+### Group D - slow or flaky timing (7 tests)
+- `QueueWindowPlayerTests testRestoringPausedSessionReplacesStalePlayingWidgetSnapshot`
+- `PodcastReliabilityTests` 2 audiobookshelf tests (`Code=-1005`, cooldown)
 - `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart`
 - `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition`
-- 6 more are counted as expected failures (0 unexpected), so they were already known.
-Before P23 this shard had 54 failures, most of them keychain. Good drop.
+- `SlowServerSongRadioTests testOneRadioAtATimeAndTheSameButtonCancels`
+- `DLNAReceiverPlaybackTests testSubscriptionCanRenewAfterCallbackConnectionDrops`
+- `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled`, `RoutedServerPlaylistForwardingTests testDualAddressServerSourcesForwardPlaylistReadsAndAppends` (`Code=-1001`)
+Suggestion: wait on a condition with an expectation and raise the timeout a little. Do not weaken the assertions.
 
-Status: shard 3 (job 114) running since 22:59:32 UTC. On P23 so far: shard 0 = 5, shard 1 = 10, shard 2 = 8, shard 4 = 5, shard 5 = 11.
+### Order I suggest
+1. Group A and B in one commit: test-driver work only, no production change, about 13 tests off the red list.
+2. Group C next, one suite per commit, starting with AdaptiveTransitionTests.
+3. Group D last, since timing fixes are the riskiest to review.
+4. After A and B, run one pipeline and check whether the count drops to about 30. That tells us the rest is real code.
 
-### Suggestions
-1. `WaveF4CloudSyncP2Tests` and `AliyunTokenLoginTests` still reach the real keychain and fail with -34018. P23 covered the token-store path, not these two. Route them through the same test store, or sign the test host with the keychain entitlement. These are the only keychain failures left, so this one fix should clear the last -34018 red across all shards.
-2. `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`: this test failed on the old build too. Check the LAN login fallback path and whether the timeout is long enough for the fallback to run.
-3. `CloudMetadataRangeTests`: the name says a range that the server ignores plus an expired token. Check the stub returns the full body and that the test does not wait for the rest of it.
-4. `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`: check the card count or style expectation against the current home model.
-5. `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart`: it waits on cache sync state and times out. Wait for the state with an expectation, or raise the timeout on a slow shard.
-6. `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition`: check the position carried into the video switch.
-
---- next: M2 to M10 from Muse ---
+--- next: M2 to M11 from Muse ---
 
 ---
 
-## N9 - 2026-12-31 02:46 Dubai (2026-12-30 22:45 UTC) - Buffy: shard 0 on P23 fell from 26 failures to 5
+## N10 - 2026-12-31 03:01 Dubai - shards 2 and 4 on P23
 
-Shard 0 (job 118) on P23 FAILED, 12.3 min. 1039 tests, 9 skipped, 5 failures (1 unexpected).
-- `DLNAReceiverPlaybackTests testSubscriptionCanRenewAfterCallbackConnectionDrops`
-- `PodcastReliabilityTests testAudiobookshelfRoutedProgressBatchesFiftyBooksAndRetriesOnlyMissingOrChangedItems`
-- `PodcastReliabilityTests testAudiobookshelfSyncRecordsFailureAndSkipsCooldownWhenLibraryUnavailable`
-- `QueueWindowPlayerTests testRestoringPausedSessionReplacesStalePlayingWidgetSnapshot`
-- one `Error Domain=NSURLErrorDomain Code=-1005` (connection lost)
-No keychain failures. Suggestions: keep the stub server open for the whole retry window; wait on the widget update with an expectation; await the renew request; fix the two suites from N8 first, then rerun.
+Shard 4 (job 113): 5 failures - `WaveF4CloudSyncP2Tests` 2 with `keychain error -34018`, `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody`, `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`, `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`.
+Shard 2 (job 115): 8 failures, 1 unexpected - `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart`, `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition`. Before P23 this shard had 54 failures.
