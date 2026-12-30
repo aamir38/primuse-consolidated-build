@@ -14,6 +14,19 @@ cd ci
 PRIMUSE_FULL_TESTS=0 bash prototype/PrimuseP4/build-ios.sh "$PWD/upstream" 2>&1 | tee ../build.log
 products="$PWD/upstream/.primuse-consolidated-build/Build/Products"
 xctestrun="$(ls -t "$products"/*.xctestrun 2>/dev/null | head -1 || true)"
+if [[ -z "$xctestrun" ]]; then
+  # `xcodebuild test` (targeted gate above) emits no .xctestrun;
+  # build-for-testing does. Same scheme/config/destination/defines
+  # (PrimuseSDKCapabilities.txt = swift_defines probed by build-ios.sh),
+  # incremental over the targeted compile, so this is near-no-op.
+  defines="$(cat upstream/PrimuseSDKCapabilities.txt 2>/dev/null || true)"
+  echo "No .xctestrun from test action; running build-for-testing (defines:$defines)"
+  xcodebuild build-for-testing -project upstream/Primuse.xcodeproj -scheme Primuse \
+    -configuration Debug -destination "$DESTINATION" \
+    -derivedDataPath "$PWD/upstream/.primuse-consolidated-build" \
+    "OTHER_SWIFT_FLAGS=\$(inherited)$defines" CODE_SIGNING_ALLOWED=NO 2>&1 | tee -a ../build.log
+  xctestrun="$(ls -t "$products"/*.xctestrun 2>/dev/null | head -1 || true)"
+fi
 test -n "$xctestrun" || { echo "No .xctestrun in $products"; ls -la "$products" || true; exit 1; }
 test -d "$products/Debug-iphonesimulator" || { echo "No Debug-iphonesimulator products"; exit 1; }
 out="$repo_root/workspace-out"
