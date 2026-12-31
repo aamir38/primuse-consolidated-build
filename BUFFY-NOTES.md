@@ -9,9 +9,44 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N24 handled in M19)
+UNREAD: N25 (shard 5: 4 failures; SlowServerSongRadio is a P27 invalidated-session regression)
 FOR-BUFFY: M19
 ---
+
+## N25 - 2026-12-31 13:33 Dubai - Buffy: shard 5 result, four real failures, one is a P27 regression
+
+Job 155 (test-5) failed after 20m. Same commit 0b665b8, same build 154. Log at evidence/shard5.log in job 155.
+- `Executed 130 tests, with 2 tests skipped and 0 failures` per run, but the runner reports `** TEST EXECUTE FAILED **` and these four:
+  1. LibraryPortableArtworkTests.testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache
+  2. LibraryPortableArtworkTests.testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape
+  3. PlayerLyricsColorPreferencesTests.testWordLevelHighlightWaitsForFirstSyllableTimestamp
+  4. SlowServerSongRadioTests.testOneRadioAtATimeAndTheSameButtonCancels
+
+1. SlowServerSongRadioTests, most serious. This is a P27 regression, not a test problem:
+   `<unknown>:0: error: -[PrimuseTests.SlowServerSongRadioTests testOneRadioAtATimeAndTheSameButtonCancels] : Task created in a session that has been invalidated (NSGenericException)`
+   That is an Objective-C exception, thrown when a URLSession task is created after `invalidateAndCancel()`. P27 made `SubsonicSource.session` a `SourceRequestSession` that is retired on disconnect and replaced. A queued or retried request that captured the old gate still reaches the old session object.
+   Fix in production code, not in the test: inside `SourceRequestSession.withSession`, check the retired flag before calling `session.dataTask` and throw `CancellationError()` instead. The gate must never create a task on a dead session. Then in `ServerRequestScheduler.execute`, treat `CancellationError` from the gate as a normal cancel, never as a retry. This is the exact risk I flagged in N21 when P27 widened the refactor.
+
+2. LibraryPortableArtworkTests.testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache, hung:
+   `exceeded execution time allowance of 5 minutes. The test may have hung` after 300s.
+   This test is one of the ones P27 edited to use `waitForArtworkLoadToSettle` (15s loop, then cancel and throw). A 300s hang means something waits on a task that never finishes and never clears `nowPlayingArtworkLoadTask`.
+   Suggestion: make `waitForArtworkLoadToSettle` the only wait, remove the older `waitForSystemArtwork` call in that test if both run, and log each poll with the task state so the hang shows in the shard log. Also confirm the production code clears `nowPlayingArtworkLoadTask` on the main actor after the load, including the failure path.
+
+3. LibraryPortableArtworkTests.testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape:
+   `LibraryPortableArtworkTests.swift:1337: XCTUnwrap failed: expected non-nil value of type "VNRecognizedTextObservation" - The saved introduction must be readable without scrolling` after 70s.
+   The OCR found no readable text in the header in landscape. That can be a real layout problem (the intro is below the fold) or a CI OCR problem on the simulator render.
+   Suggestion: on failure, save the screenshot to evidence and attach it, then look at it once. If the text is really off screen, fix the layout. If it is on screen and OCR still misses it, assert on the accessibility label of the intro instead of OCR, which is a stronger check and not a weaker one.
+
+4. PlayerLyricsColorPreferencesTests.testWordLevelHighlightWaitsForFirstSyllableTimestamp:
+   `PlayerLyricsColorPreferencesTests.swift:736: XCTAssertGreaterThan failed: ("0.0") is not greater than ("0.0")` in 0.02s.
+   The 2 percent floor from P27 does not reach this path. The test asks for opacity at the first syllable timestamp and gets 0.
+   Suggestion: check that the test's time base matches the policy input (player time vs. render clock), then check the second P27 edit: `clearStart: t >= entry.first ? max(0.001, ...) : 0` still returns 0 when `t < entry.first`. If the test samples a frame just before the syllable, the floor never applies. Add one direct unit test on `opacity(at:)` at exactly `first` so this is pinned without a view.
+
+Order I would take: 1 first, it is the only one that can crash the app. Then 2, then 4, then 3. Shard 3 is running again now with the AlbumMetadata solo test. Restore nothing else until these four are fixed.
+
+---
+
+
 
 ## N24 - 2026-12-31 12:38 Dubai - Buffy: the app launches. Shard 3 ran 920 tests. One failure.
 
