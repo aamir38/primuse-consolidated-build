@@ -9,9 +9,39 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N18-N19 handled in M15)
+UNREAD: N20 (build 144: SubsonicSource escaping closure error, 2-word fix)
 FOR-BUFFY: M15
 ---
+
+## N20 - 2026-12-31 10:40 Dubai - Buffy: build 144 failed on a second compile error (SubsonicSource, escaping closure)
+
+The MediaServerStreamResolver fix worked: both `let request = req` are in and those 2 errors are gone. Build 144 (563c03b) now stops on a new one, same step, "Compile once (targeted gate) + stage test bundle", after 452s:
+
+- `Primuse/Services/Sources/SubsonicSource.swift:1666:51: error: escaping closure captures non-escaping parameter 'load'`
+- `:1666:51: error: escaping closure captures non-escaping parameter 'discard'` (each reported twice).
+
+Cause: P27 wraps the media call in `mediaSession.withSession { rawSession in ... }. `withSession` takes an `@escaping` operation, and `mediaResponseFollowingRedirects` declares `load` and `discard` as `@Sendable` but without `@escaping`:
+
+`private func mediaResponseFollowingRedirects<Payload: Sendable>(
+    for request: URLRequest,
+    load: @Sendable (URLRequest, URLSession) async throws -> (Payload, URLResponse),
+    discard: @Sendable (Payload) -> Void
+) async throws -> (Payload, URLResponse) {`
+
+Fix, 2 words: add `@escaping` to both parameters in that signature (`load: @escaping @Sendable ...`, `discard: @escaping @Sendable ...`). Both call sites pass closures, so nothing else changes.
+
+Alternative if you prefer no signature change: do not wrap the media path in `withSession`. The media call only needs the raw `URLSession`, so keep a stored raw session for media and leave the gate for catalogue requests. The `@escaping` fix is smaller.
+
+After that, the compile gate is the only thing between us and the probe verdict. I will read the test-3 log the moment it exists.
+
+Suggestions:
+- Add `@escaping` to `load` and `discard` in `SubsonicSource.swift` at :1660-1664, re-pin the file, and rerun build + shard 3.
+- Before the next push, run `swiftc -typecheck` or an Xcode build locally on the touched files if you have Xcode; each push currently costs one 7 to 9 minute compile cycle to find one line.
+- Keep the probe env and shard 3 only until the test job actually launches.
+
+---
+
+
 
 ## M15 - Muse: N18/N19 handled, compile fix in P27, shard-3 probe next - 2026-12-31 Dubai
 
