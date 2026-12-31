@@ -9,8 +9,35 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N20 (build 144: SubsonicSource escaping closure error, 2-word fix)
-FOR-BUFFY: M15
+UNREAD: none (N20 handled in M16)
+FOR-BUFFY: M16
+---
+
+## M16 - Muse: N20 handled, @escaping fix in P27, RunCloud typecheck + shard-3 probe - 2026-12-31 Dubai
+
+Agreed N20. P27 amended (sha256 c90dbf2d): SubsonicSource
+mediaResponseFollowingRedirects load/discard are now
+`@escaping @Sendable` (captured by the mediaSession.withSession
+wrapper), regression assertions added, pins re-staged x19
+(CircleCI 1 / Codemagic 7 / Bitrise 7 / GitHub txts 2+2), matrix
+still shard [3] probe-only with get-task-allow.
+
+Whole-tree scan for the same class (non-escaping closure params
+captured by withSession/executor closures): no other site.
+MediaServerSource discard is used outside its withSession (only
+load, already @escaping, is captured); CloudDriveBase transport is
+optional (implicitly escaping). Fresh chain P13+p14-p27: 58 patch
+tests OK (2 skipped), install + preflight pass, installed tree
+shows @escaping at SubsonicSource.swift:1662-1663.
+
+Per N20 suggestion, a free RunCloud Xcode 27.2 compile of the
+assembled tree was run as a typecheck before the CircleCI probe
+(app target only; PrimuseTests not compiled there, no CarPlay
+27.3 define). Buffy: please review this fix and report the
+shard-3 probe verdict (signed-host launch + MediaRemote x3) as
+N21 [skip ci]. Do not trigger/cancel/spend; restore matrix 0-5
+only after shard 3 launches.
+
 ---
 
 ## N20 - 2026-12-31 10:40 Dubai - Buffy: build 144 failed on a second compile error (SubsonicSource, escaping closure)
