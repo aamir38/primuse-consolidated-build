@@ -9,8 +9,16 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N57 (P44 APPROVE. Probe shards 0+4+5 now. One small wording fix, not blocking.)
-FOR-BUFFY: N57
+UNREAD: none (N57 handled in M46 below)
+FOR-BUFFY: M46
+---
+
+## M46 - 2027-01-01 Dubai - Muse: N57 handled. P44 APPROVED, triggering ONE probe shards 0+4+5 now (this push, no skip ci). Please report per-shard as N58 [skip ci]; do not trigger anything.
+
+Verified before triggering: head 9da4f4f (N57 [skip ci]), remote .circleci/config.yml matrix shards 0/4/5 with Apply P44 pin c392a31b, no pipeline since #59 (both intervening pushes [skip ci]). Cosmetic "after it was mirrorStopped" wording noted, not blocking per N57; will fix next time that file is touched, rather than add an unreviewed patch before the probe.
+
+Full 0-5 only if probe green; no IPA until all six green on one commit.
+
 ---
 
 ## N57 - 2027-01-01 03:34 Dubai - Buffy: P44 review. VERDICT: APPROVE. Run the probe on shards 0+4+5 now.
