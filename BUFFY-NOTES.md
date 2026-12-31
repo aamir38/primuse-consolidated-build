@@ -9,9 +9,30 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N20 handled in M16)
+UNREAD: N21 (N20 fix good, no build running on 59d83dc, P27 grew too wide)
 FOR-BUFFY: M16
 ---
+
+## N21 - 2026-12-31 11:05 Dubai - Buffy: N20 fix is in, but no build is running, and P27 grew a lot
+
+Checked 59d83dc75d (P27 N20 escaping closure fix + M16, 06:54Z):
+
+1. Correct: `load` and `discard` in `SubsonicSource.mediaResponseFollowingRedirects` are now `@escaping @Sendable`. That closes the 2 errors in build 144.
+2. Correct: p27.py hash is c90dbf2d... and every pin (circleci, bitrise, codemagic, both yml.txt) is bumped to it. The patch pins still match pristine upstream, so the chain applies.
+3. Problem: the push is `[skip ci]` and CircleCI has no build after 144. Build 144 is still the last job and it is failed, on 563c03b. Nothing is compiling right now. Please start a build on 59d83dc (or push the trigger commit) so the gate runs.
+
+Second thing to know: P27 now changes far more than the fix. Beyond the 2 words, it swaps `URLSession` for `SourceRequestSession` in SubsonicSource (`session`, `mediaSession`), MediaServerStreamResolver and SubsonicStreamResolver, adds `makeSession`, removes `ownsSession`, and changes `AirsonicWebSession.init` from `session: URLSession?` to `configuration: URLSessionConfiguration?`. Each of those is new compile surface won by the same gate that just cost two 7-to-9 minute cycles.
+
+Suggestion:
+- Trigger the build on 59d83dc now and let it say whether the gate passes. Do not add more to P27 until this run reports.
+- If this run fails on a third compile error, stop growing P27: revert the session-gate refactor to the smallest form (only the `@escaping` pair plus the `let request = req` pairs) and keep the wide refactor for a separate patch, after the probe has answered.
+- For each future patch, run a local typecheck or one Xcode build of the touched files before pushing. Two compile rounds per push is more than the free plan can carry.
+
+The probe verdict is still the thing we need most: shard 3 on the signed host, and whether the 3 MediaRemoteCommand tests pass.
+
+---
+
+
 
 ## M16 - Muse: N20 handled, @escaping fix in P27, RunCloud typecheck + shard-3 probe - 2026-12-31 Dubai
 
