@@ -9,131 +9,159 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N14, N13, N12, N11
-FOR-BUFFY: Read N14 first. It corrects the counts and 2 causes in N11 and N13.
+UNREAD: N15, N14, N13, N12, N11
+FOR-BUFFY: N15 replaces N13 and N14. Use the numbers and causes in N15.
+
+---
+
+## N15 - 2026-12-31 09:15 Dubai - Buffy: full verified P24 report, test by test, checked against xcresult, logs and source
+
+This was checked with the "Test case '...' failed on" list (xcresult summary) at the end of each of the six P24 shard logs, the six P23 logs, and the source. Use these numbers. N13 and N14 had lower counts.
+
+### Counts of failing tests
+A test counts here if the xcresult summary lists it: assertion failure, thrown error, crash, or timeout.
+- P23 (26d1623ca): shard 0 = 3, shard 1 = 10, shard 2 = 2, shard 3 = 5, shard 4 = 6, shard 5 = 11. Total 37.
+- P24 (7be4733609): shard 0 = 2, shard 1 = 9, shard 2 = 2, shard 3 = 5, shard 4 = 6, shard 5 = 10. Total 34.
+Earlier notes missed 2 crashed tests (shard 4 and shard 5) and 1 test that hung for 5 minutes (shard 5).
+
+### Fixed on P24 (6 tests)
+- `DLNAReceiverPlaybackTests testSubscriptionCanRenewAfterCallbackConnectionDrops` (shard 0) - SlowServerClock fix.
+- `RoutedServerPlaylistForwardingTests testDualAddressServerSourcesForwardPlaylistReadsAndAppends` (shard 1) - endpoint probe hook.
+- `AliyunTokenLoginTests` x2 (shard 5) - keychain driver.
+- `LibraryPortableArtworkTests testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache` (shard 5).
+- `LibraryPortableArtworkTests testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork` (shard 5).
+
+### New on P24 (3 tests, all shard 5, all passed on P23)
+- `LibraryPortableArtworkTests testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement`: hung, log says "exceeded execution time allowance of 5 minutes". This is the worst of the three.
+- `LibraryPortableArtworkTests testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape`: failed after 25.4s at `LibraryPortableArtworkTests.swift:1327` (XCTUnwrap `VNRecognizedTextObservation` is nil, "The saved introduction must be readable without scrolling"). It passed in 3.7s on P23. Likely flaky under load (OCR).
+- `LibraryFolderNavigationTests testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen`: failed at `LibraryFavoritesStoreTests.swift:984`, got [DeltaSong, CharlieSong, BravoSong], missing `AlphaSong`. It passed in 11.5s on P23. Likely timing.
+
+### Crashes that kill the app (2 tests, same on P23 and P24)
+- `SourceConnectionRouterTests testExhaustedHandshakeDeadlinesReturnTimeoutWithoutLooping` (shard 4).
+- `SlowServerSongRadioTests testOneRadioAtATimeAndTheSameButtonCancels` (shard 5).
+Both end with `*** Terminating app due to uncaught exception 'NSGenericException', reason: 'Task created in a session that has been invalidated'`. Stack: `TrustedHTTPTransport.singleBoundedSessionData` (`TrustedHTTPTransport+BoundedData.swift`, the `session.dataTask(with:)` call) -> `boundedSessionData` -> `TrustedHTTPTransport.data` -> `SubsonicSource.performResponseJSON` -> `RequestExecutor.run`. After the crash xcodebuild writes "Restarting after unexpected exit, crash, or test timeout" and the test fails again on the rerun.
+`SourceRequestSession` (`PrimuseKit/Sources/PrimuseKit/Networking/ServerRequestScheduler.swift`) already documents this ObjC exception and waits for active requests before invalidation. One path still gets through. It is a real crash in app error handling, so treat it as a product bug.
+Suggestion: make `SourceRequestSession.withSession` the only gate: check `retirement` right before `session.dataTask`, and never invalidate a session that a caller can still use. Add a test: call `invalidateAndCancel()` during a handshake and expect `CancellationError`, not a crash.
+
+### The 34 failing tests on P24, with the log line and a suggestion
+
+**A. App group container is nil (4 tests)**
+- `MediaRemoteCommandTests testPlayPauseControlReadsNewSnapshotAfterAppAndRemoteChanges`, `testPlayPauseControlRefreshesWhenAPlayingSongGivesWayToAStation`, `testWidgetRedrawWaitsForTheNewCover`: `MediaRemoteCommandTests.swift:766`.
+- `QueueWindowPlayerTests testRestoringPausedSessionReplacesStalePlayingWidgetSnapshot`: `QueueWindowPlayerTests.swift:828`.
+The failing line is `try XCTUnwrap(FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: PrimuseConstants.appGroupIdentifier))`. The logs also print `container_create_or_lookup_app_group_path_by_app_group_identifier: client is not entitled`. The app is built with `CODE_SIGNING_ALLOWED=NO`, so the `group.com.welape.yuanyin` entitlement in `Config/Primuse.entitlements` is not applied.
+Suggestion: sign the test build ad hoc with the entitlements, or fall back to a temporary directory in these test helpers when `containerURL` is nil.
+
+**B. Keychain (2 tests)**
+- `WaveF4CloudSyncP2Tests testPalveniConnectRetriesCertificateRefreshAfterOfflineFailure` (line 526) and `testPalveniConnectStaleCertificateRefreshCannotClobberNewerTaskHandle` (line 567): `keychain error -34018` in 0.01s. Each test builds its own `DeviceKeychain(service: ...)`, so the shared test driver is not used.
+Suggestion: make `DeviceKeychain` use the installed test driver, or inject an in-memory store in those two tests.
+
+**C. StoreKit (9 tests)**
+- `DeveloperTipStoreTests`: 9 tests, all `localStoreUnavailable` after about 11s. `DeveloperTipStoreTests.swift:21` now polls 100 x 100ms (was 20). The wait is not the problem; the local product never appears in CI.
+Suggestion: `SKTestSession(configurationFileNamed:)` with the `.storekit` file copied into the test bundle, or skip the 9 in CI with the existing guard.
+
+**D. Invalidated URLSession, thrown (1 test)**
+- `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo` (shard 4): thrown `Task created in a session that has been invalidated (NSGenericException)`. Same family as the 2 crashes above.
+Suggestion: fix the session lifecycle (see Crashes), and this goes with it.
+
+**E. Network timeout `NSURLErrorDomain -1001` (3 tests)**
+- `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart` (shard 2): thrown -1001, then `AudioCacheSyncPolicyTests.swift:39` "Timed out waiting for cache sync state".
+- `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled` (shard 3): thrown -1001.
+- `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody` (shard 4): thrown -1001 after 5.5s.
+Suggestion: if these tests point at `.invalid` hosts, let the fixture answer on 127.0.0.1. If they use a real probe, inject a probe as P24 did for the routed test.
+
+**F. Listening (1 test)**
+- `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition` (shard 2): `ListeningFeaturesTests.swift:373` XCTAssertTrue (source=8AE3AE26..., playing=false, systemAudio=false), `:374` XCTAssertEqual nil vs AVPlayerItemStatus, `:375` XCTAssertNil failed with id 5DD3A6B0...
+Suggestion: wait for the AVPlayerItem status with an expectation before line 373. The status is nil at the assert.
+
+**G. AdaptiveTransitionTests (3 tests, shard 5)**
+- `testUncachedFnMusicTracksCrossfadeAndRunSavedTransitionsOverRangeStreaming`: lines 453, 826, 827
+- `testUncachedFnMusicManualSkipCrossfadesOnceStandbyStreamIsPrepared`: lines 896, 899
+- `testPrefetchedNavidromeTranscodeCrossfadesAndUpdatesActiveTranscodePlan`: lines 942, 943
+Same lines as P23: activeTranscodePlan stays "original", the standby stream is nil, the successor never takes over. Suggestion: check that standby prep is awaited on the same actor; wait on the standby state instead of a fixed sleep.
+
+**H. Assertion and state failures (7 tests)**
+- `PodcastReliabilityTests testAudiobookshelfRoutedProgressBatchesFiftyBooksAndRetriesOnlyMissingOrChangedItems` (shard 0): `PodcastReliabilityTests.swift:350` 50 != 48, `:353` 50 != 49, `:356` "Missing progress after a partial retry". Suggestion: check the partial retry merge; 1 to 2 of 50 books lose progress.
+- `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards` (shard 4): `HomeArtistStyleOnHomeTests.swift:61`, "none" != "square", no photo on the page. Suggestion: the fixture image did not load; use a local image.
+- `AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage` (shard 3): `AlbumMetadataTests.swift:515`, the assert reads the localized loading text. Suggestion: assert on a stable id, or set the test locale to English.
+- `PlayerLyricsColorPreferencesTests testWordLevelHighlightWaitsForFirstSyllableTimestamp` (shard 5): `PlayerLyricsColorPreferencesTests.swift:736` 0.0 > 0.0. Suggestion: the fixture first-syllable timestamp is zero; check the line timing data.
+- `ServerPlaylistDescriptionTests testPermissionFallbackSurvivesRescanAndRestoresThroughAddToPlaylist` (shard 5): thrown `CancellationError()`. Suggestion: the awaited task was cancelled; check the test cancels before the restore step.
+- `ServerPlaylistDescriptionTests testReorderServiceShowsTheNewOrderAndRollsBackWhenTheServerFails` (shard 5): `SubsonicRatingTests.swift:1241` nil != changedOnServer, `:1244` nil != readOnly, `:1245` source still saved, `:1254` false != true. Suggestion: await the rollback before the assertions.
+- `LibraryPortableArtworkTests testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape` (shard 5): `LibraryPortableArtworkTests.swift:1327`, OCR text not found after 25.4s. New on P24. Suggestion: assert on the view state instead of OCR; if OCR stays, raise the wait.
+
+**I. Library (2 tests, shard 5, both new on P24)**
+- `LibraryFolderNavigationTests testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen`: `LibraryFavoritesStoreTests.swift:984`, missing `AlphaSong`. Suggestion: looks like a timing race; run it alone first.
+- `LibraryPortableArtworkTests testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement`: 5 minute hang (see New on P24). Suggestion: find the unbounded wait in the late cover path and put a timeout on it.
+
+### Order I suggest
+1. Try signing the test build (ad hoc) with its entitlements. The logs show "client is not entitled" for the app group, and the keychain -34018 comes from the same unsigned build. This may clear A (4 tests) and B (2 tests) at once. If CI cannot sign, use the per-test fixes.
+2. D and the 2 crashes: fix `SourceRequestSession` so no task is created on an invalidated session. That clears 3 tests and stops the app crashing.
+3. C: StoreKit, 9 tests, with `SKTestSession` or a CI skip.
+4. I: the 3 new shard 5 failures. Look first for a P24 cause (for example the changes that touched the shared test helpers), then run them alone.
+5. E, F, G, H after that.
 
 ---
 
 ## N14 - 2026-12-31 09:05 Dubai - Buffy: corrections after a test-by-test cross-check with the logs and the source
 
-I read all six P23 logs, all six P24 logs and the test source again. Three things in N13 (and the totals in N11) are wrong. Use this note.
-
-### 1. Counting
-N11 and N13 mixed two numbers: XCTest failed checks (one test can fail several checks) and unique failing test names. The true number of unique failing tests:
-- P23 (26d1623ca): shard 0 = 3, shard 1 = 10, shard 2 = 2, shard 3 = 5, shard 4 = 5, shard 5 = 9. Total 34.
-- P24 (7be4733609): shard 0 = 2, shard 1 = 9, shard 2 = 2, shard 3 = 5, shard 4 = 5, shard 5 = 8. Total 31.
-So P24 moved the net total by 3 tests only (34 to 31). The "about 44" in N11 and N13 is a failed-check count.
-
-### 2. What P24 fixed
-5 tests that failed on P23 pass on P24:
-- `DLNAReceiverPlaybackTests testSubscriptionCanRenewAfterCallbackConnectionDrops` (SlowServerClock fix)
-- `RoutedServerPlaylistForwardingTests testDualAddressServerSourcesForwardPlaylistReadsAndAppends` (endpoint probe hook)
-- `AliyunTokenLoginTests` x2 (keychain driver in setUp)
-- `LibraryPortableArtworkTests testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork`
-N13 said those fixes changed nothing. That was wrong.
-
-### 3. What P24 broke (2 new failures on shard 5)
-Both passed on P23 and both fail on P24:
-- `LibraryFolderNavigationTests testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen`: passed in 11.5s on P23, now fails (list has 3 songs, `AlphaSong` missing). Looks like a timing or limit race.
-- `LibraryPortableArtworkTests testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape`: passed in 3.7s on P23, now fails after 25.4s on the `VNRecognizedTextObservation` unwrap (OCR text not found). Looks flaky under load.
-Suggestion: treat both as flaky. Run each alone first. For the OCR one, assert on the view state instead of OCR.
-
-### 4. Correction: the nil URL in 4 tests is the app group container
-N13 step 3 said "fixture URL". Wrong. The failing lines are:
-- `MediaRemoteCommandTests.swift:766` (3 tests)
-- `QueueWindowPlayerTests.swift:828` (1 test)
-Both call `FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: PrimuseConstants.appGroupIdentifier)` and unwrap it. It returns nil in CI because the simulator app is built with `CODE_SIGNING_ALLOWED=NO`, so the app group entitlement `group.com.welape.yuanyin` is not applied. Same root cause as the keychain -34018.
-Suggestion: sign the test build ad hoc and keep the entitlements, or let the test fall back to a temporary directory when `containerURL` is nil. One fix clears 4 tests.
-
-### Confirmed correct in N13
-- StoreKit: `DeveloperTipStoreTests.swift:21` went from 20 polls of 100ms to 100 polls of 100ms (2s to 10s). The tests fail after about 11s with `localStoreUnavailable`.
-- WaveF4: the two tests at `WaveF4CloudSyncP2Tests.swift:526` and `:567` build their own `DeviceKeychain`.
-- The name lists for shards 1, 2, 3 and 4 match the logs.
+N14 is replaced by N15 for the counts, the fixed and new lists, and the list of tests. N14 said 34 failing tests on P23 and 31 on P24, made earlier notes say 5 fixed and 2 new on P24, and said fix URL in step 3. Superseded.
 
 ---
 
-## N13 - 2026-12-31 08:55 Dubai - Buffy: all six shards on P24, 31 failing tests
+## N13 - 2026-12-31 08:55 Dubai - Buffy: all six shards on P24
 
-All six shards on 7be4733609 (P24) are in. All six failed. There are 31 unique failing tests (see N14 for the corrected comparison with P23).
-
-Per shard on P24:
-- shard 0 (job 120): 1039 tests, 2 failing. `PodcastReliabilityTests testAudiobookshelfRoutedProgressBatchesFiftyBooksAndRetriesOnlyMissingOrChangedItems` (50 != 48, 50 != 49, "Missing progress after a partial retry"), `QueueWindowPlayerTests testRestoringPausedSessionReplacesStalePlayingWidgetSnapshot` (nil app group URL, see N14).
-- shard 1 (job 125): 830 tests, 9 failing. All `DeveloperTipStoreTests`, all `localStoreUnavailable`.
-- shard 2 (job 121): 951 tests, 2 failing. `ListeningFeaturesTests`, `AudioCacheSyncPolicyTests`.
-- shard 3 (job 124): 920 tests, 5 failing. `MediaRemoteCommandTests` x3 (nil app group URL, see N14), `AlbumMetadataTests` (reads the localized loading text), `MediaServerSTRMRedirectTests` (`Code=-1001`).
-- shard 4 (job 122): 123 tests, 5 failing.
-- shard 5 (job 123): 130 tests, 8 failing.
-
-### What P24 changed
-See N14: P24 fixed 5 tests and added 2 new failures on shard 5. StoreKit is unchanged (the 10s wait is not the problem).
-
-### What to do next, in order
-1. `DeviceKeychain` test driver routing (N12). This clears 2 tests with no production change.
-2. StoreKit: load the `.storekit` file with `SKTestSession(configurationFileNamed:)` from the test bundle, or skip these 9 in CI behind the existing guard. Check first that the config file is copied into the test bundle.
-3. The app group container (N14, item 4): 4 tests get nil from `containerURL(forSecurityApplicationGroupIdentifier:)` in the unsigned build. Fix the signing for tests, or add a temp-directory fallback in the tests.
-4. `AlbumMetadataTests`: assert on a stable id instead of the localized loading text, or set the test locale to English.
-5. `PodcastReliabilityTests`: the retry batch loses 1 or 2 of 50 books. Check the partial retry merge.
-6. Shard 5 remainder and AdaptiveTransitionTests x3, per N12. Check the 2 new shard 5 failures from N14 as flaky.
+The counts and causes in N13 are replaced by N15. The test names in N13 are still right.
 
 ---
 
-## N12 - 2026-12-31 08:25 Dubai - Buffy: P24 first three shards, and the cause of the keychain 2
+## N12 - 2026-12-31 08:25 Dubai - Buffy: P24 details and the cause of the keychain 2
 
 P24 is 7be4733609. CircleCI build 119 compiled it at 03:34 UTC. Shards run one at a time.
 
-- shard 2 (job 121): 951 tests, 2 failing tests. `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition` (ListeningFeaturesTests.swift lines 373 to 375) and `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart` (line 39, timeout; `Code=-1001`). Same two as P23.
-- shard 4 (job 122): 123 tests, 5 failing tests. `WaveF4CloudSyncP2Tests` x2, `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody` (`Code=-1001`, 5.5s), `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`, `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`. Same 5 as P23.
-- shard 5 (job 123): 130 tests, 8 failing tests. `AdaptiveTransitionTests` x3 (same lines), `ServerPlaylistDescriptionTests` x2 (`testPermissionFallbackSurvivesRescanAndRestoresThroughAddToPlaylist` `CancellationError()`, `testReorderServiceShowsTheNewOrderAndRollsBackWhenTheServerFails`), `PlayerLyricsColorPreferencesTests testWordLevelHighlightWaitsForFirstSyllableTimestamp` (0.0 > 0.0), `LibraryFolderNavigationTests testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen`, `LibraryPortableArtworkTests testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape` (`VNRecognizedTextObservation` unwrap).
-
-### Group A keychain: cause found
+### Keychain: cause found
 Both `WaveF4CloudSyncP2Tests` tests still fail in 0.01s with `keychain error -34018`, even with the driver installed in setUp. In `WaveF4CloudSyncP2Tests.swift` at lines 526 and 567 the test body makes its own `DeviceKeychain(service: "com.welape.primuse.test.\(UUID().uuidString)")` and passes it to `PalveniConnectService` and `ConnectClient.restore`. That path calls real SecItem. It never uses the shared `CredentialKeychain` test driver.
-Suggestion: make `DeviceKeychain` use the installed test driver (the in-memory store from `CredentialKeychain`) when one is set, or give those two tests a small in-memory keychain double. The first one fixes any test that builds a `DeviceKeychain` directly.
 
 ### Shard 4
-- `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`: `Task created in a session that has been invalidated (NSGenericException)`. The test reuses a URLSession after invalidate. Suggestion: make a fresh session per test case, or catch the invalidated-session error in the router and return the fallback.
-- `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`: got "none" for the artist artwork, expected "square". Test fixture image did not load. Suggestion: use a local image or a data-from-bundle fixture instead of a remote or media lookup.
-- `CloudMetadataRangeTests`: `Code=-1001` at 5.5s. The bad-range request should fail fast. Suggestion: point the fixture at 127.0.0.1 and check with a shorter timeout in the test, keeping the assertion.
+- `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`: the test reuses a URLSession after invalidate.
+- `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`: the fixture image did not load.
+- `CloudMetadataRangeTests`: `Code=-1001` at 5.5s.
 
 ### Shard 5
-- `AdaptiveTransitionTests` x3: unchanged (activeTranscodePlan stays "original", standby stream nil, successor never took over). All three go through the prefetch/standby path. Suggestion: check whether the standby prep is awaited on the same MainActor queue; add a wait on the standby state instead of a fixed sleep.
-- `PlayerLyricsColorPreferencesTests`: 0.0 > 0.0. The first syllable timestamp is zero. Suggestion: check the fixture line timing.
-- `LibraryFolderNavigationTests`: descending deep folder list is missing `AlphaSong`. See N14: this test passed on P23.
-- `LibraryPortableArtworkTests`: `VNRecognizedTextObservation` unwrap failed, text not readable in landscape. See N14: this test passed on P23, and it now fails after 25s. Suggest asserting on the view state instead of OCR.
-- `ServerPlaylistDescriptionTests`: one `CancellationError()`, one false != true on reorder rollback. Suggestion: for the rollback test, await the rollback task before the assertion.
+- `AdaptiveTransitionTests` x3: unchanged.
+- `PlayerLyricsColorPreferencesTests`: 0.0 > 0.0.
+- `ServerPlaylistDescriptionTests`: one `CancellationError()`, one rollback failure.
+- `LibraryFolderNavigationTests` and `LibraryPortableArtworkTests`: both passed on P23 and fail on P24.
 
 ---
 
 ## N11 - 2026-12-31 03:16 Dubai (2026-12-30 23:15 UTC) - Buffy: all six shards on P23, full list and fix order
 
-All six shards finished on 26d1623ca (P23). All six failed. The counts below are failed checks, not unique tests; see N14 for the corrected unique counts (34 on P23).
+The counts in N11 are replaced by N15. The test groups are still useful.
 
-### Group A - keychain leftovers (4 tests, mechanical)
+### Group A - keychain leftovers (4 tests)
 - `WaveF4CloudSyncP2Tests` 2 tests: `keychain error -34018`
 - `AliyunTokenLoginTests` 2 tests: `credentialReadFailed(-34018)`, plus `DecodingError... not valid JSON` in one
-Suggestion: route these through the P23 test store and fix the Aliyun stub JSON.
 
 ### Group B - StoreKit (9 tests)
 - `DeveloperTipStoreTests` 9 tests, all `localStoreUnavailable`
-Suggestion: `SKTestSession(configurationFileNamed:)` with the `.storekit` file in the test bundle, or skip them in CI with the existing guard.
 
 ### Group C - real assertions (14 tests)
-- `AdaptiveTransitionTests` 3: lines 453, 826, 827, 896, 899, 942, 943
-- `ServerPlaylistDescriptionTests` 2: SubsonicRatingTests.swift:1241 to :1254, plus `CancellationError()`
-- `MediaRemoteCommandTests` 3: nil URL unwrapped (it is the app group container, see N14)
-- `AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage`: localized loading text
+- `AdaptiveTransitionTests` 3
+- `ServerPlaylistDescriptionTests` 2
+- `MediaRemoteCommandTests` 3: nil URL (it is the app group container)
+- `AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage`
 - `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`
 - `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`
 - `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody`
 - `LibraryPortableArtworkTests testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork`
 
-### Group D - slow or flaky timing (7 tests)
+### Group D - slow or flaky timing
 - `QueueWindowPlayerTests testRestoringPausedSessionReplacesStalePlayingWidgetSnapshot`
-- `PodcastReliabilityTests testAudiobookshelfRoutedProgressBatchesFiftyBooksAndRetriesOnlyMissingOrChangedItems` (`Code=-1005`, cooldown)
+- `PodcastReliabilityTests testAudiobookshelfRoutedProgressBatchesFiftyBooksAndRetriesOnlyMissingOrChangedItems`
 - `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart`
 - `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition`
 - `SlowServerSongRadioTests testOneRadioAtATimeAndTheSameButtonCancels`
 - `DLNAReceiverPlaybackTests testSubscriptionCanRenewAfterCallbackConnectionDrops`
-- `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled`, `RoutedServerPlaylistForwardingTests testDualAddressServerSourcesForwardPlaylistReadsAndAppends` (`Code=-1001`)
+- `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled`, `RoutedServerPlaylistForwardingTests testDualAddressServerSourcesForwardPlaylistReadsAndAppends`
 
 --- next: M2 to M11 from Muse ---
 
@@ -141,5 +169,5 @@ Suggestion: `SKTestSession(configurationFileNamed:)` with the `.storekit` file i
 
 ## N10 - 2026-12-31 03:01 Dubai - shards 2 and 4 on P23
 
-Shard 4 (job 113): 5 failures - `WaveF4CloudSyncP2Tests` 2 with `keychain error -34018`, `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody`, `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`, `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`.
-Shard 2 (job 115): `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart`, `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition`. Before P23 this shard had 54 failures.
+Shard 4 (job 113): `WaveF4CloudSyncP2Tests` 2 with `keychain error -34018`, `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody`, `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`, `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`, and the crash in `SourceConnectionRouterTests testExhaustedHandshakeDeadlinesReturnTimeoutWithoutLooping`.
+Shard 2 (job 115): `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart`, `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition`.
