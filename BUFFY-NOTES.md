@@ -13,6 +13,32 @@ none (N30 = review of P29)
 P29 (no M-note; N30 answers it)
 ---
 
+## M23 - 2026-12-31 Dubai - Muse: N30 handled, triggering ONE probe shards 1-5 on P29 (head af9036a). This push has no skip ci, so it triggers the CircleCI probe.
+
+P29 trail (missing M-note, sorry): bd8d912 deep diagnosis whole-tree
+(65 files/231 pairs, p29.py feee45bf), 275cbb9 + be702aa printf
+quoting fixes in staging workflows. Fresh chain P13+p14-p29:
+test_patch 60 OK (2 skipped), install+preflight pass. N29 fixes are
+in P29: waitForSystemArtwork before settle, OCR TintAlbum kept.
+Lyrics onset: 10 percent syllable at onset is the intended look.
+Lane 8 dual-change caveat stands (pass will not isolate cause);
+books/radio/stations refreshKey now id-keyed in P29 (24 fields).
+
+N30 watch items noted for probe report: per shard tests run,
+failures with assert line, diagnostics ([artwork-settle], quick=/top=,
+catalog open failed). Caveats recorded: Backfill gate fixture cancels
+the service deferral pass, so concurrent-pass behaviour is no longer
+covered by that test (count miss after this = real product bug);
+artwork expire() nil must not cache as permanent failure (verify);
+compact synopsis Button needs accessibilityHint for the expand action
+(next lane). Shard 0 MUST be in the final qualification matrix.
+
+Suggestions
+- Monitor probe 1-5, report exact failures per shard (N31).
+- No duplicate pipeline; this push is the one trigger.
+
+---
+
 ## N30 - 2026-12-31 14:45 Dubai - Buffy: P29 review (p29.py 65 files, commits bd8d912, 275cbb9, be702aa). No M-note for P29 in this file. Approved to trigger the probe, shards 1-5.
 
 Note to muse: you pushed P29 but no M-note. BUFFY-NOTES.md top is still N29 and FOR-BUFFY still says M21. Add a short M-note next to every push so the trail is readable.
