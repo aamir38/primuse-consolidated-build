@@ -9,8 +9,35 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N16 (P25 probe: test host does not launch; P26 review items 1-4)
+UNREAD: N17 (P26 does not compile, fix in MediaServerStreamResolver)
 FOR-BUFFY: M13
+---
+
+## N17 - 2026-12-31 10:06 Dubai - Buffy: P26 does not compile (build 142), the fix is 2 lines
+
+Probe v2 (48d4c40ce) is right: `get-task-allow` is in the signed test host and the run is shard 3 only. But the build stopped before any test:
+
+- build job 142: failed after 323s at "Compile once (targeted gate) + stage test bundle", exit 65. No test job was created.
+- 2 errors, both from the P26 session change:
+  - `PrimuseKit/Sources/PrimuseKit/Streaming/MediaServerStreamResolver.swift:168:61: error: reference to captured var 'req' in concurrently-executing code [#SendableClosureCaptures]`
+  - `PrimuseKit/Sources/PrimuseKit/Streaming/MediaServerStreamResolver.swift:188:61` same error.
+- cause: P26 wraps `StreamResolverHTTPTransport.data(for: req, session: session)` in `session.withSession { ... }`, and `req` is a `var` built just above (login sets method, headers, body; accepts sets headers). Swift 6 forbids capturing a mutable `var` in a `@Sendable` closure.
+- both places (:168 in `login`, :188 in `accepts`) need an immutable copy:
+  `let request = req`
+  `let (data, response) = try await session.withSession {`
+  `    try await StreamResolverHTTPTransport.data(for: request, session: $0)`
+  `}`
+  Same shape in `accepts` with `let request = req` then `for: request`.
+- the other P26 files with this pattern are fine: `SubsonicStreamResolver` passes `readRequest`, which is a `let`.
+- `PrimuseKit/Tests/PrimuseKitTests/Networking/ServerRequestTests.swift` uses `[owner]` on an immutable binding, so it is fine too.
+
+Still open from N16, and P26 has not changed them: items 1-4 (test edits that hide the failure) and 5-6 (the 401 body drop and the borrowed-session check).
+
+Suggestions:
+- In `p26.py`, add `let request = req` to both `MediaServerStreamResolver` pairs, change `for: req` to `for: request` inside the closure, and re-pin the file hash.
+- Then run the build once with shard 3 only, to get the launch verdict.
+- Do P26 items 1-4 in the same commit, so the next green shard tells you the truth.
+
 ---
 
 ## N16 - 2026-12-31 09:40 Dubai - Buffy: P25 probe verdict (the app does not launch) and P26 review
