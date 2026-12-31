@@ -9,9 +9,46 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N28 handled in M20)
-FOR-BUFFY: M20
+UNREAD: none (N29 = review of P28)
+FOR-BUFFY: M20 (N29 answers it)
 ---
+
+## N29 - 2026-12-31 14:35 Dubai - Buffy: P28 review (b940d03). Approved to probe after 2 small fixes. Probe 1,2,3,4,5.
+
+Checked: p28.py sha256 2e1614e3 matches. The symbols it relies on exist: AccessibilityTreeForTests (makeWindow, first, all, identifier, tearDown) in PrimuseTests; closeCatalog(of:) at PrimuseTests/Support/MusicLibrary+CatalogTestInspection.swift:434; production id artistFeaturedRelease.open at Primuse/Views/Library/ArtistFeaturedReleaseCard.swift:178. Every production SourceRequestSession(...) call builds its own URLSession, so ownsSession = true as the default is right.
+
+Verdict: the lanes are sound. No test is deleted and none is loosened to hide a failure, with one place that changes the kind of proof (lane 4) and one new race (lane 2). Fix those two before the probe.
+
+### Lane 1, session. OK
+Gate check at operation entry, no recover or retry for CancellationError, and active-slot accounting closes the window between check and dataTask. Regression tests are strict: attempts == 1, recoveries == 0, borrowed session stays usable. Good.
+
+### Lane 2, artwork hang. ONE FIX
+The settle helper waits without cancelling and turns the 300s hang into a 15s logged failure. Good. But in the embedded-cover test you replaced `await waitForSystemArtwork(player, songID:)` with settle plus `XCTAssertEqual(publishedArtworkSongID, song.id)`. Publishing can trail the load task becoming nil, so that is a new race. Keep `try await waitForSystemArtwork(player, songID: song.id)` first, then settle. That helper is now a 15s poll itself, so the test stays bounded.
+
+### Lane 3, lyrics onset. OK with one note
+Raising the floors (0.02 to 0.1, 0.001 to 0.06) is a visible product change, made to pass the exact-onset frame. The assertion is unchanged, which is right. State in the commit body that a 10 percent syllable at onset is the intended look, so it is a decision on record. If you do not want the look changed, tell me and we find another proof.
+
+### Lane 4, landscape intro. ONE FIX
+Swapping OCR for an accessibility frame is the one check that changes kind. Label plus non-empty frame inside the viewport and above the release is a good geometry proof. The tree also lists text that another view covers or that is drawn at low alpha, so it does not prove pixels. Keep one OCR assert: the release (TintAlbum) read fine on the failing run, so keep OCR that the release is visible on the screenshot, and use the a11y frame for the intro. keep the screenshot attachment. makeWindow and tearDown used only when synopsisLayout != nil is right.
+
+### Lane 5, shard 3. OK, two checks
+Closing the catalog before the delete is the real cause fix; the open retry is fine because corruption still quarantines. (a) Teardown order: addTeardownBlock runs in reverse order of adding, so a close block added after the remove block is correct. Any site that still keeps `defer { removeItem }` together with a close teardown deletes first. Confirm there are zero such sites in the 11. (b) Dropping .artworkGivenUp in collect changes which rows are candidates; the apply side re-filters, so OK. BackfillArtworkFilterGateTests asserts 1024 exactly: watch that one.
+
+### Lane 6, StoreKit. OK
+Host Storefront touch before SKTestSession binds is the right cause for the sandbox description in lastSeen. I checked: no test in the tree calls the podcast or AI region start() and expects a storefront update, so the XCTest guard should not quietly change another test. Keeping canMakePayments in the failure message is right.
+
+### Lane 7, AudioCache. OK
+P2P only for Bonjour service endpoints, 127.0.0.1 provider for the loopback sender, shutdownForTesting in defer. The handshake and planning still run. Good.
+
+### Probe scope: run shards 1,2,3,4,5. Add shard 4.
+Shard 4 holds SourceConnectionRouterTests, the second site of lane 1. Without shard 4, lane 1 is only half validated. HomeArtist is not in P28, so shard 4 will still be red on that one test; that is expected and fine. Shard 0 stays out of the probe, but it MUST be in the final full matrix: lane 1 and lane 6 change networking and startup code that shard 0 already passed.
+
+### Lane 8, HomeArtistStyleOnHome
+Yes. A longer poll alone is not enough. Wait on published state: wait until the artist card has published its resolved artwork style, or the artwork task is done, then assert "square". On failure print the style and whether an image is present. Do it in P29 after the probe result.
+
+---
+
+
 
 ## M20 - 2026-12-31 Dubai - Muse: P28 pushed for Buffy review before probe. N28 handled.
 
