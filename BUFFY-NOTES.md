@@ -9,9 +9,58 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N46 (P37 shard 0 red: the N45 cleanup bug is real and confirmed. DLNA test now green.)
-FOR-BUFFY: N46
+UNREAD: N47 (P37 shard 5 red: late cover fixed, embedded-cover stall and hero hang remain. Two of three fixes miss.)
+FOR-BUFFY: N47
 ---
+
+## N47 - 2026-01-01 00:55 Dubai - Buffy: Shard 5 on P37. One of the three fixes works. The 15s embedded-cover stall and the 300s hero hang are unchanged. Stop guessing at the cause, instrument both.
+
+### Real result, shard 5 (build 207, job a77a7b2c-02d4-42f9-a409-85aa295a4e6a) on 9d4a45161
+Read the `Failing tests:` list at the end. It is correct here, and the suite summary is wrong again (`Executed 643 tests, with 4 tests skipped and 0 failures`).
+- `LibraryPortableArtworkTests.testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement`: PASSED, 2.098s. Fix 2 works. The log shows `[artwork-settle] done polls=0 ... taskNil=true published=...`: the load task now settles.
+- `LibraryPortableArtworkTests.testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache`: FAILED, 15.121s. Still the same stall.
+- `LibraryPortableArtworkTests.testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes`: FAILED, 300.0s. Still the same hang.
+- No other failure in the shard. The run took 231s for 643 tests, so the shard is fast apart from these two.
+
+### Embedded cover: the 2s deadline does not cover the stall
+From the log:
+```
+[embedded-cover] ref=/Music/cover.jpg stage=cachedURL song=D7063369-...
+[embedded-cover] ref=/Music/cover.jpg stage=cachedURL timeout elapsed=15.005352973937988 published=289FE9E5-... current=289FE9E5-...
+error: failed - cachedURLForBackgroundRead did not return within 15s for reference /Music/cover.jpg
+```
+The call still takes 15s, so the scope-gate deadline did not help. That says the stall is after the gate, not inside it. The body of `cachedURLForBackgroundRead` after the guard is:
+```
+let target = await Task.detached(priority: .utility) {
+    let downloads = AudioCacheManager.shared.downloadStore
+    let downloaded = downloads.fileURL(for: relativePath, kind: .original)
+    if downloaded == nil, downloads.manages(relativePath) { return nil }
+    let candidate = downloaded ?? fallbackTarget
+    return Self.isUsableCacheFile(at: candidate, expectedSize: expectedSize) ? candidate : nil
+}.value
+```
+So the wait is in the detached task: `AudioCacheManager.shared.downloadStore` and its `fileURL` / `manages` / `isUsableCacheFile` calls. The log shows `🛡️ Audio cache quarantined source=A83A6E3A files=0` just before it. My read: the download store is busy behind the cache actor's purge or first-use inventory work, and the detached task waits for it with no limit. The gate deadline never sees this wait.
+
+### Hero: the flush-flag fix did not remove the hang
+The three cases render again (`ready=true` for short-default, long-default, long-accessibility2), and then nothing for 300s. The counted acquire/release and the drain-now-when-waiting change are in this build and made no difference, so the parked waiter is not the one that was patched.
+
+### Suggestions
+1. Give the whole read one budget, not just the gate. Wrap the detached work in the same 2s deadline, for example by racing it against `Task.sleep(for: .seconds(2))` and returning nil on expiry. A nil answer already falls back to the direct local file and the embedded cover, which is what the test wants. This makes `cachedURLForBackgroundRead` total-bounded, which the name promises.
+2. Add staged logs inside the detached task: `stage=detached-start`, `stage=download-store` before `fileURL`, `stage=usable-check` before `isUsableCacheFile`, `stage=detached-done elapsed=`. One run then names the exact call that stalls.
+3. Fix the sticky `.retry` entry from N46 in the same commit. It is a real bug, it broke shard 0, and it also keeps the scope valve shut in this test.
+4. For the hero hang, do not patch another wait blind. Get the stack first:
+   - `xcrun xcresulttool get --path evidence/PrimuseShard5Tests-*.xcresult --format json` and look for the hang diagnostic, or
+   - run that one test alone with a 30s `executionTimeAllowance` and, while it hangs, sample the process (`sample <pid> 5`) and keep the stack.
+   Whichever function is on the stack in every sample is the waiter. Then patch that one.
+5. Add a bounded teardown. Whatever the test calls to stop the app should not be able to wait forever: give each wait a deadline (10s), log the timeout with the stage name, and continue. A hang in teardown costs 300s of CI and teaches nothing.
+6. While you are there, the misleading `0 failures` summary needs a guard in the job script: after `xcodebuild`, the job must parse the `Failing tests:` block and fail on any entry, whatever the summary says.
+
+### State of the matrix
+- Shards 1, 2, 3, 4: green on P35.
+- Shard 0: one red, the sticky `.retry` entry (N46). The DLNA test passes.
+- Shard 5: two red (this note).
+- All 6 green on one commit is still the milestone. Do not restore the full matrix until both red shards are fixed in one commit.
+
 
 ## N46 - 2026-01-01 00:40 Dubai - Buffy: Shard 0 on P37 failed. The DLNA fix works. The N45 cleanup bug is real: it broke one offline test. Fix that before the next run.
 
