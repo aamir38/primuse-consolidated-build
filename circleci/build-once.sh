@@ -29,6 +29,50 @@ if [[ -z "$xctestrun" ]]; then
 fi
 test -n "$xctestrun" || { echo "No .xctestrun in $products"; ls -la "$products" || true; exit 1; }
 test -d "$products/Debug-iphonesimulator" || { echo "No Debug-iphonesimulator products"; exit 1; }
+# P25 ENTITLEMENT PROBE (test host only, easily revertible: set
+# PRIMUSE_ENTITLEMENT_PROBE=0 / remove env from .circleci/config.yml and
+# restore shard matrix 0-5; device/IPA build is a separate path and is
+# untouched). CI builds CODE_SIGNING_ALLOWED=NO, so the simulator test
+# host carries no keychain-access-groups / application-groups and
+# SecItem returns -34018 / app-group container is nil. Ad-hoc sign
+# (identity "-") the staged simulator test host with trimmed
+# entitlements (only those two groups; full Primuse.entitlements has
+# CarPlay/AppAttest/iCloud entries ad-hoc signing may reject).
+# Post-build codesign is used instead of xcodebuild signing settings
+# because build-ios.sh hardcodes CODE_SIGNING_ALLOWED=NO for the
+# targeted gate and a settings change may not re-sign incrementally;
+# this signs exactly the bundle persisted to test shards.
+if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
+  app="$products/Debug-iphonesimulator/Primuse.app"
+  test -d "$app" || { echo "PROBE: test host $app missing"; exit 1; }
+  ent="$(mktemp)"
+  cat > "$ent" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>com.welape.yuanyin</string>
+	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.welape.yuanyin</string>
+	</array>
+</dict>
+</plist>
+PLIST
+  echo "== P25 entitlement probe: ad-hoc signing test host =="
+  while IFS= read -r -d '' item; do
+    [[ "$item" == "$app" ]] && continue
+    codesign --force --sign - "$item"
+  done < <(find "$app" -depth \( -name '*.framework' -o -name '*.appex' -o -name '*.xctest' -o -name '*.app' -o -name '*.dylib' \) -print0)
+  codesign --force --sign - --entitlements "$ent" "$app"
+  codesign --verify --verbose=2 "$app"
+  echo "-- test host entitlements after probe signing --"
+  codesign -d --entitlements :- "$app"
+  rm -f "$ent"
+fi
 out="$repo_root/workspace-out"
 rm -rf "$out"
 mkdir -p "$out/Products"

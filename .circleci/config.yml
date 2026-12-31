@@ -30,6 +30,7 @@ jobs:
     shell: /bin/bash -eo pipefail
     environment:
       SHARD_COUNT: '6'
+      PRIMUSE_ENTITLEMENT_PROBE: '1'
       PYTHONUTF8: '1'
       LANG: 'C.UTF-8'
       LC_ALL: 'C.UTF-8'
@@ -39,7 +40,7 @@ jobs:
     - checkout
     - restore_cache:
         keys:
-        - primuse-circle-v2-xcode273-{{ checksum "p24.py" }}
+        - primuse-circle-v2-xcode273-{{ checksum "p25.py" }}
         - primuse-circle-v2-xcode273-
     - run:
         name: Setup deps - audit tools and yaml
@@ -81,6 +82,9 @@ jobs:
         name: Apply P24
         command: bash circleci/apply-patch.sh p24.py 7e4fb3b79ce7f3b940da2dd4e7544fa99442edeadcf1d40f2b0ecbacf1a2c66a
     - run:
+        name: Apply P25
+        command: bash circleci/apply-patch.sh p25.py cfadac09b2e6268db3c22a0a2b8b38be2b5705d5e570302f811a8b980d2e7e64
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -95,7 +99,7 @@ jobs:
         paths:
         - workspace-out
     - save_cache:
-        key: primuse-circle-v2-xcode273-{{ checksum "p24.py" }}
+        key: primuse-circle-v2-xcode273-{{ checksum "p25.py" }}
         paths:
         - ~/xcodegen-dist
         - ~/Library/Caches/org.swift.swiftpm
@@ -117,6 +121,7 @@ jobs:
     environment:
       SHARD_INDEX: << parameters.shard >>
       SHARD_COUNT: '6'
+      PRIMUSE_ENTITLEMENT_PROBE: '1'
       PYTHONUTF8: '1'
       LANG: 'C.UTF-8'
       LC_ALL: 'C.UTF-8'
@@ -144,12 +149,8 @@ workflows:
         matrix:
           parameters:
             shard:
-            - 0
-            - 1
-            - 2
+            # P25 PROBE ONLY: single shard (test-3). Restore 0-5 for full run.
             - 3
-            - 4
-            - 5
         filters:
           branches:
             only: primuse-p17-repair

@@ -11,6 +11,18 @@ xctestrun="$(ls workspace-out/Products/*.xctestrun | head -1)"
 args_file="workspace-out/shard-${SHARD_INDEX}-args.txt"
 test -f "$args_file" || { echo "missing $args_file"; ls -la workspace-out; exit 1; }
 cat workspace-out/shard-manifest.txt | head -1
+# P25 ENTITLEMENT PROBE verification (revert with build-once.sh block):
+# fail closed if the persisted test host does not carry both groups, so
+# a green/red shard result is attributable to the probe.
+if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
+  mkdir -p evidence
+  app="workspace-out/Products/Debug-iphonesimulator/Primuse.app"
+  test -d "$app" || { echo "PROBE: test host $app missing in workspace"; exit 1; }
+  echo "-- P25 probe: test host entitlements in shard workspace --"
+  codesign -d --entitlements :- "$app" | tee evidence/probe-entitlements.txt
+  grep -q 'keychain-access-groups' evidence/probe-entitlements.txt
+  grep -q 'group.com.welape.yuanyin' evidence/probe-entitlements.txt
+fi
 ONLY=()
 while IFS= read -r line; do ONLY+=("$line"); done < "$args_file"
 test "${#ONLY[@]}" -gt 50
