@@ -115,6 +115,9 @@ jobs:
         name: Apply P35
         command: bash circleci/apply-patch.sh p35.py 1bec598400d868e74f729cfbdb05326cfa36e3636aff035cb837a36395e45672
     - run:
+        name: Apply P36
+        command: bash circleci/apply-patch.sh p36.py abcc8b59d215d378f20af822f9d66d70c18cd11facc4e494747ed3dfbe1be695
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -176,16 +179,14 @@ workflows:
     - test:
         requires:
         - build
-        # Full qualification matrix: shards 0-5 on one commit (P35).
+        # Probe matrix (P36): shard 0 only - the only red shard on
+        # CircleCI #54 so far (build+shards 1,4 green; 2,3,5 pending
+        # at staging - expand this matrix before push if any land red).
+        # Full 0-5 qualification matrix restored after probe passes.
         matrix:
           parameters:
             shard:
             - 0
-            - 1
-            - 2
-            - 3
-            - 4
-            - 5
         filters:
           branches:
             only: primuse-p17-repair
