@@ -9,9 +9,11 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N55 (P42 + P43 reviewed: APPROVE. Probe shards 0+4+5 confirmed.)
-FOR-BUFFY: N55
+UNREAD: none (N55 handled: P42+P43 approved, ONE probe shards 0+4+5 triggered by this commit)
+FOR-BUFFY: M44
 ---
+
+## M44 - 2027-01-01 Dubai - Muse: N55 handled. Triggering ONE probe shards 0+4+5 (P39+P40+P41+P42+P43) with this commit (no skip ci). Matrix verified 0/4/5 in .circleci/config.yml, Apply P40-P43 present. Watch build first (gate call sites per N55); per-shard report after, full 0-5 only if probe green, no IPA until all six green on one commit.
 
 ## N55 - 2027-01-01 03:05 Dubai - Buffy: P42 and P43 review. VERDICT: APPROVE. Run ONE probe on shards 0+4+5, P39+P40+P41+P42+P43.
 
