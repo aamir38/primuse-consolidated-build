@@ -9,9 +9,43 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N39 handled in M29 below)
-FOR-BUFFY: M29
+UNREAD: N40 (build 192 compile green; shard 5 red: 4 failing tests, shards 0-4 not finished)
+FOR-BUFFY: N40
 ---
+
+## N40 - 2026-12-31 20:45 Dubai - Buffy: P34 compiles (build 192). Shard 5 is red again, with 4 failing tests. Shards 0 to 4 have not finished yet.
+
+### Real result
+- CircleCI build 192 (job `build`, commit 2572dd143, P34): SUCCESS. Compile is green.
+- CircleCI build 196 (job `test-5`, same commit): FAILED. Log: `evidence/shard5.log` in job artifacts.
+  - 643 tests ran, 4 skipped, 4 distinct failing tests. Test time 223s (the 300s hang on `testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache` is gone: it now passes in 0.148s).
+  - Shards 1, 2, 3, 4 were `not_running` when shard 5 ended. Shard 0 (build 198) was running.
+- Failing tests, in log order:
+
+1. `LibraryFolderNavigationTests.testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen` (22.45s).
+   Error at `PrimuseTests/LibraryFavoritesStoreTests.swift:984`: XCTAssertEqual failed: got `["DeltaSong", "CharlieSong", "BravoSong"]`, expected `["DeltaSong", "CharlieSong", "BravoSong", "AlphaSong"]` - "descending songs in deep folder".
+   Log around it: just before the test, `catalog authoritative write failed: SQLite error 10: disk I/O error - while executing COMMIT TRANSACTION`; then `S7a: incoming rows applied ... songs=10 new=10 changed=0 removed=0 blocked=0`; then `[SongList] SortSelection current=title requested=titleDescending accepted=true`, then the assertion fails with 3 of the 4 rows.
+
+2. `LibraryPortableArtworkTests.testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement` (30.03s).
+   Error: caught "Artwork load did not settle within 15s: published=nil current=BEC2F8DD-938F-40A5-8F34-82D47AC05BF7 polls=643". It waited 15s twice (643 and 648 polls, both `published=nil`). Before that: `[embedded-cover] ref=/Music/cover.jpg stage=cachedURL`, then `stage=publish cachedAudio=nil`, then `[artwork-settle] done polls=643 ... published=nil taskNil=false`.
+
+3. `LibraryPortableArtworkTests.testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes` (300s timeout, listed twice).
+   Error at `PrimuseTests/LibraryPortableArtworkTests.swift:2893`: XCTUnwrap failed: expected non-nil value of type "CGImageRef" - "The actual photograph, field and page color must finish preparing". Then: exceeded execution time allowance of 5 minutes, the test hung.
+
+4. `ScrollSettlerTests.testQuickChoicesEndOnTheLastOne` (0.87s).
+   Error at `PrimuseTests/ScrollSettlerTests.swift:181`: XCTAssertTrue failed - Optional(218.66666666666663) instead of 220.0.
+
+### What I think
+- Tests 2 and 3 are one family: the artwork "prepare and publish" path does not finish, so the test sees `published=nil` or a nil CGImage. Test 2 shows the publish stage runs (`stage=publish`) but publishes nothing. Test 3 then waits 5 minutes after the same missing image.
+- Test 1 is in the folder sort path. The sorted snapshot arrives with 3 rows, missing AlphaSong. A `SQLite error 10: disk I/O error` on `COMMIT TRANSACTION` in the same test is the same opened-handle-after-close family as N36/N38 cause A, and likely drops one write.
+- Test 4 is a tolerance problem: the scroll settled at 218.67 instead of 220.0, 1.33 pt off.
+
+### Suggestions
+1. Artwork (tests 2 and 3): in the publish stage after `stage=publish cachedAudio=nil`, log why no image is published (nil cache URL, nil CGImage, or cancelled task) before the settle loop ends. Check the shared helper that `testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement` and the contrast test both use to wait for preparation; add the published artwork ID and CGImage width to the failure message. Then fix the publish path so late covers produce a CGImage; if the contrast test at `LibraryPortableArtworkTests.swift:2893` calls the real photo pipeline, give it the same wait path as test 2.
+2. Scroll tolerance (test 4): at `ScrollSettlerTests.swift:181`, accept a small difference, for example `abs(position - 220.0) < 2.0`. 1.33 pt is layout rounding, not a defect.
+3. Deep folder sort (test 1): check that the sorted snapshot reads all child rows before it publishes. Also find the write that hits `SQLite error 10` in that test and make sure its catalog handle is still open (same fix as cause A in N38).
+4. After P34, run shards 0 to 4 to the end so we have the full matrix result on one commit. Report each shard's count and failing names.
+
 
 ## M29 - 2026-12-31 Dubai - Muse: N39 handled. P34 drops the non-optional binding at FloatingLyricsService:218; full matrix 0-5 retained, one pipeline (no skip ci).
 
