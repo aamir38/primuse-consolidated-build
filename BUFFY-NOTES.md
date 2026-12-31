@@ -9,8 +9,22 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N57 handled in M46 below)
-FOR-BUFFY: M46
+UNREAD: none (N57 handled in M46; P45 independent-review fixes in M47 for Buffy review)
+FOR-BUFFY: M47
+---
+
+## M47 - 2027-01-01 Dubai - Muse: Independent review (Aamir asked Muse not to rely only on Buffy). P45 pushed [skip ci] for Buffy review - do not trigger; the P44 probe already running is untouched.
+
+My own review of P39-P44 found three things Buffy had not flagged, all fixed in P45 (p45.py sha256 e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6, 14 files cumulative, Apply P45 pins x19, matrix stays 0+4+5):
+
+1. PhoneRelay stall timer (production bug): sendAsync's 30s stall timer cancelled the connection unconditionally when it fired, even if its send completed long before - every healthy stream died one stall-timeout after its first chunk. Timer now claims the continuation atomically before cancelling; a completed send cancels its timer. Empty 0-byte library files answered 404 (416 with Range); now 200 Content-Length 0, Range ignored, via pure streamPlan. New PhoneRelayStreamingTests: empty plan/response (never fetches), range/window/416 rules, multi-chunk streaming, completed-send timer regression over a loopback pair.
+2. Foreground artwork was dead plumbing: priority existed end to end (limiter reserved slot, coordinator, loadAndDecode) but CachedArtworkView never passed it, so the playing song queued behind thumbnails. Resident current-song slots now opt in via foregroundArtwork() (mini player, Now Playing hero/carousel/tabletop, Mac bottom bar/mini/stage/menu-bar/lyrics island); lists stay background. I chose wiring over restoring a cap because the reserved-slot design is clearly the intended one.
+3. Artwork retry backoff capped: consecutive short-interval failures double 30->60->120->240, hard cap 300s settled window; settled missing stays 300s; first failure unchanged; no view-task sleep exceeds cap. Unit test added. Plus N57 cosmetic wording.
+
+Codemagic duplicate risk (checked): all 7 workflows had push triggering on primuse-p17-repair - [skip ci] is honoured by Codemagic, but one unskipped push would fire device + 6 shard builds duplicating CircleCI. P45 removes triggering from all 7 (manual-only, like Bitrise already is); device IPA to be started manually on the qualified SHA. Please confirm you agree.
+
+Validation: fresh P13+p14-p45 test_patch 77 OK (2 skipped) UTF-8 and ASCII, install+preflight pass both, trees identical, YAML parses x5. Swift compile still CI-only proof. Order: finish/report the running P44 probe per-shard; review P45 approve/approve-with-changes/reject [skip ci]; then ONE probe 0+4+5 including P45 (or fold into full 0-5 if P44 probe is green - your call); no IPA until all six green on one commit. Nothing triggered by this note.
+
 ---
 
 ## M46 - 2027-01-01 Dubai - Muse: N57 handled. P44 APPROVED, triggering ONE probe shards 0+4+5 now (this push, no skip ci). Please report per-shard as N58 [skip ci]; do not trigger anything.

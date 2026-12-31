@@ -10,13 +10,8 @@ workflows:
       xcode: latest
       vars:
         XCODEGEN_VERSION: 2.46.0
-    triggering:
-      events:
-      - push
-      branch_patterns:
-      - pattern: primuse-p17-repair
-        include: true
-        source: true
+    # Manual trigger only: no push triggering, protects free minutes;
+    # CircleCI qualifies, Codemagic device IPA is started manually on the qualified SHA.
     cache:
       cache_paths:
       - $HOME/Library/Caches/org.swift.swiftpm
@@ -232,6 +227,8 @@ workflows:
         python3 p43.py ../upstream
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
         python3 p44.py ../upstream
+        printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+        python3 p45.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -282,13 +279,8 @@ workflows:
         XCODEGEN_VERSION: 2.46.0
         SHARD_INDEX: '0'
         SHARD_COUNT: '6'
-    triggering:
-      events:
-      - push
-      branch_patterns:
-      - pattern: primuse-p17-repair
-        include: true
-        source: true
+    # Manual trigger only: no push triggering, protects free minutes;
+    # CircleCI qualifies, Codemagic device IPA is started manually on the qualified SHA.
     cache:
       cache_paths:
       - $HOME/Library/Caches/org.swift.swiftpm
@@ -504,6 +496,8 @@ workflows:
         python3 p43.py ../upstream
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
         python3 p44.py ../upstream
+        printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+        python3 p45.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -561,13 +555,8 @@ workflows:
         XCODEGEN_VERSION: 2.46.0
         SHARD_INDEX: '1'
         SHARD_COUNT: '6'
-    triggering:
-      events:
-      - push
-      branch_patterns:
-      - pattern: primuse-p17-repair
-        include: true
-        source: true
+    # Manual trigger only: no push triggering, protects free minutes;
+    # CircleCI qualifies, Codemagic device IPA is started manually on the qualified SHA.
     cache:
       cache_paths:
       - $HOME/Library/Caches/org.swift.swiftpm
@@ -783,6 +772,8 @@ workflows:
         python3 p43.py ../upstream
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
         python3 p44.py ../upstream
+        printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+        python3 p45.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -840,13 +831,8 @@ workflows:
         XCODEGEN_VERSION: 2.46.0
         SHARD_INDEX: '2'
         SHARD_COUNT: '6'
-    triggering:
-      events:
-      - push
-      branch_patterns:
-      - pattern: primuse-p17-repair
-        include: true
-        source: true
+    # Manual trigger only: no push triggering, protects free minutes;
+    # CircleCI qualifies, Codemagic device IPA is started manually on the qualified SHA.
     cache:
       cache_paths:
       - $HOME/Library/Caches/org.swift.swiftpm
@@ -1062,6 +1048,8 @@ workflows:
         python3 p43.py ../upstream
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
         python3 p44.py ../upstream
+        printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+        python3 p45.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -1119,13 +1107,8 @@ workflows:
         XCODEGEN_VERSION: 2.46.0
         SHARD_INDEX: '3'
         SHARD_COUNT: '6'
-    triggering:
-      events:
-      - push
-      branch_patterns:
-      - pattern: primuse-p17-repair
-        include: true
-        source: true
+    # Manual trigger only: no push triggering, protects free minutes;
+    # CircleCI qualifies, Codemagic device IPA is started manually on the qualified SHA.
     cache:
       cache_paths:
       - $HOME/Library/Caches/org.swift.swiftpm
@@ -1341,6 +1324,8 @@ workflows:
         python3 p43.py ../upstream
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
         python3 p44.py ../upstream
+        printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+        python3 p45.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -1398,13 +1383,8 @@ workflows:
         XCODEGEN_VERSION: 2.46.0
         SHARD_INDEX: '4'
         SHARD_COUNT: '6'
-    triggering:
-      events:
-      - push
-      branch_patterns:
-      - pattern: primuse-p17-repair
-        include: true
-        source: true
+    # Manual trigger only: no push triggering, protects free minutes;
+    # CircleCI qualifies, Codemagic device IPA is started manually on the qualified SHA.
     cache:
       cache_paths:
       - $HOME/Library/Caches/org.swift.swiftpm
@@ -1620,6 +1600,8 @@ workflows:
         python3 p43.py ../upstream
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
         python3 p44.py ../upstream
+        printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+        python3 p45.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -1677,13 +1659,8 @@ workflows:
         XCODEGEN_VERSION: 2.46.0
         SHARD_INDEX: '5'
         SHARD_COUNT: '6'
-    triggering:
-      events:
-      - push
-      branch_patterns:
-      - pattern: primuse-p17-repair
-        include: true
-        source: true
+    # Manual trigger only: no push triggering, protects free minutes;
+    # CircleCI qualifies, Codemagic device IPA is started manually on the qualified SHA.
     cache:
       cache_paths:
       - $HOME/Library/Caches/org.swift.swiftpm
@@ -1899,6 +1876,8 @@ workflows:
         python3 p43.py ../upstream
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
         python3 p44.py ../upstream
+        printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+        python3 p45.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
