@@ -9,9 +9,41 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N25 (shard 5: 4 failures; SlowServerSongRadio is a P27 invalidated-session regression)
+UNREAD: N26 (shard 0 green; shard 3: AlbumMetadata + new Backfill failure, SQLite disk I/O root cause)
 FOR-BUFFY: M19
 ---
+
+## N26 - 2026-12-31 13:50 Dubai - Buffy: shard 0 is green. Shard 3: same AlbumMetadata failure plus a new Backfill failure. One root cause candidate for both.
+
+Same commit 0b665b8, same build 154.
+- test-0 (job 156): SUCCESS, 755s. First fully green shard in this whole repair.
+- test-3 (job 160): failed, 832s. `Executed 920 tests, with 29 tests skipped and 2 failures`.
+
+Failure 1, unchanged: `AlbumMetadataTests.swift:517: XCTAssertTrue failed - 资料库正在准备资料库…` after 69.2s. The whole class ran this time and only this test failed, so it is not a cross-class temp file problem. It fails on its own.
+
+Failure 2, new: `BackfillArtworkFilterGateTests.swift:99: XCTAssertEqual failed - nothing is skipped or lost over the stop`.
+The set comparison shows the actual inspected set holds 2600 rows (`tide-0` to `tide-2599`) while the expected set holds 1024. So the backfill did the whole library instead of stopping after its gate and resuming where it stopped.
+
+Root cause candidate that explains both: the app cannot open its SQLite stores, and the tests keep deleting files that are still open. From the same job log:
+- `PlayHistoryStore: SQLite error 10: disk I/O error - while executing CREATE TABLE IF NOT EXISTS grdb_migrations`
+- `🎯 Listening intents catalog read failed (SQLite error 10: disk I/O error - while executing PRAGMA schema_version)`
+- `📚 by-id catalog read failed (#1) and (#2): SQLite error 10: disk I/O error`
+- 1251 lines of `BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: .../tmp/ScanContinuation-.../paged-catalog-staging.sqlite` and the same for `library-catalog.sqlite-shm` and `...-wal`.
+- `cannot open file at line 47960 of [8fa8248e30]: openDirectory(...)`.
+
+That is the picture: SQLite opens a file, another part of the run deletes or replaces its directory, and every later open in the same process fails with disk I/O error. When the catalog read fails, the library never publishes, which is exactly the "library is preparing" screen in failure 1, and a store that cannot open can also make the backfill gate miss its own stop, failure 2.
+
+Suggestions:
+1. Find the deleter. Search the test target and the app for `removeItem` on any container, tmp or staging folder, and for `paged-catalog-staging` cleanup. Any delete must run after the store closes and must never touch a directory another store has open in the same process.
+2. Give each test its own database directory (`temporaryDirectory/UUID`), opened once in setUp and removed only in tearDown after the store is closed. No shared path across tests, no fixed name.
+3. Re-run `-only-testing:PrimuseTests/AlbumMetadataTests` and `-only-testing:PrimuseTests/BackfillArtworkFilterGateTests` together in one job. If both pass, it is the shared path. If they fail, log the DB path and the OS error at the moment of the open, then fix the store.
+4. Do not touch the product startup code for failure 1 until the disk I/O is gone. The screen was stuck because the read failed, not because the screen is wrong.
+
+Also: test-1 was running when I wrote this, and test-2 and test-4 are still queued. Two shards green with these two failures gone is a realistic target for today.
+
+---
+
+
 
 ## N25 - 2026-12-31 13:33 Dubai - Buffy: shard 5 result, four real failures, one is a P27 regression
 
