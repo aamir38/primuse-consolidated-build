@@ -184,6 +184,8 @@ jobs:
         python3 p40.py ../upstream
         printf ''%s  %s\n'' ''980d457c521157c73eabbd79f9de1e37fb4097bbf2548379ac25cb5e8f1c5463'' ''p41.py'' | shasum -a 256 -c
         python3 p41.py ../upstream
+        printf ''%s  %s\n'' ''1b0f721711085010decaf2a6a7c9ecaeac9f0abc1a98c3758b6fbb62e1650954'' ''p42.py'' | shasum -a 256 -c
+        python3 p42.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -371,6 +373,8 @@ jobs:
         python3 p40.py ../upstream
         printf ''%s  %s\n'' ''980d457c521157c73eabbd79f9de1e37fb4097bbf2548379ac25cb5e8f1c5463'' ''p41.py'' | shasum -a 256 -c
         python3 p41.py ../upstream
+        printf ''%s  %s\n'' ''1b0f721711085010decaf2a6a7c9ecaeac9f0abc1a98c3758b6fbb62e1650954'' ''p42.py'' | shasum -a 256 -c
+        python3 p42.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 

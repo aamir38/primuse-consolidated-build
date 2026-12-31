@@ -133,6 +133,9 @@ jobs:
         name: Apply P41
         command: bash circleci/apply-patch.sh p41.py 980d457c521157c73eabbd79f9de1e37fb4097bbf2548379ac25cb5e8f1c5463
     - run:
+        name: Apply P42
+        command: bash circleci/apply-patch.sh p42.py 1b0f721711085010decaf2a6a7c9ecaeac9f0abc1a98c3758b6fbb62e1650954
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -194,14 +197,16 @@ workflows:
     - test:
         requires:
         - build
-        # Probe matrix (P39): shards 0 and 5 - shard 0 red on #55
-        # (AutomaticOfflineSafety scope-retry, fixed by P38), shard 5
-        # re-probed with it. Full 0-5 qualification matrix restored
-        # after this probe passes.
+        # Probe matrix (P42, Buffy review first): shards 0, 4, 5.
+        # LibraryPortableArtworkTests moved to shard 4 on the P41 tree
+        # (617 classes, index 250); test-shard.sh solos it in its
+        # owning shard. Shard 5 carries the N51 cascade tests, shard 0
+        # the offline scope test. Full 0-5 restored after probe passes.
         matrix:
           parameters:
             shard:
             - 0
+            - 4
             - 5
         filters:
           branches:
