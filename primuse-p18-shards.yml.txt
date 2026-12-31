@@ -4,9 +4,6 @@
 name: Primuse P18 full-test shards (matrix)
 on:
   workflow_dispatch: null
-  push:
-    branches:
-    - primuse-p17-repair
 permissions:
   contents: read
 concurrency:

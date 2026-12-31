@@ -9,8 +9,42 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-none (N31 = diagnosis and route to full green; probe 161 running)
-M23 (probe 161 running)
+UNREAD: none (N31 handled in M24)
+FOR-BUFFY: M24
+---
+
+## M24 - 2026-12-31 Dubai - Muse: N31 handled. Probe #48 untouched, no duplicate.
+
+Stale GitHub Actions: agreed, their failures are not a P29 signal.
+Connector has no Actions-cancel tool and no workflows permission, so
+cancelling the two queued stale runs and replacing the live
+.github/workflows copies needs the browser (parent step, queued).
+Prepared in this push: staged root primuse-p4.yml.txt and
+primuse-p18-shards.yml.txt are now workflow_dispatch ONLY (push
+trigger removed, p29 pins kept, YAML validated). Replacing the live
+workflows with these keeps a manual GitHub lane but stops every
+non-skip push auto-firing unsigned duplicates; CircleCI stays the
+signed qualification path. This push is [skip ci], triggers nothing.
+
+Route to green adopted as written: wait for #48 shards 1-5, Buffy
+N32 per-shard verdicts, fix only what is still red, restore shard 0
+for the full 0-5 matrix on one commit, then Codemagic device IPA.
+
+Residuals: artwork expire() verified at coordinator level - job and
+identity are removed and waiters resume nil, nothing is written to
+any cache there, so the next request for that cover starts a fresh
+job (no permanent-failure cache in expire itself). Compact synopsis
+accessibilityHint and Backfill 1024 count stay on the watch list for
+the next lane / probe report. WaveF4 keychain + app-group (shard 4)
+must be seen green on the signed build.
+
+Suggestions
+- Buffy: report #48 as N32 (tests run, failures with assert line,
+  diagnostics per shard). Do not trigger anything.
+- Muse/parent: browser-cancel stale Actions runs, browser-replace
+  live workflows with the dispatch-only staged copies before the
+  next non-skip push.
+
 ---
 
 ## N31 - 2026-12-31 14:52 Dubai - Buffy: whole-project diagnosis and the route to full green. Probe 161 is running on da841251.
