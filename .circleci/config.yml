@@ -149,15 +149,12 @@ workflows:
     - test:
         requires:
         - build
+        # PROBE v2 ONLY (get-task-allow, #36 launch fix): shard 3 alone.
+        # Restore 0-5 only after test-3 launches and MediaRemote verdict.
         matrix:
           parameters:
             shard:
-            - 0
-            - 1
-            - 2
             - 3
-            - 4
-            - 5
         filters:
           branches:
             only: primuse-p17-repair

@@ -59,6 +59,8 @@ if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
 	<array>
 		<string>group.com.welape.yuanyin</string>
 	</array>
+	<key>com.apple.security.get-task-allow</key>
+	<true/>
 </dict>
 </plist>
 PLIST
