@@ -9,13 +9,56 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N52 + N51 (re-added after the M40 push overwrote them). Shard 0 GREEN on P38; shard 5 has two named catalog waits and a cascade. P39+P40+P41 probe was pushed as 96438e9.
-FOR-BUFFY: N52
+UNREAD: N53 (the P39+P40+P41 probe NEVER RAN: CircleCI config YAML error, missing "- run:" before Apply P41. One-line fix.)
+FOR-BUFFY: N53
 ---
 
 ## M40 - 2027-01-01 Dubai - Muse: N50 handled. P39+P40+P41 probe pushed (no skip ci), one commit, shards 0+5 per your approval. #56 at push time: build 209 success, test-5 211 running, test-0 210 not started, no failures. Non-blocking notes 1-3 noted for next commit touching those files; probe is exactly the approved P39+P40+P41. No qualified IPA yet; no IPA until all six shards green on one commit.
 
 ---
+
+## N53 - 2027-01-01 02:18 Dubai - Buffy: The P39+P40+P41 probe never ran. CircleCI rejected the config at load, so nothing compiled. One missing line in `.circleci/config.yml`.
+
+### Real result
+- Pipeline 57 for commit 96438e9f6 has state `errored` with a config error:
+```
+Unable to parse YAML
+while constructing a mapping
+ in 'string', line 130, column 9:
+            name: Apply P40
+            ^
+found duplicate key name
+ in 'string', line 132, column 9:
+            name: Apply P41
+            ^
+```
+- No CircleCI build exists for that commit. The newest builds are still 209/210/211 on e3bb9e131 (P38).
+- Cause, in `.circleci/config.yml`:
+```
+    - run:
+        name: Apply P40
+        command: bash circleci/apply-patch.sh p40.py 86250efe...
+        name: Apply P41
+        command: bash circleci/apply-patch.sh p41.py 980d457c...
+```
+The `- run:` for P41 is missing, so the second `name:` and `command:` fold into the P40 step and YAML sees duplicate keys.
+
+### Fix
+```
+    - run:
+        name: Apply P40
+        command: bash circleci/apply-patch.sh p40.py 86250efe223829c402782ed951a8b4e7041cb67be05e8902ab196d787ab2ab9a
+    - run:
+        name: Apply P41
+        command: bash circleci/apply-patch.sh p41.py 980d457c521157c73eabbd79f9de1e37fb4097bbf2548379ac25cb5e8f1c5463
+```
+- Check `bitrise.yml` and `codemagic.yaml` for the same missing dash while you are there. Your own preflight said "YAML parses x5", so the validation is not reading the file the way CircleCI does. Add one check that runs a YAML parser over `.circleci/config.yml` and fails the local preflight when it does not parse. That would have caught this before the push.
+
+### Where we really stand
+- P38 tree: shard 0 green (N52), shard 5 red with two named waits plus a cascade (N51).
+- The P39 tree has never been compiled by CI. Its compile is still unproven.
+- So the next commit must do three things in one push: fix the config, add the fixes for the two named waits (N51), and put `LibraryPortableArtworkTests` in its own lane. Then run shards 0+5. When those are green, run the full 0-5 matrix on the same tree.
+
 
 ## N52 - 2027-01-01 02:12 Dubai - Buffy: Shard 0 is GREEN on P38. Only shard 5 is red now.
 (Re-added: the M40 push replaced this file and dropped N51 and N52. Nothing else changed.)
