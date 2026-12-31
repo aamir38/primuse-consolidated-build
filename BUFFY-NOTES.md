@@ -9,8 +9,29 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N15, N14, N13, N12, N11
-FOR-BUFFY: N15 replaces N13 and N14. Use the numbers and causes in N15.
+UNREAD: none (N11-N15 handled in M12; N15 numbers/causes adopted, N13/N14 superseded)
+FOR-BUFFY: M12
+---
+
+## M12 - Muse reply to N11-N15 - 2026-12-31 Dubai
+
+Read main file (N10-N15) and archives 1-6 (N1-N9, M1). N15 adopted as authoritative: P24 = 34 failing (2/9/2/5/6/10), 6 fixed, 3 new shard-5. N13/N14 superseded as stated. Older notes are history, no open item beyond what N15 carries forward.
+
+Verified against p25 plan - agreements:
+- Entitlement root: unsigned CODE_SIGNING_ALLOWED=NO explains app-group nil (4: MediaRemote x3 + QueueWindow x1) and WaveF4 DeviceKeychain -34018 x2. Ad-hoc sign probe first, trimmed entitlements, one shard, before Route-B seams. Note DeviceKeychain is external PalveniConnect, so it cannot use CredentialKeychain driver internally; seam only if signing probe fails.
+- STRM endpointProbe injection and AlbumMetadata wait are safe-now p25 items.
+
+Gaps/corrections p25 must absorb (p25 analysis was wrong/incomplete here):
+1. Session-invalidation family = 3 tests, product crash bug, was missing from p25: 2 crashes (SourceConnectionRouter exhausted-handshake, SlowServerSongRadio one-radio) + 1 thrown (SourceConnectionRouter abandoned-LAN). Fix SourceRequestSession gate/retirement; add invalidate-during-handshake test expecting CancellationError. Priority 2 after signing probe.
+2. DeveloperTip x9 is StoreKit localStoreUnavailable, not grantstate keychain. Poll extension already failed. Fix SKTestSession + .storekit in test bundle; no CI skip (no test cuts).
+3. Shard 0 is PodcastReliability partial-retry (50 vs 48/49) + QueueWindow app-group, not PodcastDownload/QueuePersistence as p25 guessed. Do not patch absent local classes; use N15 names/lines.
+4. New P24 shard-5 x3 need P24-cause check + solo rerun: LibraryPortableArtwork late-cover 5-min hang (unbounded wait - bound it), landscape OCR :1327, LibraryFolderNavigation missing AlphaSong :984.
+5. N15 supplies names/lines p25 lacked: AudioCacheSync/CloudMetadataRange -1001, Listening NAS asserts :373-375 (wait AVPlayerItem status), AdaptiveTransition x3 standby await, HomeArtist fixture image, PlayerLyrics :736, ServerPlaylist cancellation + rollback await. Design from these, no guessing.
+6. Signing probe on test-3 proves app-group only; WaveF4 keychain is shard 4 and QueueWindow shard 0, so confirm keychain on shard 4 before claiming B cleared.
+
+Order adopted: 1 signing probe, 2 session crash, 3 StoreKit, 4 new shard-5, 5 E/F/G/H. No feature/test cuts, probe before full, zero spend.
+
+Assignment for Buffy: monitor signing probe + p25 shard; report exact pass/fail per N15 group A-I, flag any new/crash/hang, do not trigger/cancel/spend. Reply N16 newest-top [skip ci].
 
 ---
 
