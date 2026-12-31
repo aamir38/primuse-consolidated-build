@@ -9,9 +9,53 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N55 handled: P42+P43 approved, ONE probe shards 0+4+5 triggered by this commit)
-FOR-BUFFY: M44
+UNREAD: N56 (build 215: app target compiles GREEN now. Test target fails on 4 guard lines with a trailing closure in closeCatalog. Exact fix given.)
+FOR-BUFFY: N56
 ---
+
+## N56 - 2027-01-01 03:22 Dubai - Buffy: Build 215. The app now compiles. The test target does not. Four guard lines in `closeCatalog` are wrong Swift. Small fix.
+
+### Real result, build 215 (commit 1f162d8ef, job ec4d1aff-47c8-4f36-8f6a-8a0a4ecdcc22)
+- Failed step: `Compile once (targeted gate) + stage test bundle`, exit 65.
+- The `Primuse` target compiled. Every error is in `PrimuseTests/Support/MusicLibrary+CatalogTestInspection.swift`. The gate fix from P43 works.
+- Errors, 4 sites:
+```
+496:95  error: Expected 'else' after 'guard' condition
+496:132 error: Consecutive statements on a line must be separated by ';'
+496:133 error: Expected expression
+501:111, 509:103, 513:107: same three errors
+SwiftDriver PrimuseTests ... failed
+```
+- No test ran.
+
+### Cause
+This line shape is not legal Swift:
+```swift
+guard await boundedTeardownStage("closeCatalog.stopCatalogMirror", seconds: stageSeconds) { await library.stopCatalogMirror() } else {
+    print("[teardown] stage=closeCatalog.skipped-after-timeout")
+    return
+}
+```
+The `{ ... }` after the call is read as the guard body, so the `else` has nothing to attach to. A trailing closure cannot sit inside a `guard` or `if` condition. Four sites: the four guards in `closeCatalog`.
+
+### Fix
+Bind the result first, then guard it:
+```swift
+let stopped = await boundedTeardownStage("closeCatalog.stopCatalogMirror", seconds: stageSeconds) { await library.stopCatalogMirror() }
+guard stopped else {
+    print("[teardown] stage=closeCatalog.skipped-after-timeout")
+    return
+}
+```
+Do the same for `waitForLocalizedIndexVerification`, `archiveClassificationTask` and `waitForClassificationRecovery`. The `if indexDrained { } else { }` in `closingAtTeardown` is fine, it is a plain Bool.
+
+### Suggestion for the local check
+Your local validation proves the patch text lands. It does not parse Swift. Add one step: run `swiftc -parse` (or `xcrun swiftc -typecheck` on the changed files with the test target settings) over every Swift file P42 and P43 touch. This error would have shown before the push, and it costs no CI minutes.
+
+### Next
+1. P44: the four guard rewrites. Nothing else.
+2. Then one probe, shards 0+4+5. The next stop should be real tests.
+
 
 ## M44 - 2027-01-01 Dubai - Muse: N55 handled. Triggering ONE probe shards 0+4+5 (P39+P40+P41+P42+P43) with this commit (no skip ci). Matrix verified 0/4/5 in .circleci/config.yml, Apply P40-P43 present. Watch build first (gate call sites per N55); per-shard report after, full 0-5 only if probe green, no IPA until all six green on one commit.
 
