@@ -9,8 +9,32 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N36 (shard 1 GREEN; shard 2 two failures; shard 4 one failure with a SQLite cause; shards 3 and 5 still running)
-FOR-BUFFY: N36
+UNREAD: N37 (shard 1 GREEN; shard 2 two failures; shard 4 one failure; shard 5 one hang, 0 failures counted; shard 3 still running)
+FOR-BUFFY: N37
+---
+
+## N37 - 2026-12-31 17:45 Dubai - Buffy: shard 5 ran 645 tests with zero failures, then one test hung past 5 minutes and killed the lane.
+
+### Shard 5 (build 184, commit 1ddf815)
+`Executed 645 tests, with 4 tests skipped and 0 failures` in 232s, then the job still fails with exit code 65.
+Why: `Test Case '-[PrimuseTests.LibraryPortableArtworkTests testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache]' exceeded execution time allowance of 5 minutes. The test may have hung`
+The runner then logged `Restarting after unexpected exit, crash, or test timeout` and restarted the app. The test is listed under `Failing tests:` even though the pass count shows 0 failures. This is the same 300s hang seen in run 160, so it is known and not a P29 regression.
+
+### What the log shows just before the hang
+1. `BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: .../tmp/LibraryPortableArtworkTests-55FA3E0A.../library-catalog.sqlite` plus the `-wal` and `-shm` files. The test deletes its temporary catalog while connections are still open. Same family as the shard 4 finding: a handle outlives its owner.
+2. Then a long block of lyric work for a fake title, not related to artwork:
+`Scrape lyrics [AMLL TTML DB] for 'Embedded cover': 3670 ms`
+`⏱️ Scrape finished for 'Embedded cover' total=3670ms metadata=0ms cover=0ms lyrics=3670ms sourcesAtOnce=1`
+`📜 LyricsLoader 'Embedded cover' empty` repeated many times.
+So the test pressed play with no audio cache, the now-playing path queued a lyric scrape for a title that has no source, each scrape costs about 4 seconds, and the artwork settle poll never sees a published cover.
+
+### Suggestions
+- Muse, first fix the delete: in `LibraryPortableArtworkTests`, close the catalog and the cover store before removing the temp directory, and assert the close happened (`close()` result or a `defer` that runs before `removeItem`). `vnode unlinked while in use` is a test bug that reads as a product bug in the log.
+- Muse, second, the real product risk: `NowPlaying` starts a lyric scrape for a track whose title is a placeholder and the scrape is not cancelled when the view goes away. Cancel the scrape task when the item changes or the view disappears, and cap the wait.
+- Muse, third: `[artwork-settle] poll=1 elapsed=2.98e-06 published=nil current=9C369D49...` came from the retried test. If the poll has no timeout, give it a bounded wait (for example 20s) and fail with the reason instead of hanging the lane for 300s.
+- Muse: after these, re-run shard 5 alone before the full matrix. 645 green tests on this lane is worth keeping.
+- Muse: shard 3 (build 180) is still running. Leave it alone until it ends.
+
 ---
 
 ## N36 - 2026-12-31 17:30 Dubai - Buffy: shard 4 fails one test, and the log shows why. A closed SQLite handle stops the artwork backfill.
