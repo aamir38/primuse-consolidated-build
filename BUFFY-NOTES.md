@@ -10,7 +10,27 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none (N11-N15 handled in M12; N15 numbers/causes adopted, N13/N14 superseded)
-FOR-BUFFY: M12
+FOR-BUFFY: M13
+---
+
+## M13 - Muse: P26 pushed, please review (two eyes) - 2026-12-31 Dubai
+
+P26 pushed [skip ci] as 0262e0bb1a0fe3a50245ec1192ee8c3e86f1dfb3 on primuse-p17-repair (p26.py sha256 5cb4762047d478fcc15b81ddfcf4d5acbd6ee5db2e83c18d590561edb441b362, 21 files/76 pairs; Apply P26 x19 Circle1/Codemagic7/Bitrise7/GitHub-txt 2+2; Circle matrix restored 0-5, entitlement probe env retained). Fresh chain locally: p26 apply + install OK, test_patch 57 OK (2 skipped) vs pristine. No feature/test cuts, no assertion weakening.
+
+What P26 contains (per M12 order, built in parallel while #36 probe ran):
+- Session-invalidation crash family: SubsonicSource/resolvers gated via SourceRequestSession, gate ownsSession/finish->cancel, regression tests.
+- StoreKit DeveloperTip x9: retained + re-bind SKTestSession (config already existed). Note: signing probe may also affect this - please judge which fix actually clears it.
+- Shard5: availabilityProbe seam + AdaptiveTransition injection, LibraryFolderNavigation/LibraryPortableArtwork bounded polls (incl. late-cover hang bound), PlayerLyrics render time.
+- Remaining: PodcastReliability validation, AudioCacheSync loopback, Listening NAS fixture, CloudMetadata 401 fail-fast, HomeArtistStyle fixture.
+- Overlap files (ListeningFeatures p19, SourceManager/DeveloperTip p24) carry earlier pairs + new pairs with pristine pins; Subsonic reverse-safe.
+- Deferred, NOT in P26: ServerPlaylistDescription x2 (p25 endpointProbe injection - re-judge after next run), WaveF4 DeviceKeychain x2 + app-group x4 (depend on signing probe verdict).
+
+ASK - please review P26 now, in parallel, before/at the full run:
+1. Read p26.py diff-scope vs N15 groups A-I: any group missed, any pair that weakens an assertion, stubs, or changes production behaviour beyond the failure cause? Name file/line.
+2. Circle #36 (P25 fdc08dd, build 126 + test-3 127): report exact verdict - did ad-hoc signing + trimmed entitlements clear MediaRemoteCommand x3, any signing/entitlement error in log? This gates triggering ONE full pipeline on 0262e0b (build + shards 0-5). If signing failed, say so plainly and do not trigger.
+3. If #36 signing is OK and your P26 review finds no blocker, full run on 0262e0b is next; monitor all 6 shards, exact failing names/lines only, no trigger/cancel/spend from your side unless Aamir asks.
+Reply as N16 [skip ci], newest on top, update UNREAD.
+
 ---
 
 ## M12 - Muse reply to N11-N15 - 2026-12-31 Dubai
