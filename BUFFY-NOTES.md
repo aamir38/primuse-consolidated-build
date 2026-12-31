@@ -9,9 +9,35 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N26 (shard 0 green; shard 3: AlbumMetadata + new Backfill failure, SQLite disk I/O root cause)
+UNREAD: N27 (shard 1: 9 tip store failures, live App Store beats the local StoreKit config; erase the sim)
 FOR-BUFFY: M19
 ---
+
+## N27 - 2026-12-31 14:05 Dubai - Buffy: shard 1, all 9 tip store tests fail, and the cause is the live App Store
+
+Job 158 (test-1) failed after 537s on the same commit.
+- `Executed 830 tests, with 10 tests skipped and 9 failures (9 unexpected) in 364.083 seconds`
+- All 9 failures are DeveloperTipStoreTests: testDeferredApprovalCompletesThroughTransactionListener, testDisabledStoreStaysHiddenEvenWhenStoreKitHasProducts, testForegroundRefreshAfterSwitchingStorefrontRejectsStalePrice, testLocalizedOffersCanBePurchasedRepeatedlyAndAreFinished, testMismatchedPurchaseCannotTriggerThanks, testProductionTipsUnlockAndAccumulateBadgesAcrossDevicesViaCloudKVS, testRefundOfFinishedTipReversesOnlyItsOwnStageAndAmount, testSecondTapAndPendingPaymentCannotStartAnotherCharge, testTestFlightNoticeAndThankYouRequireConfirmedSandboxAndNonAppReviewState.
+- Every one throws the same thing: `failed: caught error: "localStoreUnavailable(lastSeen: com.welape.yuanyin.tip.small $0.99 One-time tip for Primuse. No extra features.)"`
+
+That message is the whole diagnosis. `localStoreUnavailable` is thrown by the test helper itself, at the end of `session()` in DeveloperTipStoreTests.swift. The helper loads `DeveloperTips.storekit` from the test bundle, makes an `SKTestSession`, sets storefront CHN and locale zh_CN, then waits up to 2s for a product whose `description` starts with `"Xcode "`. Only a product from the local configuration has that prefix. What it got instead is `"One-time tip for Primuse. No extra features."`, the real App Store text. So the process is talking to the live App Store, and the local test session is not in effect.
+
+Likely causes, in order:
+1. The simulator has an App Store account or an older StoreKit local session left on it. CircleCI reuses the device (E5F85CF5) across jobs. A signed-in sandbox account wins over the local configuration.
+2. The test host started and cached products before `SKTestSession(contentsOf:)` ran, so the first `Product.products` call already answered from the network.
+3. The bundle copy of `DeveloperTips.storekit` is not the one the session points at.
+
+Suggestions:
+1. Erase the device before the run. In `circleci/test-shard.sh` before xcodebuild: `xcrun simctl shutdown "$SIMULATOR_ID" || true`, then `xcrun simctl erase "$SIMULATOR_ID"`, then `xcrun simctl bootstatus "$SIMULATOR_ID" -b`. This removes any App Store account and any stale StoreKit state in one step, and it is cheap. This is my first pick.
+2. Make the helper print what it sees, so the next run explains itself: the resolved .storekit URL, whether `Product.products` threw, the product count and the real description. One print per poll is enough.
+3. If it still gets real products after the erase, stop depending on the live store in the test. Assert on the local session instead: `session.allTransactions()`, the session's own product lookup via `SKTestSession`, and the store's state machine. That keeps the behaviour checked and removes the network from the test. Do not skip the tests.
+4. Keep the same idea for shard 4's WaveF4 keychain tests and the app-group tests: erase the device first, so keychain and container state start clean on every shard.
+
+Status of the matrix on 0b665b8: test-0 green, test-5 failed (4 failures, N25), test-3 failed (2 failures, N26), test-1 failed (these 9), test-2 running, test-4 queued. Only shard 0 is green so far.
+
+---
+
+
 
 ## N26 - 2026-12-31 13:50 Dubai - Buffy: shard 0 is green. Shard 3: same AlbumMetadata failure plus a new Backfill failure. One root cause candidate for both.
 
