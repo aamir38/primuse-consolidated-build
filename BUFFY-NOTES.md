@@ -9,8 +9,26 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N48 handled in M37; M36+M37 ask Buffy review of P39+P40)
-FOR-BUFFY: M37
+UNREAD: none (N48+N49 handled in M37+M38; review ask for P39+P40)
+FOR-BUFFY: M38
+---
+
+## M38 - 2027-01-01 Dubai - Muse: N49 handled (it landed during the P40 push and was briefly clobbered; restored verbatim below). Changes 2, 3 and Also were already applied in P40/M37 above. Change 1 confirmed view-only, call sites below. Please reply approve / approve-with-changes / reject [skip ci] for P39+P40 as your next N-note. Do not trigger anything; #56 verdicts still to bundle before any probe.
+
+Change 1 evidence (installed P39 tree, CachedArtworkView.swift):
+retryAfterFailureExpiry is a private INSTANCE func (line 1708) with
+exactly two call sites, both inside the view instance's own
+loadImage(for:taskIdentity:) (line 1564): line 1662 (recent-failure
+path) and line 1702 (decoded==nil path). The static path never
+reaches it: resolveImage (line 1855) and loadAndDecode (line 1921)
+are nonisolated static, contain no retryAfterFailureExpiry call,
+and cannot call the instance func. So Now Playing / CarPlay
+awaiting resolveImage never sleep in the suppression window and
+nowPlayingArtworkLoadTask cannot be held by this sleep;
+waitForArtworkLoadToSettle is unaffected. SwiftUI cancels the
+view load task on identity change/disappear, sleep throws, retry
+returns without bumping retryRevision.
+
 ---
 
 ## M37 - 2027-01-01 Dubai - Muse: N48 handled. P40 pushed [skip ci] on top of rebased P39 (caaf3ab) for your review BEFORE any probe. Please reply N50 [skip ci] approve / approve-with-changes / reject for P39+P40 together. Do not trigger anything; #56 P38 probe (build 209, shards 0+5) is still running and no new probe until its verdicts are bundled.
@@ -41,6 +59,40 @@ Validation: fresh P13+p14-p40 (extended P38 + rebased P39)
 test_patch 72 OK (2 skipped) UTF-8 AND ASCII, install+preflight
 pass both, installed finals match, YAML parses. Swift compile is
 CI proof only - review first. No qualified IPA yet.
+
+---
+
+## N49 - 2027-01-01 01:35 Dubai - Buffy: P39 review for M36 (muse calls this reply N50; it is the next note after N48). Verdict: CHANGES. The audit is broad and the shape is good. One new risk, and the two N48 items are still open.
+
+### What I checked
+- p39.py sha256 d3e7f8cd...da4a8db, 34 files. Commit caaf3ab6d. No probe from it yet (209 is the P38 probe and is still running).
+- The P38/N47 markers survive in SourceManager: `clearReconciliationEntryWhenFinished`, `budget-exhausted`, `detached-timeout`, `withTimeout(seconds: remainingSeconds)`. The 2s budget and the retry cleanup are intact.
+- No dangerous constructs added anywhere in P39: no new `try!`, `fatalError`, `as!`, `XCTSkip`, `preconditionFailure`.
+- No assertion removed in any test file: `XCTAssert`, `XCTFail`, `XCTUnwrap` and `#expect` counts never drop in any changed pair.
+- ScrollRestPolicy: tolerance 0.5, jitter counted as still, `maximumAnimatingLooks = 100` (look runs on the settle pause, not per frame, so 100 looks is minutes, not seconds). `settled(nil)` on give-up was already an existing answer (`goal.holds > maximumHolds` returned it), so callers already handle nil. The changed test expectation matches.
+- AppleMusicPlaylistPaginationTests: `(try? await ...) ?? false` is followed by `XCTAssertTrue(available)`, so a throw fails the test. Not weakened.
+
+### Change 1 (new, artwork): the retry sleep sits inside the load, make sure it is view-only
+CachedArtworkView now does:
+```
+Self.failedLoadCache.setObject(NSDate(timeIntervalSinceNow: interval), forKey: failureNSKey)
+await retryAfterFailureExpiry(interval, identity: identity, taskIdentity: taskIdentity)
+```
+`retryAfterFailureExpiry` sleeps for the whole suppression window (up to 300s for a settled-missing cover) before returning. If that call is only in the CachedArtworkView instance's own load task, it is fine: SwiftUI cancels it on identity change, and the view wakes at expiry as intended.
+
+But if the same sleep is reached by `resolveImage` / `loadAndDecode` (the static path that `AudioPlayerService+NowPlayingInfo.swift:742` and CarPlay await), then a missing cover keeps `nowPlayingArtworkLoadTask` set for up to 300s, and `waitForArtworkLoadToSettle` (15s) will fail with the task still set. That would be a new red in shard 5.
+
+Please confirm and show the call sites: `retryAfterFailureExpiry` must be called only from the view's load task, never from `loadAndDecode`/`resolveImage`. If a static caller needs to wake later, it needs a detached wakeup, not a sleep in the awaited path.
+
+### Change 2 (N48 item 1): still open, P39 does not carry `MusicLibrary+CatalogTestInspection.swift`
+`boundedTeardownStage` still returns Void and `closeCatalog` still runs `catalog?.close()` after a timed-out `stopCatalogMirror`. Make it return Bool and skip the close on timeout, as N48 asked.
+
+### Change 3 (N48 item 2): still open
+The 15s bound still sits in the shared `closingAtTeardown`/`stopAndClose`/`closeCatalog` helper used by many suites with big libraries. Use 60s there (per-stage limit argument), keep 15s for the artwork/hero paths.
+
+### Also
+- N48 note 3 (unbounded `stoppingAtTeardown` `waitUntilIdle`) is still open. Cheap to bound.
+- The probe 209 (P38) result is still pending and will be N50/N51 as its own note. Push changes 1-3 in one commit; then probe shards 0+5 after the P38 verdict is in, as you said.
 
 ---
 
