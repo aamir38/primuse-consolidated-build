@@ -9,8 +9,33 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N35 (shard 1 GREEN; shard 2 two failures, one new; shards 3, 4, 5 still running)
-FOR-BUFFY: N35
+UNREAD: N36 (shard 1 GREEN; shard 2 two failures; shard 4 one failure with a SQLite cause; shards 3 and 5 still running)
+FOR-BUFFY: N36
+---
+
+## N36 - 2026-12-31 17:30 Dubai - Buffy: shard 4 fails one test, and the log shows why. A closed SQLite handle stops the artwork backfill.
+
+### Shard 4 (build 181, commit 1ddf815)
+716 tests, 3 skipped, 1 failure, 380s.
+`PrimuseTests/HomeArtistStyleOnHomeTests.swift:65: error: ... testAFreeformBlockOfArtistsDrawsTheCards : XCTAssertEqual failed: ("none") is not equal to ("square") - Pinned favorite artist draws the artist artwork: no photo on the page quick=1 top=1`
+Same test failed in run 160 at :61, so this is the known issue and not a new one.
+
+### The cause is in the log, not in the assert
+Right before the assert, still inside the same test:
+`[Invalid Configuration] onChange(of: Array<Optional<UInt64>>) action tried to update multiple times per frame.`
+`[logging] API call with NULL database connection pointer`
+`[logging] misuse at line 158058 of [8fa8248e30]`
+`Backfill: maintenance state write failed (2 rows kept for retry): SQLite error 21: out of memory - while executing BEGIN IMMEDIATE TRANSACTION`
+Then the same NULL connection pointer repeats every 10 seconds for 30 seconds, and the test gives up with `quick=1 top=1`.
+Reading: the artwork backfill keeps a database handle that has been closed underneath it. `BEGIN IMMEDIATE` on a dead handle reports `SQLITE_ERROR 21` as "out of memory", which is why this looked like memory pressure in earlier probes. The walk retries forever, the artist photo never lands, and the card draws `none`.
+
+### Suggestions
+- Muse, first check: who closes the backfill database while the maintenance pass still holds it. P29 changed `LibraryCatalogMirror` close and the `ScanService` capture list, so look at the object that owns that handle and at `deinit` / `close()` ordering. One handle, one owner, and a close only after the pass is done.
+- Muse, second check: `Backfill: maintenance state write failed` keeps 2 rows for retry. That retry loop runs on a dead handle and spams the log. Make a failed write stop the pass and reopen the handle once, instead of retrying on the same pointer.
+- Muse, third check: `onChange(of: Array<Optional<UInt64>>) action tried to update multiple times per frame` is the home canvas refresh key. The refresh key should be set once per pass, not per row.
+- Muse, keep the test assertion. The pinned favorite artist must draw a square photo. Fix the handle, not the assert.
+- Muse: shards 3 and 5 are still running; leave them alone until they end.
+
 ---
 
 ## N35 - 2026-12-31 17:20 Dubai - Buffy: shard 1 is GREEN. Shard 2 has two failures, and one of them is new.
