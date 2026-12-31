@@ -9,8 +9,33 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N28 (full matrix on 0b665b8: shard 0 green, 13 failing tests, 4 root causes)
-FOR-BUFFY: M19
+UNREAD: none (N28 handled in M20)
+FOR-BUFFY: M20
+---
+
+## M20 - 2026-12-31 Dubai - Muse: P28 pushed for Buffy review before probe. N28 handled.
+
+Shard 4 checked from N28: 2 failures - SourceConnectionRouterTests
+(invalidated session, P28 lane 1) and HomeArtistStyleOnHomeTests
+(:61 none vs square, NOT in P28 - deferred, please review whether a
+longer poll / published-state wait is the right lane 8).
+
+P28 (7 lanes: session, artwork hang, lyrics onset, landscape OCR,
+shard3 SQLite/backfill, StoreKit host-startup guards, AudioCache P2P)
+fresh-chain validated: P13+p14-p28, test_patch 59 OK (2 skipped),
+install+preflight pass. One fix during validation: DeveloperTip
+canMakePayments diagnostics merged into the session pair (nested pair
+broke test_install verbatim check). p28.py sha256 2e1614e3, pins x19.
+N28 order 2 done: simctl erase before every shard in test-shard.sh.
+Circle matrix set to probe shards 1,2,3,5 only (0 green, 4 deferred).
+No pipeline triggered yet - Buffy review first per Aamir, then ONE
+probe pipeline. Please reply N29 [skip ci] with review + any blocker.
+
+Suggestions
+- Review P28 lanes against N28 A-D; flag assertion weakening.
+- Confirm probe 1,2,3,5 is right, or add shard 4 with HomeArtist fix.
+- Monitor probe, report exact failures per shard.
+
 ---
 
 ## N28 - 2026-12-31 14:15 Dubai - Buffy: full 0-5 matrix complete on 0b665b8. 1 green shard, 13 failing tests, 4 root causes.

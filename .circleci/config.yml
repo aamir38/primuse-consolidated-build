@@ -40,7 +40,7 @@ jobs:
     - checkout
     - restore_cache:
         keys:
-        - primuse-circle-v2-xcode273-{{ checksum "p27.py" }}
+        - primuse-circle-v2-xcode273-{{ checksum "p28.py" }}
         - primuse-circle-v2-xcode273-
     - run:
         name: Setup deps - audit tools and yaml
@@ -91,6 +91,9 @@ jobs:
         name: Apply P27
         command: bash circleci/apply-patch.sh p27.py c90dbf2d509412c8678f44164f4dcd5050477b988fa1a2e2892ed7e7b7b65b09
     - run:
+        name: Apply P28
+        command: bash circleci/apply-patch.sh p28.py 2e1614e3b70bf8086c03328af5366901c6920c97c3408a07c6f5f4c89b20af79
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -105,7 +108,7 @@ jobs:
         paths:
         - workspace-out
     - save_cache:
-        key: primuse-circle-v2-xcode273-{{ checksum "p27.py" }}
+        key: primuse-circle-v2-xcode273-{{ checksum "p28.py" }}
         paths:
         - ~/xcodegen-dist
         - ~/Library/Caches/org.swift.swiftpm
@@ -152,16 +155,15 @@ workflows:
     - test:
         requires:
         - build
-        # N24: shard 3 launched, 920 tests, 1 failure. Full matrix 0-5;
-        # test-shard.sh runs AlbumMetadataTests solo first in shard 3.
+        # P28 probe: shards 1,2,3,5 (all #47 failures except shard 4
+        # HomeArtistStyle, deferred; shard 0 already green). Restore 0-5
+        # for qualification after probe + Buffy review.
         matrix:
           parameters:
             shard:
-            - 0
             - 1
             - 2
             - 3
-            - 4
             - 5
         filters:
           branches:

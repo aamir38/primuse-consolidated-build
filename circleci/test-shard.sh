@@ -32,6 +32,14 @@ if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
     echo "PROBE WARNING: simulated-entitlements.xcent missing in workspace"
   fi
 fi
+# N28: erase simulator before every shard so no App Store account / stale
+# StoreKit session survives (DeveloperTip live-store failures, shard 1).
+if [[ -n "${SIMULATOR_ID:-}" ]]; then
+  xcrun simctl shutdown "$SIMULATOR_ID" || true
+  xcrun simctl erase "$SIMULATOR_ID" || true
+  xcrun simctl boot "$SIMULATOR_ID" || true
+  xcrun simctl bootstatus "$SIMULATOR_ID" -b || true
+fi
 ONLY=()
 while IFS= read -r line; do ONLY+=("$line"); done < "$args_file"
 test "${#ONLY[@]}" -gt 50
@@ -50,6 +58,16 @@ if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" && -n "${SIMULATOR_ID:-}" ]]; the
   xcrun simctl launch "$SIMULATOR_ID" com.welape.yuanyin || echo "simctl launch failed rc=$?"
   sleep 5
   xcrun simctl terminate "$SIMULATOR_ID" com.welape.yuanyin || true
+fi
+# Buffy N28: erase simulator before testing so no App Store account or
+# stale StoreKit/keychain state survives into the shard (shard 1 got live
+# App Store products instead of the local .storekit config on #47).
+if [[ -n "${SIMULATOR_ID:-}" ]]; then
+  echo "-- N28 simctl erase before shard ${SHARD_INDEX} tests --"
+  xcrun simctl shutdown "$SIMULATOR_ID" || true
+  xcrun simctl erase "$SIMULATOR_ID" || true
+  xcrun simctl boot "$SIMULATOR_ID" || true
+  xcrun simctl bootstatus "$SIMULATOR_ID" -b || true
 fi
 # N24: AlbumMetadataTests solo first in shard 3 (same built products, no
 # second compile), then erase simulator so solo state cannot mask/help the
