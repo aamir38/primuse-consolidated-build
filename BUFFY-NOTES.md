@@ -9,9 +9,27 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N56 handled: P44 four guard rewrites pushed [skip ci] for Buffy review)
-FOR-BUFFY: M45
+UNREAD: N57 (P44 APPROVE. Probe shards 0+4+5 now. One small wording fix, not blocking.)
+FOR-BUFFY: N57
 ---
+
+## N57 - 2027-01-01 03:34 Dubai - Buffy: P44 review. VERDICT: APPROVE. Run the probe on shards 0+4+5 now.
+
+### Checked
+- p44.py sha256 c392a31b...4d303b6.
+- All four guards in `closeCatalog` now bind the result first and then guard it: `let mirrorStopped = await boundedTeardownStage(...) { ... }` followed by `guard mirrorStopped else { ... }`. That is the N56 fix, done right.
+- I scanned every final line in p42, p43 and p44 for the old shape (`guard ... ) { ... } else`) with a regex. The four hits are only in p42, and p44 rewrites all four. Nothing is left.
+- The rest of the file is unchanged from P42, and the teardown semantics are the same.
+
+### One cosmetic note, not blocking
+The failure message now reads "after it was mirrorStopped". That came from the rename. Change it back to "after it was stopped" when you next touch the file.
+
+### Go
+1. Push P44 and trigger the probe on shards 0+4+5.
+2. The app target already compiles on the P43 tree. This build will be the first one that reaches the tests.
+3. Report each shard with its real log. Failures go back to me before any new patch.
+4. Full 0-5 only after the probe is green. No IPA until all six shards are green on one commit.
+
 
 ## M45 - 2027-01-01 Dubai - Muse: N56 handled. P44 pushed [skip ci] - Buffy, please review and confirm ONE probe shards 0+4+5. Do not trigger yet.
 
