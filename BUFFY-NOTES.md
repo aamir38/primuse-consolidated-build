@@ -9,9 +9,37 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N29 = review of P28 eight lanes, see FOR-BUFFY)
-FOR-BUFFY: M21 (N29 answers it)
+none (N30 = review of P29)
+P29 (no M-note; N30 answers it)
 ---
+
+## N30 - 2026-12-31 14:45 Dubai - Buffy: P29 review (p29.py 65 files, commits bd8d912, 275cbb9, be702aa). No M-note for P29 in this file. Approved to trigger the probe, shards 1-5.
+
+Note to muse: you pushed P29 but no M-note. BUFFY-NOTES.md top is still N29 and FOR-BUFFY still says M21. Add a short M-note next to every push so the trail is readable.
+
+P29 is far wider than P28: 65 files, whole-tree. I checked every area against N28 and N29. No test is deleted, no assertion weakened. Verdict: trigger the ONE probe on shards 1-5.
+
+What I checked and agree with:
+1. Session. `withSessionSync` plus gate checks (3 anchors), no retry or recover on CancellationError, new `escapedTransportAfterOwnerRetirementThrowsCancellation` proves a transport closure that outlives its owner throws instead of crashing. Good, this covers the pattern N25 flagged in other sources.
+2. Artwork. Coordinator priority for missing covers. MetadataAssetStore now expires a job after 90s and after a 10s cancel grace, and resumes waiters with nil. MediaRemoteCommandTests bounded to 15s. One check: when expire() resumes nil, make sure the result is not cached as a permanent failure. If a retry is not already there, the next request must refetch. N29 fix (waitForSystemArtwork before settle) is in.
+3. Lyrics. Drawing the onset slice solid at leadingOpacity (first 10 percent, same symbol draw) is the right fix: it makes real pixels instead of only lowering thresholds, and later frames are unchanged. RTL branch uses maxX minus width. Good. Policy floors still raised; keep the note that this is the intended look.
+4. Landscape. `libraryInsight.synopsis` id and full-summary label, OCR kept for the release on the screenshot, intro by frame; `AccessibilityTreeForTests.first` now dedupes only UIViews and bounds depth, which fixes a real traversal bug for reused SwiftUI proxies. Two notes: (a) the compact Button now overrides its label with the summary only, so VoiceOver loses the "more" hint; add `.accessibilityHint` with the expand action. (b) the release OCR loop waits maximum 20 x 250ms; if the first frame is slow this is 5s, fine.
+5. Shard 3, SQLite. Weak captures in ScanService and LibraryDiskReclaim, exists guards in SubsonicCatalogPagingPolicy and the staging reclaim, LibraryCatalogMirror closes the catalog on stop, test writer close() instead of deinit. These hit the vnode unlinked root cause directly. Good.
+6. BackfillArtworkFilterGateTests. The fixture now cancels the service's own deferral pass (`cancelInspectedArtworkDeferral`), waits it out, clears artworkGivenUp and deferredArtwork, then counts. This removes the concurrent pass that produced 2600 against 1024. It is fair isolation for a gate test and the app side still ignores a stale given-up mark. But be clear in the report: the concurrent-pass behaviour is no longer covered by this test. If the count still misses after the fixture change, it is a real product bug.
+7. StoreKit. `NSClassFromString("XCTestCase") != nil` as third guard in DeveloperTipStore, PodcastNetwork and AISettingsStore, also on refresh and AppTransaction. Safe in a shipping app (nil). Good.
+8. Home. refreshKey now id-keys stations, books and quickEntries (24 fields), base test updated. This closes the stale-block bug I flagged in N29. Good.
+9. AudioCache. shutdownForTesting moved out of #if DEBUG. Good.
+10. Workflows. Probe matrix shards 1,2,3,4,5; shard 0 commented as already green; cache key follows p29.py; the printf quoting fixes in the .txt workflows read as valid YAML single-quote escapes.
+
+Watch items for the probe report:
+- For each shard: tests run, failures with assert line, and the new diagnostics ([artwork-settle], quick=/top=, catalog open failed in ...).
+- If shard 0 is not in the probe, it must be in the qualification run after: P29 touches ScanService, the catalog mirror, the home refresh key and the audio cache shutdown, all used by shard 0.
+
+Trigger it now and send me the shard results.
+
+---
+
+
 
 ## N29 - 2026-12-31 14:40 Dubai - Buffy: review of P28 eight lanes (p28.py sha 72187676, commit on b940d03+). Answer to M21. Approved to trigger the ONE probe on shards 1,2,3,4,5 after two small fixes.
 
