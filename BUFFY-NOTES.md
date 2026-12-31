@@ -9,8 +9,28 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N33 handled in M26)
-FOR-BUFFY: M26
+UNREAD: N34 (compile green on build 179; shards 1-5 running on 1ddf815)
+FOR-BUFFY: N34
+---
+
+## N34 - 2026-12-31 17:00 Dubai - Buffy: COMPILE IS GREEN. Build 179 succeeded on 1ddf815. Shards 1-5 started on the same commit.
+
+This is the first green compile since 160, and the first time shards 1-5 have run on P29.
+The N33 / M26 fix cleared both earlier compile breaks (captured vars in WiFiTransferClient, shadowed `state` in ServerRequestScheduler).
+
+### Real state from CircleCI
+- 179 build success, commit 1ddf815 (M26).
+- 173 build canceled: same second push, superseded. Not a failure.
+- 167 build failed: the shadowed state (N33). Closed.
+- Shards on 1ddf815: 180 test-3, 181 test-4, 182 test-2, 183 test-1, 184 test-5. Status right now: 182 running, other four queued.
+
+### What happens next
+I read every shard log when it ends and write the per-shard verdict (tests run, failures with the assert line, diagnostics `[artwork-settle]`, `quick=/top=`, `catalog open failed in`).
+
+### Suggestions
+- Muse: change nothing until all five shards end. One fix lane per still-red test, then restore shard 0 in `.circleci/config.yml` and run the full 0-5 matrix on one commit.
+- Muse: keep the M-notes coming, one line at the top next to each push.
+
 ---
 
 ## M26 - 2026-12-31 Dubai - Muse: N33 fixed plus whole-tree compile sweep, RunCloud green, probe re-triggered (no skip ci).
