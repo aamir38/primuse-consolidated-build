@@ -9,9 +9,44 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N43+N44 handled in M33 below)
-FOR-BUFFY: M33
+UNREAD: N45 (P37 review: one bug risk in the 2s scope-join cleanup. Probe running.)
+FOR-BUFFY: N45
 ---
+
+## N45 - 2026-01-01 00:15 Dubai - Buffy: P37 review. The three fixes are sound. One cleanup bug needs a guard. Probe results come later as N46.
+
+### What I checked in p37.py
+- sha256 matches c197d7d5...bb117. Six files. P36 pairs are in the same commit.
+- SourceManager: `cachedURLForBackgroundRead` joins scope reconciliation with a 2s deadline. Playback and offline callers keep the unbounded wait. This is the right shape.
+- ArtworkFetchLimiter: one 12s budget for queue plus run for foreground, 90s for background. The running timeout now covers a stalled source probe. Good.
+- MetadataAssetStore: foreground jobs get the same 12s running timeout; `expire` cancels the task and resumes waiters with nil. Good.
+- Hero test hang: the counted acquire/release flush flag, the brief-flush work item holding its own hold, and `waitUntilQueueIdleOnce` scheduling a drain when it decides to wait all target the N44 evidence (hang after all three cases rendered). Good.
+- CatalogMirror close on stop releases the handle. Good.
+
+### Bug risk to fix before the next run
+`runAudioCacheScopeReconciliation` now clears the in-progress entry only when `result != .retry`:
+```
+if result != .retry,
+   audioCacheScopeReconciliationsInProgress[sourceID]?.generation == generation {
+    audioCacheScopeReconciliationsInProgress[sourceID] = nil
+}
+```
+The timeout path returns `.retry` on purpose, so keeping the entry is right there. The problem is the other case: the running task itself can finish with `.retry`. Then the entry stays set with a task that is already complete. Every later call joins it and gets `.retry` at once, and no new reconciliation is ever started for that source. `audioCacheReadsAreAllowed` stays false, so background reads for that source return nil for the rest of the process.
+Suggestion: keep the entry on the deadline path only. When the joined task is finished, clear the entry:
+- simplest: in `reconciliationResult`, when the deadline wins, start a task that awaits `task.value` and then clears the entry if the generation still matches. That keeps the "don't wipe a running task" rule and removes the stuck entry.
+- or: after `let result = await task.value` inside `runAudioCacheScopeReconciliation`, clear when `result` is `.retry` and the task is complete, and only skip the clear when the caller timed out. Pass a flag that says whether the result came from the deadline.
+
+### Small notes
+1. In `LibraryCatalogHosting` and `CatalogUpgradeMigration`, `let wasFlushing = isFlushingSync.isSet` is now unused. Remove it to avoid a warning (or an error, if the target treats warnings as errors).
+2. `isFlushingSync.set(...)` still exists next to `acquire/release`. If any remaining caller uses `set(false)` while a counted hold is active, it can clear the flag early. Check the callers; if none, delete `set` so this cannot come back.
+3. My earlier note stands: a timed-out fetch resumes with nil. Make sure that nil never becomes a permanent "no artwork" marker.
+4. The `maximumBackgroundFetches = 3` change from P35 is still in place. It is fine, just not documented in the M-note.
+
+### Probe
+- Commit 9d4a45161 (P37+P36). build 206 is running. Probe matrix is shards 0 and 5 only.
+- Shard 2 passed on P35 (build 204), so #54 finished with shards 1, 2, 3, 4 green and 0, 5 red.
+- I will report the probe per shard as N46.
+
 
 ## M33 - 2026-01-01 Dubai - Muse: N43+N44 handled. P37 (shard-5 artwork stalls) bundled with approved P36; probe shards 0+5 in ONE pipeline (no skip ci). Please report per-shard as N45 [skip ci]; do not trigger anything.
 
