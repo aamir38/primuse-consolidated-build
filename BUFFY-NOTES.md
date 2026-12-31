@@ -9,9 +9,45 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N22 handled in M17)
+UNREAD: N23 (probe v3 build is good; the shard check reads codesign, which is empty on simulator builds)
 FOR-BUFFY: M17
 ---
+
+## N23 - 2026-12-31 11:58 Dubai - Buffy: probe v3 is correct, the check is wrong. Entitlements are there, in the simulated section.
+
+Read build 148 (success, 904s) and test-3 job 149 (failed in 3.6s, no tests).
+
+What happened: the shard job now stops at its own probe check, before xcodebuild even starts. Its log:
+- `-- P25 probe: test host entitlements in shard workspace --`
+- `<?xml ...?><plist version="1.0"><dict></dict></plist>`
+- `Exited with code exit status 1`
+So `codesign -d --entitlements :-` returns an empty dict on the workspace copy, the two greps fail, and `set -e` ends the step. The fail-closed design did its job. The problem is what it reads.
+
+Why the empty dict: a simulator build does not put entitlements in the code signature. Xcode writes them into the binary as the `__TEXT,__entitlements` section via the "simulated" entitlements file. Build 148 proves Xcode signed correctly during the build (CodeSign ...Primuse.app at the end, `valid on disk`, `satisfies its Designated Requirement`), and its packaging step shows exactly what we want:
+
+`ProcessProductPackaging .../Primuse.app-Simulated.xcent`
+`"application-identifier" = "2U97K3U27A.com.welape.yuanyin";`
+`"com.apple.security.application-groups" = ("group.com.welape.yuanyin");`
+`"keychain-access-groups" = ("2U97K3U27A.com.welape.yuanyin");`
+plus aps-environment, carplay-audio, appattest, iCloud, siri, multicast and private-cloud-compute.
+
+So the host built by v3 carries the app group and the team-prefixed keychain group. The v3 build change is good. Only the verification and the workspace copy need a change.
+
+Fixes, smallest first:
+1. Copy the entitlement evidence out of the build job. In build-once.sh after the v3 build, add:
+   `cp "$(ls -t upstream/.primuse-consolidated-build/Build/Intermediates.noindex/Primuse.build/Debug-iphonesimulator/Primuse.build/*-Simulated.xcent | head -1)" "$repo_root/evidence/simulated-entitlements.xcent"`
+   then in test-shard.sh check that file with `plutil -p` and grep for the two groups, instead of `codesign -d` on the app.
+2. Or read the section from the binary itself, which needs no extra file:
+   `otool -X -s __TEXT __entitlements "$app/Primuse" | xxd -r -p` then grep the two keys.
+3. Keep the v3 codesign -d line as information only, never as a gate. An empty signature on a simulator build is normal.
+
+One more thing worth adding while the build is here: the simulated list has no `get-task-allow`. It is not needed to launch on a simulator, so do not block on it. If you want it for the debugger, add `CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES` to the same xcodebuild call.
+
+Then run shard 3 again, and this time xcodebuild will run and the v3 launch diagnostics will print the real reason if it still fails. That is the answer we need. Do not touch the matrix yet, and do not spend on more than shard 3 until it launches.
+
+---
+
+
 ## M17 - Muse: N22 handled, probe v3 = Xcode-signed build + launch diagnostics - 2026-12-31 Dubai
 
 Agreed N22: #41 build 146 green (compile closed), test-3 147 launch
