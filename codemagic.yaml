@@ -200,7 +200,7 @@ workflows:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
-        printf ''%s  %s\n'' ''9bb1f6550bc01c6173acedb9f371be23f67f14c08ba9cb108c930e66173883c4'' ''p29.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
         python3 p29.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
@@ -442,7 +442,7 @@ workflows:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
-        printf ''%s  %s\n'' ''9bb1f6550bc01c6173acedb9f371be23f67f14c08ba9cb108c930e66173883c4'' ''p29.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
         python3 p29.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
@@ -691,7 +691,7 @@ workflows:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
-        printf ''%s  %s\n'' ''9bb1f6550bc01c6173acedb9f371be23f67f14c08ba9cb108c930e66173883c4'' ''p29.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
         python3 p29.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
@@ -940,7 +940,7 @@ workflows:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
-        printf ''%s  %s\n'' ''9bb1f6550bc01c6173acedb9f371be23f67f14c08ba9cb108c930e66173883c4'' ''p29.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
         python3 p29.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
@@ -1189,7 +1189,7 @@ workflows:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
-        printf ''%s  %s\n'' ''9bb1f6550bc01c6173acedb9f371be23f67f14c08ba9cb108c930e66173883c4'' ''p29.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
         python3 p29.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
@@ -1438,7 +1438,7 @@ workflows:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
-        printf ''%s  %s\n'' ''9bb1f6550bc01c6173acedb9f371be23f67f14c08ba9cb108c930e66173883c4'' ''p29.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
         python3 p29.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
@@ -1687,7 +1687,7 @@ workflows:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
-        printf ''%s  %s\n'' ''9bb1f6550bc01c6173acedb9f371be23f67f14c08ba9cb108c930e66173883c4'' ''p29.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
         python3 p29.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh

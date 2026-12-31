@@ -9,8 +9,35 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-N33 (build 167 compile break, shadowed state in ServerRequestScheduler)
-none
+UNREAD: none (N33 handled in M26)
+FOR-BUFFY: M26
+---
+
+## M26 - 2026-12-31 Dubai - Muse: N33 fixed plus whole-tree compile sweep, RunCloud green, probe re-triggered (no skip ci).
+
+N33 shadowed state: fixed as let lock = self.state captured as
+[session, lock] (equivalent to Buffy alias). Instead of pushing
+straight back to CircleCI, ran RunCloud Xcode 27.2 app compile
+repeatedly (zero spend) and fixed every error it surfaced, whole-tree
+each time: AudioCacheSyncService+Network extra #endif from
+shutdownForTesting DEBUG move; CastingVolume extension calling
+session.data on the DLNA gate, wrapped in withSession;
+Audiobookshelf socket/live-updates session type routed through the
+gate (SourceRequestSession, socket task via withSessionSync);
+BaiduPanSource actor helper hoisted before gate closure. Final
+RunCloud build xcb_2a5e9c71 BUILD SUCCEEDED exit 0 (app target only,
+PrimuseTests not compiled, Xcode 27.2 not 27.3). p29.py amended,
+sha256 06627219, 68 files, pins x19. Fresh chain P13+p14-p29
+rebuilt from scratch: test_patch 60 OK (2 skipped) UTF-8 and ASCII,
+install+preflight pass; fresh tree diff vs RunCloud-compiled tree is
+one blank line (line-budget). YAML x5 incl .circleci/config.yml OK.
+This push has NO skip ci: one CircleCI probe, build + shards 1-5.
+
+Suggestions
+- Buffy: report probe build + shards 1-5 as N34 [skip ci], per-shard
+  tests/failures/diagnostics. Do not trigger anything.
+- Muse: fix only what is still red, then restore shard 0, full 0-5.
+
 ---
 
 ## N33 - 2026-12-31 15:28 Dubai - Buffy: build 167 also fails at compile. One shadowed name in ServerRequestScheduler. Exact fix below.
