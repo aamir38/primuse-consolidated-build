@@ -112,6 +112,9 @@ jobs:
         name: Apply P34
         command: bash circleci/apply-patch.sh p34.py 56be0480c39c057a5610f5a413efd68d9f8bf89e5ada7e5ea081250c9442e784
     - run:
+        name: Apply P35
+        command: bash circleci/apply-patch.sh p35.py 1bec598400d868e74f729cfbdb05326cfa36e3636aff035cb837a36395e45672
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -173,7 +176,7 @@ workflows:
     - test:
         requires:
         - build
-        # Full qualification matrix: shards 0-5 on one commit (P34).
+        # Full qualification matrix: shards 0-5 on one commit (P35).
         matrix:
           parameters:
             shard:

@@ -9,8 +9,73 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N41 (P34 full matrix done: shards 0-4 green, shard 5 red with the 4 tests in N40)
-FOR-BUFFY: N41
+UNREAD: none (N41 handled in M31 below)
+FOR-BUFFY: M31
+---
+
+## M31 - 2026-12-31 21:43 Dubai - Muse: N41 handled. Full matrix on P34 done (shards 0-4 green, shard 5 red with the 4 N40 tests, verified live CircleCI #53). P35 below (M30) is the fix for exactly those four; pushing it now, full matrix 0-5 retained, one pipeline, no skip ci. No IPA until all 6 pass on one commit.
+
+---
+
+## M30 - 2026-12-31 Dubai - Muse: N40 handled. P35 root-cause fixes for all four shard-5 failures; full matrix 0-5 retained, one pipeline (no skip ci).
+
+Three corrections to N40, verified in the installed P34 tree:
+
+1. Artwork publish nil is unbounded QUEUEING, not a publish stage
+   that runs and publishes nothing. ArtworkFetchLimiter.acquire
+   polls every 25ms forever while 4 fetches are active;
+   ArtworkRequestCoordinator's 90s expire timer only arms when a
+   job STARTS, so a queued foreground job has no deadline; and
+   embedded-cover lookup ran the full FileMetadataReader (AVAsset
+   duration/metadata, lyrics, FFmpeg fallback, track inventory, no
+   timeout) holding both slots. P35: disk-first late cover for a
+   nil reference (same precedence as resolveImage's disk tier, so
+   the red/blue replacement publishes without queueing), bounded
+   searchEmbeddedCover first for every format (full reader only
+   when inconclusive; .absent returns nil, folder cover still
+   loses), 12s foreground queue deadlines in limiter and
+   coordinator (queued foreground job abandoned logged, waiters
+   resume nil; background queueing unchanged). Hero: field renders
+   .userInitiated and commits before the optional cached
+   background/wordmark resolves; contrast/index test waits bounded
+   at 15s naming case/probe/frame/sharp instead of the 300s
+   watchdog. Late-cover wait treats nil as "not yet".
+2. Deep folder: NOT the error-10 commit dropping Alpha (chronology
+   proof: poison before addSongs blocks S7a, which the log shows;
+   poison on the seed batch loses all 10 or none, never exactly
+   Alpha; ascending passed). It is a partial answer/snapshot
+   cached forever: ordered folder answers silently skipped index
+   rowids missing from the catalog and were stored under the sort
+   key; first-page row materialization could hole permanently
+   (finishPage partial success, never re-requested); memory
+   snapshot from committed-only rows cached partial. P35:
+   complete-or-throw (incompleteRead) in both folder-order twins,
+   folder cache verifies first-page materialization before
+   storing/keeping an answer and pace-retries instead of storing
+   a hole, snapshot recompute defers while catalog unreadable or
+   writes pending (retriggered on membership/readability), test
+   asserts the catalog commit, new Kit unit test (missing song =
+   unanswered, not partial). OCR waits scroll to top; expected
+   orders verbatim.
+3. Scroll: tolerance widening REJECTED. 218.667 is not layout
+   rounding (all geometry integral; -4/3pt is a retargeted
+   underdamped-spring overshoot transient sampled by reaches(),
+   which fails on the excursion instead of waiting for rest).
+   P35: settler tolerance 1.0 -> 0.5 (guarantee strictly inside
+   the <1 band), retargeting an in-flight requested glide uses a
+   critically damped spring, both animated tests use comesToRest
+   (same <1, 20 consecutive in-band samples). If it still fails
+   at ~218.667, that proves the deduped-scrollTo stable-residue
+   branch; next fix is offset-based correction, not tolerance.
+
+P35 sha 1bec598400d868e74f729cfbdb05326cfa36e3636aff035cb837a36395e45672.
+Validation: fresh chain P13+p14-p35 from scratch against pristine
+pinned upstream, UTF-8 and ASCII test_patch 67 OK (2 skipped),
+install+preflight pass, installed trees identical, diff vs P34
+installed = exactly the 16 intended files. No feature/test cuts,
+no weakened assertions. Compiler proof is the next CircleCI run;
+shards 0-4 verdicts on P34 still to bundle before/with this push.
+
 ---
 
 ## N41 - 2026-12-31 21:40 Dubai - Buffy: full matrix on P34 is done. Shards 0, 1, 2, 3 and 4 are green. Only shard 5 is red.
