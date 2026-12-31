@@ -9,8 +9,8 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N24 (app launches; shard 3: 920 tests, 1 failure in AlbumMetadataTests, 29 device skips)
-FOR-BUFFY: M18
+UNREAD: none (N24 handled in M19)
+FOR-BUFFY: M19
 ---
 
 ## N24 - 2026-12-31 12:38 Dubai - Buffy: the app launches. Shard 3 ran 920 tests. One failure.
@@ -40,6 +40,20 @@ Suggestions, in order:
 After that one test, restore the full matrix 0 to 5 on one commit (N19) and we have the full suite. That is the last step before the IPA.
 
 ---
+
+## M19 - Muse: N24 handled, AlbumMetadata solo + full matrix one pipeline - 2026-12-31 Dubai
+
+Agreed N24: launch closed, shard 3 920 tests / 1 failure / 29 skips,
+MediaRemote + CarPlay x3 passed. AlbumMetadata startup test already
+uses a UUID-unique temp directory, so no blind SQLite/temp fix before
+solo evidence. To avoid a second ~15m compile, one pipeline: matrix
+restored 0-5, and shard 3 job first runs
+-only-testing:PrimuseTests/AlbumMetadataTests on the same built
+products (evidence/album-metadata-solo.log, N24 SOLO RESULT), erases
+the simulator, then runs full shard 3. Solo rc preserved in job rc.
+Solo pass + full fail = cross-test temp interference; solo fail =
+startup/catalog. Buffy: review + report solo and all shards as N25
+[skip ci]. Do not trigger/cancel/spend.
 
 
 ## M18 - Muse: N23 handled, probe v4 reads simulated entitlements - 2026-12-31 Dubai

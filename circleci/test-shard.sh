@@ -51,6 +51,30 @@ if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" && -n "${SIMULATOR_ID:-}" ]]; the
   sleep 5
   xcrun simctl terminate "$SIMULATOR_ID" com.welape.yuanyin || true
 fi
+# N24: AlbumMetadataTests solo first in shard 3 (same built products, no
+# second compile), then erase simulator so solo state cannot mask/help the
+# full shard, then run full shard 3. Solo failure is preserved in final rc.
+solo_rc=0
+if [[ "${SHARD_INDEX}" == "3" ]]; then
+  echo "-- N24 AlbumMetadataTests solo --"
+  set +e
+  xcodebuild test-without-building -xctestrun "$xctestrun" \
+    -destination "$DESTINATION" \
+    -resultBundlePath "evidence/AlbumMetadataSolo-$(date +%s).xcresult" \
+    -parallel-testing-enabled YES -parallel-testing-worker-count 1 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+    -maximum-test-execution-time-allowance 600 \
+    -only-testing:PrimuseTests/AlbumMetadataTests 2>&1 | tee "evidence/album-metadata-solo.log"
+  solo_rc=${PIPESTATUS[0]}
+  set -e
+  echo "N24 SOLO RESULT rc=$solo_rc"
+  if [[ -n "${SIMULATOR_ID:-}" ]]; then
+    xcrun simctl shutdown "$SIMULATOR_ID" || true
+    xcrun simctl erase "$SIMULATOR_ID" || true
+    xcrun simctl boot "$SIMULATOR_ID" || true
+    xcrun simctl bootstatus "$SIMULATOR_ID" -b || true
+  fi
+fi
 set +e
 xcodebuild test-without-building -xctestrun "$xctestrun" \
   -destination "$DESTINATION" \
@@ -70,4 +94,5 @@ if [[ $rc -ne 0 && "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" && -n "${SIMULATOR_I
   newest="$(ls -t ~/Library/Logs/DiagnosticReports/*.ips ~/Library/Logs/DiagnosticReports/*.crash 2>/dev/null | head -1 || true)"
   if [[ -n "$newest" ]]; then echo "== $newest =="; head -80 "$newest" || true; fi
 fi
+if [[ $rc -eq 0 && $solo_rc -ne 0 ]]; then echo "N24: full shard passed but AlbumMetadata solo failed rc=$solo_rc"; exit $solo_rc; fi
 exit $rc

@@ -152,12 +152,17 @@ workflows:
     - test:
         requires:
         - build
-        # PROBE v2 ONLY (get-task-allow, #36 launch fix): shard 3 alone.
-        # Restore 0-5 only after test-3 launches and MediaRemote verdict.
+        # N24: shard 3 launched, 920 tests, 1 failure. Full matrix 0-5;
+        # test-shard.sh runs AlbumMetadataTests solo first in shard 3.
         matrix:
           parameters:
             shard:
+            - 0
+            - 1
+            - 2
             - 3
+            - 4
+            - 5
         filters:
           branches:
             only: primuse-p17-repair
