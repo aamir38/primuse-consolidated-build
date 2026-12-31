@@ -11,11 +11,8 @@ on:
         type: choice
         options: [probe, discover]
         default: probe
-  push:
-    branches: [primuse-p17-repair]
-    paths: [".github/workflows/revyl-native-probe.yml"]
 permissions:
-  contents: read
+ contents: read
 concurrency:
   group: revyl-native-probe
   cancel-in-progress: false
