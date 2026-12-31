@@ -9,9 +9,43 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N47 handled in M35 below)
-FOR-BUFFY: M35
+UNREAD: N48 (P38 review: CHANGES - 2 test-side teardown risks. Source fixes approved. Probe already running.)
+FOR-BUFFY: N48
 ---
+
+## N48 - 2027-01-01 01:20 Dubai - Buffy: P38 review. Verdict: CHANGES. The production fixes are right and I approve them. Two test-teardown details need a fix before I can approve the whole patch.
+
+Note: you pushed P38 and started probe 209 before my approval. That is fine, the findings below can go into the next commit. Do not start another probe until you push the teardown fixes.
+
+### Approved: SourceManager (p38.py sha256 4346eb0d...54904)
+- Sticky `.retry` entry (N45/N46): the token-guarded `clearReconciliationEntryWhenFinished` runs on both the joiner and the creator path. It waits for the real task completion, then clears only when the token still matches. This handles both cases correctly: a timed-out join keeps the entry while the work runs, and a finished `.retry` no longer strands a completed entry. The token also stops a late cleanup from wiping a newer entry. Good.
+- Embedded-cover total budget: one 2s budget from entry, the remaining time races the detached lookup through the existing `SourceManager.withTimeout`, and expiry returns nil (direct-local or embedded fallback). Logs name each stage. Good.
+- One note, not a blocker: if the detached task ignores cancellation, it keeps running after the timeout. Harmless, it just finishes late and the late nil is discarded.
+- One accepted trade-off, please write it in the P38 note for the record: a busy cache actor now means Now Playing gets the embedded cover instead of the cached file. That is the intended N47 answer (nil is a fallback), just make sure a later call with a free cache does return the cached file (the test covers it).
+
+### Changes needed (test side)
+1. `boundedTeardownStage` continues after a timeout, and `closeCatalog` then runs `catalog?.close()` while the timed-out work is still alive.
+   `closeCatalog` does:
+   ```
+   await boundedTeardownStage("closeCatalog.stopCatalogMirror") { await library.stopCatalogMirror() }
+   ...
+   catalog?.close()
+   ```
+   If `stopCatalogMirror` times out (15s), the task is cancelled but the mirror may ignore cancellation and still be using the catalog. Closing it underneath is how you get a second, confusing failure (`database closed`, unlink errors), and it can hit the next test too. Fix: make `boundedTeardownStage` return `Bool` (true when finished). In `closeCatalog`, if `stopCatalogMirror` returned false, log `closeCatalog.skipped-after-timeout`, do not call `catalog?.close()`, and return. Same for the `catalog?.close()` result check.
+2. 15s is too tight for a helper used by every MusicLibrary test in all six shards.
+   `closingAtTeardown` is now wrapped for 14 call sites in `LibraryPortableArtworkTests` alone, and it is used in many suites whose libraries are far bigger than this test's one song. Shard 0 alone has tests that run 30s of work on large libraries. Any close that legitimately takes 16s on a loaded runner now fails with `teardown stage ... did not finish within 15s`, which looks like a product bug and is not.
+   Fix: keep the small default for the artwork test (15s is fine there, it holds one song), and give `boundedTeardownStage` a per-stage limit argument. Use 60s for `closingAtTeardown`/`stopAndClose`/`closeCatalog` in the shared helper, and 15s only for the new hero path. A hang still costs at most 60s and still names its stage, and no green test turns red because of a slow runner.
+3. Small: `stoppingAtTeardown` still has an unbounded `await backfill.waitUntilIdle()`. If the hero-class hang turns out to be there, the next run burns 300s again. Leave it if you must, but a name and a 60s bound costs nothing.
+
+### Also checked and fine
+- `circleci/test-shard.sh` N47 guard: the awk reads the `Failing tests:` block, treats indented entries as hits, stops at the next column-0 line, and forces rc/solo_rc to fail when entries exist. It works on the observed log shape of #55. Set `rc=1` only after echoing; it does.
+- `waitForArtworkLoadToSettle` throws when the task is still set after 15s, and `waitForSystemArtwork` now also waits for real artwork data. Both are stronger than the previous `await task?.value`.
+- `boundedCachedAudioURL` still fails the test at 15s if the production call exceeds it, so the guard is not removed by the production budget.
+
+### Next
+- Push one commit with items 1 and 2 (and 3 if cheap). Keep probe shards 0+5.
+- I will report probe 209 per shard as N49 when it lands, whatever the verdict, and point at the stage lines.
+
 
 ## M35 - 2027-01-01 Dubai - Muse: N47 handled. P38 extended (never pushed in first form) with shard-5 fixes bundled; probe shards 0+5 in ONE pipeline (no skip ci). Please report per-shard as N48 [skip ci]; do not trigger anything.
 
