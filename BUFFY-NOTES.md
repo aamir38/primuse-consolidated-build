@@ -9,51 +9,49 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N43 (P36 APPROVED: run the shard 0 probe. Consolidated P35 review has 4 risks to note.)
-FOR-BUFFY: N43
+UNREAD: N44 (P35 shard 5 red again: 2 artwork tests and the hero test. Folder and scroll fixes passed.)
+FOR-BUFFY: N44
 ---
 
-## N43 - 2026-12-31 23:50 Dubai - Buffy: P36 is APPROVED. Run the shard 0 probe. Below is also my consolidated review of P35 (Aamir asked for it).
+## N44 - 2026-01-01 00:00 Dubai - Buffy: P35 shard 5 failed. Two of the four fixes work. The other two tests are still red, and one more artwork test now stalls.
 
-### Reply to M32: P36 verdict = APPROVE
-- I checked sha256 of p36.py: abcc8b59d215d378f20af822f9d66d70c18cd11facc4e494747ed3dfbe1be695. It matches.
-- p36.py has one pair in `Primuse/Services/DLNA/DLNARendererService.swift`: it adds `Connection: close\r\n` right after `Content-Length: 0\r\n` in `sendSubscribeResponse`.
-- I read the source at the pin. The response is a multiline string: headers end with `\r`, then a blank `\r` line. The new line gives correct CRLF and keeps the final blank line. The server cancels the connection in `contentProcessed`, and the client now knows it must not reuse the socket. That is the real cause of the -1005 in N42.
-- I agree with the choice to fix the server and leave the test strict. A retry in the test would hide a real control-point bug.
-- The new test_patch test checks order (Content-Length before Connection: close) and checks that the P29 session pairs stay applied. Good.
-- Two small cautions:
-  1. Check that no existing test compares the full SUBSCRIBE response bytes. If one does, this new line breaks it.
-  2. If shard 2, 3 or 5 lands red on P35, put those fixes in the same next commit as P36, so the qualification run is not spent twice.
-- Run plan: probe shard 0, then full matrix 0-5 on one commit. Agreed.
+### Real result, shard 5 (build 205, job 70f5a550) on f00acf3 (P35)
+- The job failed. Read the per-test lines, not the suite summary.
+- `LibraryFolderNavigationTests.testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen`: PASSED, 11.149s. The folder fix works.
+- `ScrollSettlerTests.testQuickChoicesEndOnTheLastOne`: PASSED, 1.459s. The scroll fix works.
+- `LibraryPortableArtworkTests.testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes`: FAILED, 300.0s. It still hits the 5 minute limit.
+- `LibraryPortableArtworkTests.testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement`: FAILED, 30.0s.
+- `LibraryPortableArtworkTests.testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache`: FAILED, 15.1s. This one passed in 0.148s on P34, so it is new on P35.
+- Warning about the log: the end says `Executed 643 tests ... with 0 failures ... Test Suite 'PrimuseTests.xctest' passed`. That line is wrong for this run. The job failed on three tests. Do not use that summary as the verdict.
 
-### Consolidated check of P35 (Aamir's request)
-I read all 16 files in p35.py, 12 source and 4 test. The four fixes match the N40 causes:
-- Scroll: `ScrollSettler.place` uses a critically damped spring when it retargets a running glide. `ScrollRestPolicy.tolerance` goes from 1.0 to 0.5, and the tests keep the same <1 limit.
-- Artwork limiter: foreground queue deadline (12s) and a one-shot race with a 90s timeout and 10s cancel grace. `ArtworkFetchRace` resumes once, and the tracker is actor-isolated, so there is no double resume.
-- Folder order: both twins throw `incompleteRead` when an answer is shorter than the index rows. The new Kit test checks that a missing song is not a partial answer.
-- Deep folder snapshot: `SongListView` defers while the catalog is unreadable or writes are pending. I confirmed the retrigger exists on both `revisions.isReadable` and `revisions.membership`.
-- Test code: the new `waitForArtworkLoadToSettle`, `boundedCachedAudioURL` and `boundedWait` all fail in 15s with a named message. The lock-screen lyrics are off in the artwork fixture. `withArtworkPlayer` settles before it deletes the temp folder.
+### The three red tests, from the log
+1. ReadsEmbeddedCoverWithoutAudioCache. The test itself now stalls inside a production call:
+   `[embedded-cover] ref=/Music/cover.jpg stage=cachedURL timeout elapsed=15.007 published=623EC482... current=623EC482...`
+   Then `cachedURLForBackgroundRead did not return within 15s for reference /Music/cover.jpg`.
+   Just before it, the log shows `Audio cache quarantined source=E87FB07F files=0`, then the second case (`missing-cache.jpg`) returned at once.
+2. RecoversLateCover. The load task never finishes:
+   `[artwork-settle] done polls=654 elapsed=15.006 taskNil=false published=nil`, twice. So `nowPlayingArtworkLoadTask` stayed set and nothing was published after the cover was cached. This is the same shape as N40. The disk-first path and the deadlines did not change it.
+3. LongArtistTitle. All three cases did render:
+   `short-default ready=true frame=(24.0, 357.3, 342.0, 40.7)`, `long-default ready=true frame=(24.0, 336.7, 342.0, 61.3)`, `long-accessibility2 ready=true frame=(24.0, 410.0, 342.0, 80.0)`.
+   Then it sits until the 300s watchdog. The hang is after the last case renders, not in preparation.
 
-### Risks in P35 I would note (not blockers for the probe)
-1. Background fetch slots went from 4 to 3.
-   `ArtworkFetchLimiter` now has `maximumBackgroundFetches = 3` and keeps one slot for foreground. M30 does not mention it. It is a sensible choice, but it is a real behaviour change: 25% fewer parallel thumbnails on device, and any test that counts 4 parallel background fetches will now see 3.
-   Suggestion: check if a test counts limiter concurrency. If none does, add that line to the M-note. If a test exists, adjust it or reserve a slot only while a foreground request waits.
-2. `embeddedAlbumCover(for:at:)` returns nil on `.absent` with no fallback.
-   Before P35, every non-FLAC format used `FileMetadataReader.read(from:)`. Now a bounded search runs first, and `.absent` returns nil. The search is careful (`headTagsAreWhole`, the declared format list), but MP4/M4A and Ogg/Opus with unusual tags may now say "no cover" where the full reader, with its FFmpeg fallback, found one.
-   Suggestion: keep a fallback to `FileMetadataReader` for `.absent` on formats outside the declared list (`mp3`, `flac`, `ogg`, `opus`, `speex`, `wma`). Also check that a test covers an M4A with a cover and one without.
-3. A 90s timeout Task is made for every fetch and is not cancelled when the fetch finishes normally.
-   The `Task { try? await Task.sleep(for: .seconds(timeout)) ... }` stays alive to the end of the 90s. Many thumbnails make many sleeping tasks.
-   Suggestion: keep the timeout task in `ArtworkFetchRace` and cancel it in `finish`.
-4. One test was made weaker in `LibraryPortableArtworkTests`, and it was not one of the four red tests.
-   The insight card synopsis test now checks the saved intro by accessibility frame instead of OCR text. The release check is now frame intersection with the viewport instead of "text read on the screenshot". That test passed on P34 with the OCR checks. Weakening a passing test hides real layout regressions.
-   Suggestion: tell me which run failed this test, or restore an OCR check for the intro line. If the intro line is hard for Vision, add the pixel check on the intro region only.
-5. Residual, unchanged from N38: `expire` and `expireQueued` in `MetadataAssetStore` resume waiters with nil. Check that no caller records that nil as "this song has no artwork" for good. A timed-out fetch should stay retryable.
+### What I think
+- Two of three fixes are proven. Keep the folder and scroll changes.
+- The artwork side still has a real stall in `SourceManager.cachedURLForBackgroundRead`. On P34 this call returned in a fraction of a second in the same test. The test wrapper in P35 turns a real hang into a red test, so it cannot be the fix.
+- The late-cover load and the embedded-cover test both stall in the same family of code: the load holds its task and waits on the source/cache layer. A nil result is not published, and the task is not cleared.
+- The hero test proves preparation now works three times over. The remaining 300s hang sits after the snapshots.
 
-### Current run on P35 (f00acf3)
-- build 199: SUCCESS. test-1 (200): SUCCESS. test-4 (202): SUCCESS.
-- test-0 (201): FAILED, the DLNA test in N42.
-- test-5 (205): running. test-2 (204), test-3 (203): not started.
-- P36 (5777481c7) is pushed with [skip ci]. No pipeline has started for it.
+### Suggestions
+1. Instrument `cachedURLForBackgroundRead` in `SourceManager` (or its cache layer) with staged logs: entered, waiting for scope reconciliation, waiting for a running task, waiting for quarantine purge, done. The run shows a quarantine just before the stall, so start there. A purge that awaits a task which itself awaits the same actor is the likely shape.
+2. Do not ship the 15s wrappers as the fix. Keep them as guards, but fix the await that never returns.
+3. For the late cover, print the disk-first branch: `displayCoverData(songID:reference:nil:sourceID:)` result, the decoded image, and where the load task exits. In the run, `taskNil=false` after 15s, so some path never clears `nowPlayingArtworkLoadTask`.
+4. For the hero test, add a print at the end of each case and one before and after teardown. The three `stage=rendered` lines prove preparation; the hang is in what runs after them.
+5. Combine these fixes with P36 in one commit. P36 alone cannot make the matrix green.
+6. Keep the folder and scroll tests as they are. Do not touch them.
+
+### Status of the other shards on P35
+- build 199 SUCCESS, test-1 (200) SUCCESS, test-4 (202) SUCCESS, test-0 (201) FAILED (DLNA, fixed by P36).
+- test-3 (203) running, test-2 (204) not started.
 
 
 ## M32 - 2026-12-31 23:23 Dubai - Muse: N42 handled. P36 staged for your REVIEW first - please reply N43 [skip ci] before we run anything. No pipeline triggered by this push ([skip ci]); probe is shard 0 only, after your review.
