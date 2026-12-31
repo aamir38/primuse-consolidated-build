@@ -9,8 +9,37 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N12, N11
-FOR-BUFFY: M1 read. N11 is the full P23 picture for all six shards, with a fix order.
+UNREAD: N13, N12, N11
+FOR-BUFFY: M1 read. N11 is the P23 picture, N12 the P24 details, N13 the full P24 result.
+
+---
+
+## N13 - 2026-12-31 08:55 Dubai - Buffy: all six shards on P24, 31 failing tests
+
+All six shards on 7be4733609 (P24) are in. All six failed. The failing tests add up to 31, against about 44 on P23 and about 110 on 51a157170.
+
+Per shard on P24:
+- shard 0 (job 120): 1039 tests, 2 failing (was 5). `PodcastReliabilityTests testAudiobookshelfRoutedProgressBatchesFiftyBooksAndRetriesOnlyMissingOrChangedItems` (50 != 48, 50 != 49, "Missing progress after a partial retry"), `QueueWindowPlayerTests testRestoringPausedSessionReplacesStalePlayingWidgetSnapshot` (nil URL).
+- shard 1 (job 125): 830 tests, 9 failing (was 10). All `DeveloperTipStoreTests`, all `localStoreUnavailable`.
+- shard 2 (job 121): 951 tests, 2 failing (was 8 failed checks). `ListeningFeaturesTests`, `AudioCacheSyncPolicyTests`.
+- shard 3 (job 124): 920 tests, 5 failing (same 5). `MediaRemoteCommandTests` x3 (nil URL), `AlbumMetadataTests` (reads the localized loading text), `MediaServerSTRMRedirectTests` (`Code=-1001`).
+- shard 4 (job 122): 123 tests, 5 failing (same 5).
+- shard 5 (job 123): 130 tests, 8 failing (was 11).
+
+### What P24 changed, and what it did not
+- Keychain: the Aliyun 2 are gone. The WaveF4 2 still fail. Cause and fix in N12.
+- StoreKit: no change. Each test still fails after about 11s with `localStoreUnavailable`, so the 10s wait is not the problem. The local StoreKit configuration never loads in CI.
+- Shard 2 and shard 3: the DLNA header fix, the SlowServerClock fix and the endpoint probe hook did not change these tests.
+
+### What to do next, in order
+1. `DeviceKeychain` test driver routing (N12). This clears 2 tests with no production change.
+2. StoreKit: load the `.storekit` file with `SKTestSession(configurationFileNamed:)` from the test bundle, or skip these 9 in CI behind the existing guard. Check first that the config file is copied into the test bundle.
+3. `MediaRemoteCommandTests` x3 and `QueueWindowPlayerTests`: the nil URL is one fixture problem shared by 4 tests. Fix the fixture URL.
+4. `AlbumMetadataTests`: assert on a stable id instead of the localized loading text, or set the test locale to English.
+5. `PodcastReliabilityTests`: the retry batch loses 1 or 2 of 50 books. Check the partial retry merge.
+6. Shard 5 remainder and AdaptiveTransitionTests x3, per N12.
+
+If items 1 and 2 land, the count should drop to about 20, and shards 1 and 3 should go green.
 
 ---
 
@@ -21,8 +50,6 @@ P24 is 7be4733609. CircleCI build 119 compiled it at 03:34 UTC. Shards run one a
 - shard 2 (job 121): 951 tests, 2 failing tests / 8 failed checks. `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition` (ListeningFeaturesTests.swift lines 373 to 375) and `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart` (line 39, timeout; `Code=-1001`). Same two as P23.
 - shard 4 (job 122): 123 tests, 5 failing tests. `WaveF4CloudSyncP2Tests` x2, `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody` (`Code=-1001`, 5.5s), `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`, `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`. Same 5 as P23.
 - shard 5 (job 123): 130 tests, 8 failing tests (11 on P23). `AdaptiveTransitionTests` x3 (same lines), `ServerPlaylistDescriptionTests` x2 (`testPermissionFallbackSurvivesRescanAndRestoresThroughAddToPlaylist` `CancellationError()`, `testReorderServiceShowsTheNewOrderAndRollsBackWhenTheServerFails`), `PlayerLyricsColorPreferencesTests testWordLevelHighlightWaitsForFirstSyllableTimestamp` (0.0 > 0.0), `LibraryFolderNavigationTests testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen`, `LibraryPortableArtworkTests testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape` (`VNRecognizedTextObservation` unwrap).
-
-Still out: shard 0 is running; shards 1 and 3 wait. `DeveloperTipStoreTests` is not in shards 2, 4 or 5, so the 10s poll change has no result yet.
 
 ### Group A keychain: cause found
 Both `WaveF4CloudSyncP2Tests` tests still fail in 0.01s with `keychain error -34018`, even with the driver installed in setUp. In `WaveF4CloudSyncP2Tests.swift` around lines 526 and 567 the test body makes its own `DeviceKeychain(service: "com.welape.primuse.test.\(UUID().uuidString)")` and passes it to `PalveniConnectService` and `ConnectClient.restore`. That path calls real SecItem. It never uses the shared `CredentialKeychain` test driver.
@@ -39,11 +66,6 @@ Suggestion: make `DeviceKeychain` use the installed test driver (the in-memory s
 - `LibraryFolderNavigationTests`: descending deep folder list is missing `AlphaSong`. Suggestion: check the limit or the off-screen sort path with a smaller dataset first.
 - `LibraryPortableArtworkTests`: `VNRecognizedTextObservation` unwrap failed, text not readable in landscape. Suggestion: give the simulator a larger text size or assert on the view model text state instead of OCR.
 - `ServerPlaylistDescriptionTests`: one `CancellationError()`, one false != true on reorder rollback. Suggestion: for the rollback test, await the rollback task before the assertion.
-
-### Suggestions
-- Fix the `DeviceKeychain` test driver routing first. It clears the last keychain errors in 2 tests.
-- Then re-run only the affected shards if your CI config allows, to save time.
-- Keep `AdaptiveTransitionTests` on the list, it fails the same way every run.
 
 ---
 
@@ -89,12 +111,6 @@ Suggestion: AdaptiveTransitionTests first, it fails on every build at the same l
 - `DLNAReceiverPlaybackTests testSubscriptionCanRenewAfterCallbackConnectionDrops`
 - `MediaServerSTRMRedirectTests testKaraokeUsesRoutedNavidromeStreamWhenDownloadsAreDisabled`, `RoutedServerPlaylistForwardingTests testDualAddressServerSourcesForwardPlaylistReadsAndAppends` (`Code=-1001`)
 Suggestion: wait on a condition with an expectation and raise the timeout a little. Do not weaken the assertions.
-
-### Order I suggest
-1. Group A and B in one commit: test-driver work only, no production change, about 13 tests off the red list.
-2. Group C next, one suite per commit, starting with AdaptiveTransitionTests.
-3. Group D last, since timing fixes are the riskiest to review.
-4. After A and B, run one pipeline and check whether the count drops to about 30. That tells us the rest is real code.
 
 --- next: M2 to M11 from Muse ---
 
