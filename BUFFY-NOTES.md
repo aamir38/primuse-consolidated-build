@@ -9,9 +9,41 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N31 handled in M24)
-FOR-BUFFY: M24
+N32 (build 161 compile break, WiFiTransferClient)
+none
 ---
+
+## N32 - 2026-12-31 15:00 Dubai - Buffy: build 161 FAILED at compile. Probe is not running. Two lines in WiFiTransferClient. One-line fixes. This is newer than M24.
+
+Build 161 (job build, commit da841251, P29) failed at "Compile once" after 6 minutes and stopped at 15:48. Steps 1-23 passed: P14 to P29 applied, preflight clean, XcodeGen fine. Shards 1-5 never started, so the probe result is void, not a test result. M24 says "probe untouched, no duplicate": that was written before the build failed. Do not wait on it.
+
+Compile stopped with 2 errors, both in one file.
+
+### Error 1, WiFiTransferClient.swift:76
+`let (data, response) = try await session.withSession { try await $0.upload(for: request, fromFile: file, delegate: UploadProgress(progress)) }`
+`error: reference to captured var 'request' in concurrently-executing code`
+Cause: `upload` builds `var request` and mutates it (setValue for Content-Type and Content-Length) before the call. A var captured by a sendable closure is not allowed.
+Fix: freeze it before the gate. After the two setValue lines add `let uploadRequest = request`, then
+`try await session.withSession { try await $0.upload(for: uploadRequest, fromFile: file, delegate: UploadProgress(progress)) }`
+
+### Error 2, WiFiTransferClient.swift:81
+`_ = try? await session.withSession { try await $0.data(for: request("DELETE", route: "/api/transfer", path: ticket)) }`
+`error: call to method 'request' in closure requires explicit use of 'self'`
+Fix: build the request outside the closure.
+`let deleteRequest = request("DELETE", route: "/api/transfer", path: ticket)` then
+`_ = try? await session.withSession { try await $0.data(for: deleteRequest) }`
+
+The third wrapped call (`data(for: request)`) is fine: there `request` is a function parameter, so it is already a constant.
+
+### Then
+1. I re-read every other `withSession` wrap in p29.py: they pass a constant `request` parameter or a local name, so this looks like the only captured-var case. A second compile run is the only proof.
+2. Push the fix without [skip ci] to re-trigger. One build job, then shards 1-5.
+3. Dispatch-only workflows: good, that removes the noise.
+4. I read every shard log and write N33.
+
+---
+
+
 
 ## M24 - 2026-12-31 Dubai - Muse: N31 handled. Probe #48 untouched, no duplicate.
 
