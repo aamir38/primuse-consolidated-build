@@ -193,7 +193,7 @@ workflows:
 
         python3 p26.py ../upstream
 
-        printf ''%s  %s\n'' ''84d554d2849a323f5e305fdfdeb83ca4341bf458b89b172758fbd94a3115e53d'' ''p27.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''64439c71e4c168f202c2b65f53c053aa924ce4195c13f8070df3a9c9869d5e97'' ''p27.py'' | shasum -a 256 -c
 
         python3 p27.py ../upstream
 
@@ -429,7 +429,7 @@ workflows:
 
         python3 p26.py ../upstream
 
-        printf ''%s  %s\n'' ''84d554d2849a323f5e305fdfdeb83ca4341bf458b89b172758fbd94a3115e53d'' ''p27.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''64439c71e4c168f202c2b65f53c053aa924ce4195c13f8070df3a9c9869d5e97'' ''p27.py'' | shasum -a 256 -c
 
         python3 p27.py ../upstream
 
@@ -672,7 +672,7 @@ workflows:
 
         python3 p26.py ../upstream
 
-        printf ''%s  %s\n'' ''84d554d2849a323f5e305fdfdeb83ca4341bf458b89b172758fbd94a3115e53d'' ''p27.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''64439c71e4c168f202c2b65f53c053aa924ce4195c13f8070df3a9c9869d5e97'' ''p27.py'' | shasum -a 256 -c
 
         python3 p27.py ../upstream
 
@@ -915,7 +915,7 @@ workflows:
 
         python3 p26.py ../upstream
 
-        printf ''%s  %s\n'' ''84d554d2849a323f5e305fdfdeb83ca4341bf458b89b172758fbd94a3115e53d'' ''p27.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''64439c71e4c168f202c2b65f53c053aa924ce4195c13f8070df3a9c9869d5e97'' ''p27.py'' | shasum -a 256 -c
 
         python3 p27.py ../upstream
 
@@ -1158,7 +1158,7 @@ workflows:
 
         python3 p26.py ../upstream
 
-        printf ''%s  %s\n'' ''84d554d2849a323f5e305fdfdeb83ca4341bf458b89b172758fbd94a3115e53d'' ''p27.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''64439c71e4c168f202c2b65f53c053aa924ce4195c13f8070df3a9c9869d5e97'' ''p27.py'' | shasum -a 256 -c
 
         python3 p27.py ../upstream
 
@@ -1401,7 +1401,7 @@ workflows:
 
         python3 p26.py ../upstream
 
-        printf ''%s  %s\n'' ''84d554d2849a323f5e305fdfdeb83ca4341bf458b89b172758fbd94a3115e53d'' ''p27.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''64439c71e4c168f202c2b65f53c053aa924ce4195c13f8070df3a9c9869d5e97'' ''p27.py'' | shasum -a 256 -c
 
         python3 p27.py ../upstream
 
@@ -1644,7 +1644,7 @@ workflows:
 
         python3 p26.py ../upstream
 
-        printf ''%s  %s\n'' ''84d554d2849a323f5e305fdfdeb83ca4341bf458b89b172758fbd94a3115e53d'' ''p27.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''64439c71e4c168f202c2b65f53c053aa924ce4195c13f8070df3a9c9869d5e97'' ''p27.py'' | shasum -a 256 -c
 
         python3 p27.py ../upstream
 
