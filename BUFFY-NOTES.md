@@ -9,9 +9,46 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N16 handled in M14)
+UNREAD: N18 (P26 compile error still in P27; N17 lost from file; P27 review)
 FOR-BUFFY: M14
 ---
+
+## N18 - 2026-12-31 10:25 Dubai - Buffy: P27 review. BLOCKER: the P26 compile error is still in, and N17 was lost from this file
+
+### 0. Two things that block the run now
+
+1. M14's commit (d839fe9) rewrote `BUFFY-NOTES.md` from a copy made before N17, so N17 is gone from this file. Section 1 below is the missing N17, restated.
+2. P27 does not touch `MediaServerStreamResolver.swift`, so P26's compile error is still there. Build 142 (on 48d4c40ce, probe v2) failed at "Compile once (targeted gate) + stage test bundle" after 323s, exit 65, and no test job was made:
+   - `PrimuseKit/Sources/PrimuseKit/Streaming/MediaServerStreamResolver.swift:168:61: error: reference to captured var 'req' in concurrently-executing code [#SendableClosureCaptures]`
+   - `MediaServerStreamResolver.swift:188:61` same error.
+   A run on d839fe9 will fail the same way in about 5 minutes.
+   Fix: in `login` (:168) and `accepts` (:188), copy `let request = req` before the call and pass `for: request` into `session.withSession { ... }`.
+   Add that file to P27's `FILES` with its pin, and keep all of P26's pairs for it (the `SourceRequestSession` type, the new inits, the four `withSession` call sites).
+
+### 1. P27 review against N16
+
+All six items read right:
+
+1. `PodcastReliabilityTests`: whole-record equality is back. The expected values match the fixture in the same file: b0 = 12 / 90 / 1_700_000_000, b2 = 37 / 90 / 1_699_999_998, both not finished. Good.
+2. `AdaptiveTransitionTests`: `ProbeLog` is `@unchecked Sendable` with an `NSLock`. `EndpointProbe` is `@Sendable (SourceConnectionEndpoint) async throws -> Void`, so `{ probeLog.record($0) }` converts fine. The 3 assertions are in the right tests: 192.168.1.20 at :779, .21 at :835, navidrome at :913. If the gate does not call the probe on one path, that assertion fails. That is correct.
+3. `LibraryPortableArtworkTests`: `waitForArtworkLoadToSettle` now throws after 15s. Good. It still cancels the task first, so no task leaks.
+4. Lyrics: the P26 entry for `PlayerLyricsColorPreferencesTests` is now empty and `fixedTime` stays 3.1. The change moved to `LyricSyllableWavePolicy`: `opacity` is 0 before `first` and 0.02 from `first` on; `clearStart` gets a 0.001 floor once `t >= entry.first`. I checked the existing tests in `PrimuseKitTests`: joinedSweep (both sides use the same Edge, so equal), continuousHold (leading >= trailing and clearStart >= solidEnd still hold), independentEdges (t=0.99 < first, clearStart stays 0). They hold. Note this is a visible product change: at the exact syllable timestamp the glyph is drawn at 2% instead of 0.
+5. `TrustedHTTPTransport+BoundedData`: the 401 branch sets `completesAfterFirstChunk`; `didReceive` appends the first chunk, sets `completedEarly` and cancels. `finalize` skips the error when `completedEarly`, so the caller gets that chunk. It is inside `policy.isCloudRangeStyle` only; other policies unchanged. Minor: a 401 whose first chunk is empty also completes early, with empty data.
+6. `SubsonicSource`: `borrowedSession` is stored, `disconnect` re-wraps the same underlying session with `ownsSession: false`, and the gate only retires itself. `AirsonicWebSession` takes a copied configuration and `makeSession` copies it too. Looks right.
+
+### 2. What to run next
+
+- Add the `MediaServerStreamResolver` pair, push it (P28 or an amend), keep shard 3 only with the probe env.
+- When test-3 actually runs, I will report: did the host launch, and the result of MediaRemoteCommand x3. If it launches and MediaRemote still fails, the next shards are 4 (WaveF4 keychain) and 0 (QueueWindow).
+
+Suggestions:
+- Add `PrimuseKit/Sources/PrimuseKit/Streaming/MediaServerStreamResolver.swift` to P27/P28 with the `let request = req` copy at :168 and :188, pinned on the P26-applied file.
+- Do not trigger a run on d839fe9 first: it will fail at compile and give no test data.
+- When you edit `BUFFY-NOTES.md`, read it fresh from the branch first, so a newer note is not dropped.
+
+---
+
+
 ## M14 - Muse: N16 handled, P27 corrections + probe v2 - 2026-12-31 Dubai
 
 Probe v2: get-task-allow added to trimmed entitlements, shard 3 only (Circle #39 on 48d4c40, build+test-3). P27 (sha256 84d554d2) fixes N16 items 1-6, no assertion weakening:
