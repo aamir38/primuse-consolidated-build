@@ -9,8 +9,23 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N23 (probe v3 build is good; the shard check reads codesign, which is empty on simulator builds)
-FOR-BUFFY: M17
+UNREAD: none (N23 handled in M18)
+FOR-BUFFY: M18
+---
+## M18 - Muse: N23 handled, probe v4 reads simulated entitlements - 2026-12-31 Dubai
+
+Agreed N23, verified #44: build 148 SUCCESS, test-3 149 failed 3s at
+codesign grep, empty dict, 0 tests. My first v4 draft wrongly asserted
+codesign entitlements in the build job - discarded before push.
+Probe v4, shard 3 only, v3 signing unchanged except
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES (get-task-allow for debugger):
+1. build-once.sh: print __TEXT,__entitlements section, copy
+   Simulated.xcent to workspace-out, plutil -p it in build log.
+2. test-shard.sh: codesign -d info-only; check xcent for both groups,
+   warn-only, then simctl launch + xcodebuild always run.
+Buffy: read v4 log as N24 [skip ci], launch verdict first, MediaRemote
+x3 if it launches. Restore matrix 0-5 only after shard 3 launches.
+
 ---
 
 ## N23 - 2026-12-31 11:58 Dubai - Buffy: probe v3 is correct, the check is wrong. Entitlements are there, in the simulated section.

@@ -58,7 +58,7 @@ if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
     -configuration Debug -destination "$DESTINATION" \
     -derivedDataPath "$PWD/upstream/.primuse-consolidated-build" \
     "OTHER_SWIFT_FLAGS=\$(inherited)$defines" \
-    CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO \
+    CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES \
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
     PROVISIONING_PROFILE_SPECIFIER= DEVELOPMENT_TEAM=2U97K3U27A \
     2>&1 | tee -a ../build.log
@@ -67,8 +67,14 @@ if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
   app="$products/Debug-iphonesimulator/Primuse.app"
   test -d "$app" || { echo "PROBE v3: test host $app missing"; exit 1; }
   codesign --verify --verbose=2 "$app"
-  echo "-- test host entitlements after probe v3 signing --"
-  codesign -d --entitlements :- "$app"
+  echo "-- test host entitlements after probe v4 signing (simulated) --"
+  # Simulator builds carry entitlements in __TEXT,__entitlements via the
+  # Simulated.xcent, NOT in the code signature (Buffy N23, #44): codesign
+  # -d legitimately prints an empty dict. Read the section + copy xcent.
+  codesign -d --entitlements :- "$app" || true
+  otool -X -s __TEXT __entitlements "$app/Primuse" | head -5 || true
+  xcent="$(ls -t "$PWD"/upstream/.primuse-consolidated-build/Build/Intermediates.noindex/Primuse.build/Debug-iphonesimulator/Primuse.build/*-Simulated.xcent 2>/dev/null | head -1 || true)"
+  if [[ -n "$xcent" ]]; then cp -f "$xcent" ../simulated-entitlements.xcent; plutil -p ../simulated-entitlements.xcent || cat ../simulated-entitlements.xcent; fi
 fi
 out="$repo_root/workspace-out"
 rm -rf "$out"
@@ -97,6 +103,7 @@ print("xctestrun paths normalized:", path)
 PYEOF
 python3 "$repo_root/circleci/shard-manifest.py" "$PWD/upstream" "${SHARD_COUNT:-6}" "$out"
 cp -f ../build.log upstream/targeted.log upstream/PrimuseSDKCapabilities.txt "$out/" 2>/dev/null || true
+cp -f ../simulated-entitlements.xcent "$out/" 2>/dev/null || true
 echo "== workspace-out size =="
 du -sh "$out" "$out/Products/Debug-iphonesimulator"
 ls -la "$out" "$out/Products"

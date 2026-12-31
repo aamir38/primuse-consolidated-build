@@ -19,9 +19,18 @@ if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
   app="workspace-out/Products/Debug-iphonesimulator/Primuse.app"
   test -d "$app" || { echo "PROBE: test host $app missing in workspace"; exit 1; }
   echo "-- P25 probe: test host entitlements in shard workspace --"
-  codesign -d --entitlements :- "$app" | tee evidence/probe-entitlements.txt
-  grep -q 'keychain-access-groups' evidence/probe-entitlements.txt
-  grep -q 'group.com.welape.yuanyin' evidence/probe-entitlements.txt
+  # Simulator entitlements live in __TEXT,__entitlements / Simulated.xcent,
+  # not the signature (Buffy N23): codesign -d empty dict is normal, info
+  # only. Gate on the xcent copied from the build job; warn-only so the
+  # launch verdict is never wasted again (#44 exited here, 0 tests).
+  codesign -d --entitlements :- "$app" | tee evidence/probe-entitlements.txt || true
+  if [[ -f workspace-out/simulated-entitlements.xcent ]]; then
+    plutil -p workspace-out/simulated-entitlements.xcent | tee evidence/simulated-entitlements.txt || cp workspace-out/simulated-entitlements.xcent evidence/
+    grep -q 'keychain-access-groups' evidence/simulated-entitlements.txt || echo "PROBE WARNING: keychain-access-groups missing in simulated entitlements"
+    grep -q 'group.com.welape.yuanyin' evidence/simulated-entitlements.txt || echo "PROBE WARNING: app group missing in simulated entitlements"
+  else
+    echo "PROBE WARNING: simulated-entitlements.xcent missing in workspace"
+  fi
 fi
 ONLY=()
 while IFS= read -r line; do ONLY+=("$line"); done < "$args_file"
@@ -32,10 +41,10 @@ cp -f workspace-out/shard-manifest.txt "$args_file" evidence/ 2>/dev/null || tru
 # and on failure print simulator log + newest crash report so the launch
 # reason is in the job log instead of guessed. Non-fatal throughout.
 if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" && -n "${SIMULATOR_ID:-}" ]]; then
-  echo "-- probe v3: arch --"
+  echo "-- probe v4: arch --"
   lipo -info "$app/Primuse" || true
   lipo -info "$app/PlugIns/PrimuseTests.xctest/PrimuseTests" || true
-  echo "-- probe v3: simctl install + launch --"
+  echo "-- probe v4: simctl install + launch --"
   xcrun simctl bootstatus "$SIMULATOR_ID" -b || true
   xcrun simctl install "$SIMULATOR_ID" "$app" || echo "simctl install failed rc=$?"
   xcrun simctl launch "$SIMULATOR_ID" com.welape.yuanyin || echo "simctl launch failed rc=$?"
@@ -52,11 +61,11 @@ xcodebuild test-without-building -xctestrun "$xctestrun" \
   "${ONLY[@]}" 2>&1 | tee "evidence/shard${SHARD_INDEX}.log"
 rc=${PIPESTATUS[0]}
 if [[ $rc -ne 0 && "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" && -n "${SIMULATOR_ID:-}" ]]; then
-  echo "-- probe v3 failure diagnostics: simulator log (last 5m) --"
+  echo "-- probe v4 failure diagnostics: simulator log (last 5m) --"
   xcrun simctl spawn "$SIMULATOR_ID" log show --style compact --last 5m \
     --predicate 'process == "SpringBoard" OR eventMessage CONTAINS[c] "Primuse" OR eventMessage CONTAINS[c] "yuanyin"' \
     2>/dev/null | tail -200 || true
-  echo "-- probe v3 failure diagnostics: newest crash reports --"
+  echo "-- probe v4 failure diagnostics: newest crash reports --"
   ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -5 || true
   newest="$(ls -t ~/Library/Logs/DiagnosticReports/*.ips ~/Library/Logs/DiagnosticReports/*.crash 2>/dev/null | head -1 || true)"
   if [[ -n "$newest" ]]; then echo "== $newest =="; head -80 "$newest" || true; fi
