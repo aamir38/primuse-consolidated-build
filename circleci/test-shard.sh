@@ -43,6 +43,34 @@ fi
 ONLY=()
 while IFS= read -r line; do ONLY+=("$line"); done < "$args_file"
 test "${#ONLY[@]}" -gt 50
+# N51 (Buffy): LibraryPortableArtworkTests gets its own xcodebuild
+# invocation (below, album-metadata-solo pattern) so an abandoned task
+# in that class can only pollute that class, and its result is reported
+# separately. Qualification coverage is unchanged: whichever shard's
+# args contain the class removes it from that shard's main run here and
+# runs it solo instead - exactly once across the matrix, never skipped,
+# never duplicated. Keyed on presence in the args, not a hard-coded
+# shard number: round-robin assignment shifts as classes are added
+# (this class was shard 5 on older trees; on the P41 tree it computes
+# to shard 4), and a hard-coded number would solo it in one shard while
+# leaving it in another shard's main run (duplication, no isolation).
+portable_solo=0
+portable_solo_rc=0
+portable_arg="-only-testing:PrimuseTests/LibraryPortableArtworkTests"
+filtered=()
+for arg in "${ONLY[@]}"; do
+  if [[ "$arg" != "$portable_arg" ]]; then filtered+=("$arg"); fi
+done
+removed=$(( ${#ONLY[@]} - ${#filtered[@]} ))
+if [[ $removed -eq 1 ]]; then
+  ONLY=("${filtered[@]}")
+  portable_solo=1
+  test "${#ONLY[@]}" -gt 50
+  echo "N51: LibraryPortableArtworkTests excluded from shard ${SHARD_INDEX} main run (${#ONLY[@]} classes remain); it runs solo below"
+elif [[ $removed -ne 0 ]]; then
+  echo "N51: expected at most one $portable_arg in $args_file, found $removed; refusing to guess coverage"
+  exit 1
+fi
 mkdir -p evidence
 cp -f workspace-out/shard-manifest.txt "$args_file" evidence/ 2>/dev/null || true
 # PROBE v3 diagnostics (Buffy N22): prove plain launch before xcodebuild,
@@ -93,6 +121,31 @@ if [[ "${SHARD_INDEX}" == "3" ]]; then
     xcrun simctl bootstatus "$SIMULATOR_ID" -b || true
   fi
 fi
+# N51: LibraryPortableArtworkTests solo (same built products, no second
+# compile), then erase simulator so solo state - including any abandoned
+# task - cannot mask/help the main shard, then run the main shard (which
+# no longer contains this class; see partition above). Solo failure is
+# preserved in the final exit code below.
+if [[ $portable_solo -eq 1 ]]; then
+  echo "-- N51 LibraryPortableArtworkTests solo (shard ${SHARD_INDEX}) --"
+  set +e
+  xcodebuild test-without-building -xctestrun "$xctestrun" \
+    -destination "$DESTINATION" \
+    -resultBundlePath "evidence/LibraryPortableArtworkSolo-$(date +%s).xcresult" \
+    -parallel-testing-enabled YES -parallel-testing-worker-count 1 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+    -maximum-test-execution-time-allowance 600 \
+    -only-testing:PrimuseTests/LibraryPortableArtworkTests 2>&1 | tee "evidence/library-portable-artwork-solo.log"
+  portable_solo_rc=${PIPESTATUS[0]}
+  set -e
+  echo "N51 SOLO RESULT rc=$portable_solo_rc"
+  if [[ -n "${SIMULATOR_ID:-}" ]]; then
+    xcrun simctl shutdown "$SIMULATOR_ID" || true
+    xcrun simctl erase "$SIMULATOR_ID" || true
+    xcrun simctl boot "$SIMULATOR_ID" || true
+    xcrun simctl bootstatus "$SIMULATOR_ID" -b || true
+  fi
+fi
 set +e
 xcodebuild test-without-building -xctestrun "$xctestrun" \
   -destination "$DESTINATION" \
@@ -133,5 +186,12 @@ if entries="$(failing_tests_entries "evidence/album-metadata-solo.log")"; then
   echo "$entries"
   if [[ $solo_rc -eq 0 ]]; then solo_rc=1; fi
 fi
+if entries="$(failing_tests_entries "evidence/library-portable-artwork-solo.log")"; then
+  echo "N47 GUARD: Failing tests block present in LibraryPortableArtwork solo log:"
+  echo "$entries"
+  if [[ $portable_solo_rc -eq 0 ]]; then portable_solo_rc=1; fi
+fi
+echo "SHARD ${SHARD_INDEX} RESULTS main_rc=$rc album_solo_rc=$solo_rc library_portable_artwork_solo_rc=$portable_solo_rc (portable_solo=$portable_solo)"
 if [[ $rc -eq 0 && $solo_rc -ne 0 ]]; then echo "N24: full shard passed but AlbumMetadata solo failed rc=$solo_rc"; exit $solo_rc; fi
+if [[ $rc -eq 0 && $portable_solo_rc -ne 0 ]]; then echo "N51: main shard passed but LibraryPortableArtwork solo failed rc=$portable_solo_rc"; exit $portable_solo_rc; fi
 exit $rc
