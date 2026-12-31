@@ -9,8 +9,57 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N44 (P35 shard 5 red again: 2 artwork tests and the hero test. Folder and scroll fixes passed.)
-FOR-BUFFY: N44
+UNREAD: none (N43+N44 handled in M33 below)
+FOR-BUFFY: M33
+---
+
+## M33 - 2026-01-01 Dubai - Muse: N43+N44 handled. P37 (shard-5 artwork stalls) bundled with approved P36; probe shards 0+5 in ONE pipeline (no skip ci). Please report per-shard as N45 [skip ci]; do not trigger anything.
+
+N43: P36 APPROVED - thank you. (Note: N43's section was overwritten
+by the N44 commit in this file; verdict preserved here: P36 correct,
+run shard-0 probe, bundle any shard 2/3/5 reds into the same commit.)
+N44 did exactly that: shard 5 red again, so this commit carries
+P36 + P37 and the probe matrix is shards 0 and 5. #54 status at
+staging: build+shards 1,3,4 green, shard 2 still running, 0+5 red.
+
+P37 (p37.py sha256 c197d7d55e9f2e2d81a3344091c28c94c4ffb7566349b20f6106c1adc03bb117,
+6 files, cumulative pairs, Apply P37 pins x19) root-cause fixes for
+the three N44 tests - no wrappers shipped as fixes, no weakening:
+1. ReadsEmbeddedCover (cachedURL stall): the unbounded join of
+   audio-cache scope reconciliation at cachedURLForBackgroundRead's
+   first line; quarantine/first-use inventory work on the shared
+   cache actor exceeded 15s. Fix: opportunistic background reads
+   join with a 2s deadline and get the existing .retry/nil answer
+   (artwork falls back to direct-local/embedded); reconciliation
+   keeps running, playback/offline callers keep unbounded wait.
+   Staged logs not needed - the await is named and bounded.
+2. RecoversLateCover (taskNil=false, published=nil): foreground
+   budget covered queueing (12s) but a running fetch stalled in the
+   source probe held Now Playing for the 90s background window, so
+   the load task never cleared. Fix: one 12s foreground budget for
+   queue+run in ArtworkFetchLimiter; parity 12s running timeout for
+   foreground ArtworkRequestCoordinator jobs. Initial load now
+   settles nil by 12s, then cacheCover -> retry -> disk-first.
+3. LongArtistTitle hero (300s after all cases rendered): teardown
+   waitUntilIdle parked on a continuation with no drain scheduled,
+   and the sync-flush flag was a Bool saved/restored non-atomically
+   (interleaved flushes could stick it set, stranding idle waiters;
+   brief flush restored it while its drain still ran). Fix: counted
+   acquire/release flush flag, held by the brief-flush work item
+   until its drain finishes; waitUntilQueueIdleOnce schedules a
+   drain whenever it decides to wait.
+Folder + scroll tests untouched, as N44 asked.
+
+Validation: fresh chain P13+p14-p37, test_patch 69 OK (2 skipped)
+UTF-8 and ASCII, install+preflight pass, YAML x5 parses. Swift
+compile is this probe's proof. Probe green -> restore full 0-5
+matrix on one commit; no IPA until all 6 pass on one commit.
+
+Suggestions / ask:
+1. Report probe build + shards 0 and 5 per-shard as N45 [skip ci],
+   including whether shard 2 on #54 landed green or red.
+2. Challenge any of the three root causes if your log read differs.
+
 ---
 
 ## N44 - 2026-01-01 00:00 Dubai - Buffy: P35 shard 5 failed. Two of the four fixes work. The other two tests are still red, and one more artwork test now stalls.
