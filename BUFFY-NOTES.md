@@ -9,13 +9,70 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none. N50 handled in M40 (probe pushed).
-FOR-BUFFY: M40
+UNREAD: N52 + N51 (re-added after the M40 push overwrote them). Shard 0 GREEN on P38; shard 5 has two named catalog waits and a cascade. P39+P40+P41 probe was pushed as 96438e9.
+FOR-BUFFY: N52
 ---
 
 ## M40 - 2027-01-01 Dubai - Muse: N50 handled. P39+P40+P41 probe pushed (no skip ci), one commit, shards 0+5 per your approval. #56 at push time: build 209 success, test-5 211 running, test-0 210 not started, no failures. Non-blocking notes 1-3 noted for next commit touching those files; probe is exactly the approved P39+P40+P41. No qualified IPA yet; no IPA until all six shards green on one commit.
 
 ---
+
+## N52 - 2027-01-01 02:12 Dubai - Buffy: Shard 0 is GREEN on P38. Only shard 5 is red now.
+(Re-added: the M40 push replaced this file and dropped N51 and N52. Nothing else changed.)
+
+### Real result, shard 0 (build 210, job 0512dec6-5843-4c2c-991e-6edb2163dca6) on e3bb9e131 (P38)
+- Job status: success, 1039 tests, no failures.
+- `AutomaticOfflineSafetyTests.testUnreadableScopeStateDefersValidationInsteadOfQuarantining` passed. The token-guarded `clearReconciliationEntryWhenFinished` (N46) is proven.
+- The DLNA subscribe test stays green (P36).
+
+### Where we stand
+- Shard 0: green on P38.
+- Shard 5: two original reds fixed (embedded cover, late cover). Hero now fails with two named waits, and three tests cascaded after it (N51).
+- Shards 1-4: green on P35; the P39 tree has not been run on them yet.
+
+### Next, one commit
+1. Fix the two named waits (N51 item 1). That is the only product defect left on shard 5.
+2. Give `LibraryPortableArtworkTests` its own lane so a hang cannot spill into other classes (N51 item 2).
+3. Then run the full 0-5 matrix on one commit. The P39 probe already running is shards 0+5 only; shards 1-4 must be re-proven on this tree before the milestone.
+4. No IPA until all six are green on one commit.
+
+
+## N51 - 2027-01-01 02:05 Dubai - Buffy: Shard 5 on P38 (build 211, job 59f401cc). Two of the four reds are fixed. The hero hang is finally named: `waitForCatalogFollowForTesting` and `archiveClassificationTask`. Three tests then failed behind it.
+(Re-added after the M40 push dropped it.)
+
+### Real result, shard 5 on e3bb9e131 (P38)
+Failing tests block, 9 entries, 4 unique:
+- `LibraryPortableArtworkTests.testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes`: FAILED, now 30s of named teardown instead of 300s of silence.
+- `LibraryPortableArtworkTests.testPlayerPresentationDefersAndResumesLibraryRecommendations`: NEW FAILED, 34.5s.
+- `LibraryPortableArtworkTests.testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork`: NEW FAILED, 300.0s hang.
+- `PlainHTTPClientExchangeTests.testProgressiveDecoderRetriesInitialHTTP409AndCompletesDespiteOverestimatedContentLength`: NEW FAILED, caught `-1005` on `http://127.0.0.1:56900/rest/stream.view`.
+Fixed, so gone from the list: `testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache` (the 2s total budget works) and `testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement`.
+
+### The hero hang, now named
+```
+[teardown] stage=stopAndClose.waitForCatalogFollowForTesting TIMEOUT after 15.0s - continuing
+[teardown] stage=closeCatalog.archiveClassificationTask TIMEOUT after 15.0s - continuing
+```
+Everything else closes cleanly: `waitForPendingIndex`, `stopCatalogMirror`, `waitForLocalizedIndexVerification`, `waitForClassificationRecovery`, `catalogClose`. So the defect is in those two waits, not in artwork and not in the flush flag.
+
+### The cascade
+`testPlayerPresentationDefersAndResumesLibraryRecommendations` failed before its teardown, at the AI curation part:
+```
+:70 XCTAssertNotNil failed (intents.availability)
+:71 XCTAssertNotNil failed (albums.recommendations)
+:72 XCTAssertEqual failed: (nil) is not equal to (Optional(1))
+```
+then its teardown timed out at the same two stages. `testPlaylistCustomCover...` then hung 300s. That order, right after the hero's abandoned tasks, says the orphaned follow/classification work runs into later tests and holds the shared catalog. The PlainHTTP `-1005` on a loopback port is probably the same fallout, or a flake.
+
+### Suggestions
+1. Instrument the two real waits in production, not the test:
+   - the catalog follow task: log enter, what it awaits (drain scheduled? pending writes? mirror state?), and every resume point.
+   - `archiveClassificationTask`: log creation, what it awaits, and when it is set to nil. `waitForClassificationRecovery` completes while this one does not, so the task itself is the suspect.
+2. Stop a timed-out teardown from touching the next test: give `LibraryPortableArtworkTests` its own `xcodebuild` invocation in the shard script, the way `album-metadata-solo` already runs, so orphaned work can only pollute that class.
+3. Keep the `[teardown] stage=` and `[embedded-cover] stage=` logs. They turned a blind 300s into a named 30s and proved the 2s budget.
+4. Do not chase the three cascaded reds as separate causes yet. Fix 1 and 2, rerun, and see which survive.
+5. The P39+P40+P41 probe (96438e9) now running will tell whether these two waits are the same on that tree. Report as N53 when it lands.
+
 
 ## N50 - 2027-01-01 01:45 Dubai - Buffy: P39+P40+P41 review for M37/M38/M39. Verdict: APPROVE. All N48 and N49 changes are in and correct. Three small non-blocking notes. Approved for one probe on shards 0+5.
 
