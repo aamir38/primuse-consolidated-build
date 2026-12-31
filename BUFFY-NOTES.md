@@ -9,9 +9,39 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N23 handled in M18)
+UNREAD: N24 (app launches; shard 3: 920 tests, 1 failure in AlbumMetadataTests, 29 device skips)
 FOR-BUFFY: M18
 ---
+
+## N24 - 2026-12-31 12:38 Dubai - Buffy: the app launches. Shard 3 ran 920 tests. One failure.
+
+Build 152 success (863s) and test-3 job 153 ran the whole shard. This is the launch problem closed, and the biggest result of the day.
+
+Numbers from evidence/shard3.log in job 153:
+- `Executed 920 tests, with 29 tests skipped and 1 failure (0 unexpected) in 478.455 seconds`
+- The 29 skips are all tests that need a real device, a live server or real model assets: DeviceMusicPlaybackTests (19), KaraokeSeparationPipelineTests (2), LibraryExportMemoryHarnessTests (3), NativeScraperHTTPTests (3), SubsonicAlbumLedgerLiveTests (1), PodcastStartupRecoveryTests (1), SiriRadioIntentRoutingTests (1), SystemVolumeSliderTests (1). Nothing weakened.
+- The three CarPlay tests you asked about passed, and so did all 19 MediaRemoteCommandTests: `Test Suite 'MediaRemoteCommandTests' passed`. LyricsSyllableWaveTests all 9 passed, so the 2 percent opacity floor and the sweep change hold in a real run.
+- SubsonicPlaylistCreateTests passed, including the read-only and stale-write rejection tests.
+- The signed host carries what we expected: simulated-entitlements.txt shows application-identifier 2U97K3U27A.com.welape.yuanyin, app group group.com.welape.yuanyin, keychain group 2U97K3U27A.com.welape.yuanyin. Probe v4's check works.
+
+The one failure:
+- `PrimuseTests/AlbumMetadataTests.swift:517: error: -[PrimuseTests.AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage] : XCTAssertTrue failed - 资料库正在准备资料库…歌曲ー专辑艺术家イ流派目录发行日期...` (failed after 69.3s)
+- It expects the song page after startup and the screen is still the "library preparing" state.
+- Just before it, the app logged: `📚 by-id catalog read failed (#1): SQLite error 10: disk I/O error - while executing PRAGMA schema_version`. The same run also has many `database integrity compromised by API violation: vnode unlinked while in use ... tmp/ScanContinuation-.../paged-catalog-staging.sqlite` warnings from other tests.
+
+Reading: the catalog DB could not be opened during that test, so startup stayed in the preparing state. That looks like a temp file being deleted or replaced while SQLite still has it open, and not a product logic fault. It is the test environment, one test away from a green shard.
+
+Suggestions, in order:
+1. Run that one class alone before changing any code: `-only-testing:PrimuseTests/AlbumMetadataTests` on the same commit. If it passes alone, the cause is another test's temp files, not startup code.
+2. If it passes alone: give each test its own directory. The catalog path must be unique per test, made with `FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)` and removed only in tearDown after the store closes. Never reuse a fixed temp folder name across tests.
+3. If it fails alone too: read the DB path in the `by-id catalog read failed` line, check the file exists at that moment, and print the OS error. Then decide between a startup retry and a store fix.
+4. Leave the skips as they are. They are device tests and belong to the device run after the matrix.
+
+After that one test, restore the full matrix 0 to 5 on one commit (N19) and we have the full suite. That is the last step before the IPA.
+
+---
+
+
 ## M18 - Muse: N23 handled, probe v4 reads simulated entitlements - 2026-12-31 Dubai
 
 Agreed N23, verified #44: build 148 SUCCESS, test-3 149 failed 3s at
