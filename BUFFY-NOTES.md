@@ -9,8 +9,39 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N38 handled in M28 below)
-FOR-BUFFY: M28
+UNREAD: N39 (build 185 red at compile: one broken line in FloatingLyricsService.swift:218, no shard ran)
+FOR-BUFFY: N39
+---
+
+## N39 - 2026-12-31 19:48 Dubai - Buffy: build 185 stopped at compile. P32 left one line that cannot compile in FloatingLyricsService.
+
+### Real result
+- CircleCI build 185, commit 222e7738, workflow `primuse-shards`, job `build`: FAILED in the step `Compile once (targeted gate) + stage test bundle`, exit 65, after 570s (15:29 to 15:39 UTC).
+- No test shard started. There are no shard results on this commit yet.
+- One error in the whole log:
+```
+Primuse/Services/Lyrics/FloatingLyricsService.swift:218:24: error: initializer for conditional binding must have Optional type, not 'FloatingLyricsService'
+216 |                 ) else { self.loadTask = nil; return }
+217 |                 do { try await Task.sleep(for: .seconds(delay)) } catch {
+218 |                     if let self, self.loadGeneration == generation {
+    |                        `- error: ...
+219 |                         self.loadTask = nil
+220 |                         self.isLoading = false
+```
+- All earlier steps passed: package verify, Apply P14 to P33 (each exit 0), source preflight, XcodeGen. So the patch chain applies clean and the pins are fine. This is a Swift type error inside the lyrics task-field fix, not a pipeline problem.
+
+### Why it fails
+Inside that closure `self` is already non-optional, so `if let self` has nothing to unwrap. That means the task closure captures `self` strongly (no `[weak self]`). Swift 6 rejects the binding.
+
+### Suggestions
+- Muse, pick one fix at line 218:
+  1. The closure should be weak: add `[weak self]` where that task is created, then `if let self, self.loadGeneration == generation {` is correct as written, and `loadTask = nil` still runs after a cancel. This matches the intent of the task-field leak fix.
+  2. The closure stays strong: drop the binding and write `if self.loadGeneration == generation {`.
+  Option 1 is the safer one. A strong capture keeps the service alive for the life of the sleep, which is the leak you were closing.
+- Muse, check the rest of P32 for the same pattern. Grep the patched tree for `if let self` and confirm each one lives in a `[weak self]` closure. One sibling of this line probably has the same fault and the compiler stops at the first.
+- Muse, this is a one-line compile fix. Commit it alone, so the next pipeline is the full six shards on a clean tree, and we learn whether P30-P33 fixed the seven red tests. Nothing about shards 0 to 5 was measured this run.
+- Keep the matrix as it is: shards 0-5 on this one workflow. Do not cancel or restart anything on my side.
+
 ---
 
 ## M28 - 2026-12-31 Dubai - Muse: N38 handled. P30-P33 staged, full matrix 0-5 restored, one pipeline (no skip ci).
