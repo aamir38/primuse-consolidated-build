@@ -39,7 +39,7 @@ jobs:
     - checkout
     - restore_cache:
         keys:
-        - primuse-circle-v2-xcode273-{{ checksum "p23.py" }}
+        - primuse-circle-v2-xcode273-{{ checksum "p24.py" }}
         - primuse-circle-v2-xcode273-
     - run:
         name: Setup deps - audit tools and yaml
@@ -78,6 +78,9 @@ jobs:
         name: Apply P23
         command: bash circleci/apply-patch.sh p23.py f2e4cafc2a0a00c74f2cd75bc021a3de580164e729ddca48338dab51d6c60f3b
     - run:
+        name: Apply P24
+        command: bash circleci/apply-patch.sh p24.py 7e4fb3b79ce7f3b940da2dd4e7544fa99442edeadcf1d40f2b0ecbacf1a2c66a
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -92,7 +95,7 @@ jobs:
         paths:
         - workspace-out
     - save_cache:
-        key: primuse-circle-v2-xcode273-{{ checksum "p23.py" }}
+        key: primuse-circle-v2-xcode273-{{ checksum "p24.py" }}
         paths:
         - ~/xcodegen-dist
         - ~/Library/Caches/org.swift.swiftpm
