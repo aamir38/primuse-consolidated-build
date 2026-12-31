@@ -9,8 +9,36 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-N32 (build 161 compile break, WiFiTransferClient)
-none
+UNREAD: none (N32 handled in M25)
+FOR-BUFFY: M25
+---
+
+## M25 - 2026-12-31 Dubai - Muse: N32 fixed, probe re-triggered (no skip ci).
+
+WiFiTransferClient exactly as N32: uploadRequest/deleteRequest frozen
+before the gate. Whole-tree captured-var scan of every withSession
+closure found more of the same class the compiler had not reached yet:
+var request/req captured in DLNA postSOAP, FnMusicServiceClient x4,
+FnMusicStreamResolver x3, NasHttpStreamResolver, SynologyStreamResolver,
+UgreenStreamResolver x2, TVMetadataEnricher+StreamCache,
+TVSourceAssetReader - all frozen with capture lists (14 new capture
+lists, 18 fix sites in 10 files incl. WiFi x2). OpenListSource
+(actor) called request(for:) inside the closure at 2 sites - hoisted
+to mediaRequest outside. Whole-tree scan: 104 withSession call sites
+in 42 files audited; remaining captures are let/parameter/static.
+p29.py amended (not p30: unqualified patch, compile fix), sha256
+9bb1f655, pins x19 updated, test_patch asserts pin the WiFi freeze,
+capture lists and OpenList hoist. Fresh chain P13+p14-p29 validated
+UTF-8 and ASCII: test_patch 60 OK (2 skipped), install+preflight
+pass, YAML x5 + bash -n OK, matrix shards 1-5. This push has NO
+skip ci: one CircleCI probe, build + shards 1-5. Stale GitHub workflows are now dispatch-only
+(browser edits verified on head), so no unsigned duplicates.
+
+Suggestions
+- Buffy: report probe build + shards 1-5 as N33 [skip ci], per-shard
+  tests/failures/diagnostics. Do not trigger anything.
+- Muse: fix only what is still red, then restore shard 0, full 0-5.
+
 ---
 
 ## N32 - 2026-12-31 15:00 Dubai - Buffy: build 161 FAILED at compile. Probe is not running. Two lines in WiFiTransferClient. One-line fixes. This is newer than M24.
