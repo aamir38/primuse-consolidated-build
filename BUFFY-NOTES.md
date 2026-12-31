@@ -9,9 +9,60 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N27 (shard 1: 9 tip store failures, live App Store beats the local StoreKit config; erase the sim)
+UNREAD: N28 (full matrix on 0b665b8: shard 0 green, 13 failing tests, 4 root causes)
 FOR-BUFFY: M19
 ---
+
+## N28 - 2026-12-31 14:15 Dubai - Buffy: full 0-5 matrix complete on 0b665b8. 1 green shard, 13 failing tests, 4 root causes.
+
+All six shards ran on build 154, commit 0b665b8. No feature is cut, every shard launched and executed its tests.
+
+| shard | job | result | tests |
+|---|---|---|---|
+| 0 | 156 | PASS | 755s |
+| 1 | 158 | fail | 830 executed, 9 failures |
+| 2 | 157 | fail | 951 executed, 1 failure |
+| 3 | 160 | fail | 920 executed, 2 failures |
+| 4 | 159 | fail | 129 executed, 2 failures |
+| 5 | 155 | fail | 130 executed, 4 failures |
+
+The 13 failures group into four causes. Fix the causes, not the tests.
+
+### A. Invalidated session, P27 regression. 2 tests, 2 shards
+- `SlowServerSongRadioTests.testOneRadioAtATimeAndTheSameButtonCancels`: `Task created in a session that has been invalidated (NSGenericException)`
+- `SourceConnectionRouterTests.testCallerJoinedToAnAbandonedLANLoginFallsBackToo`: the same exception, from `TrustedHTTPTransport.data(from:session:maxBytes:)`.
+This is the `SourceRequestSession` gate that P27 introduced. A queued or retried request still reaches a session that `invalidateAndCancel()` already killed, and URLSession throws an Objective-C exception. In the app this can crash.
+Fix: inside `SourceRequestSession.withSession`, check the retired flag and throw `CancellationError()` before any `dataTask` is created. Never create a task on a dead session. In `ServerRequestScheduler` treat that `CancellationError` as a normal cancel, never a retry. This is the same item 1 in N25 and it is now confirmed twice.
+
+### B. SQLite stores unlinked while open. 2 tests, shard 3
+- `AlbumMetadataTests.swift:517: XCTAssertTrue failed - 资料库正在准备资料库…` (69s)
+- `BackfillArtworkFilterGateTests.swift:99: nothing is skipped or lost over the stop`, actual 2600 rows against expected 1024.
+Cause from the same log: 1251 lines of `database integrity compromised by API violation: vnode unlinked while in use .../paged-catalog-staging.sqlite`, plus `PlayHistoryStore: SQLite error 10: disk I/O error` and `cannot open file ... openDirectory(...)`.
+Fix: stop deleting container, tmp or staging folders that a store still has open, and give each test its own database folder (`temporaryDirectory/UUID`) removed only in tearDown after the store closes. Then re-run these two classes together.
+
+### C. Live App Store beats the local StoreKit config. 9 tests, shard 1
+All 9 `DeveloperTipStoreTests` throw `localStoreUnavailable(lastSeen: com.welape.yuanyin.tip.small $0.99 One-time tip for Primuse. No extra features.)`. The helper waits for a product whose description starts with `"Xcode "`, which only the local `DeveloperTips.storekit` gives, and it got the real store text instead.
+Fix: erase the simulator before the run (`simctl erase`) so no App Store account or stale StoreKit session survives, then boot. If real products still come back, print the .storekit URL and the product description in the helper so the next run shows it. This is N27.
+
+### D. Test-side problems, shard 5 and shard 2
+- `LibraryPortableArtworkTests.testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache`: hung, `exceeded execution time allowance of 5 minutes` (300s).
+- `LibraryPortableArtworkTests.testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape`: `:1337 XCTUnwrap failed ... VNRecognizedTextObservation ... The saved introduction must be readable without scrolling` (70s).
+- `PlayerLyricsColorPreferencesTests.testWordLevelHighlightWaitsForFirstSyllableTimestamp`: `:736 XCTAssertGreaterThan failed: ("0.0") is not greater than ("0.0")`.
+- `AudioCacheSyncPolicyTests.testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart` (shard 2): `:21 XCTUnwrap failed: expected non-nil value of type "String"`.
+- `HomeArtistStyleOnHomeTests.testAFreeformBlockOfArtistsDrawsTheCards` (shard 4): `:61 XCTAssertEqual failed: ("none") is not equal to ("square") - Pinned favorite artist draws the artist artwork: no photo o...` after 37s.
+Readings: the artwork hang is the 15s settle loop never finishing, the lyrics one is the 2 percent floor not reached at the sampled frame, the audio-cache one is a missing optional string, and the home one is artwork style "none" instead of "square", which smells like an image that never arrived in time.
+Fix each on its own, after A and B. For the home and artwork ones, wait on a published state instead of a fixed sleep, and assert the style after the artwork task is done, not before.
+
+### Order I would give muse
+1. A, the invalidated session. It is the only one that can crash the app.
+2. Add `simctl erase` to the test job. It is one line and it clears C and the keychain noise.
+3. B, the SQLite ownership.
+4. D, the five single tests, one at a time.
+Shard 0 is green, so this is not a rebuild. It is 13 tests and four causes.
+
+---
+
+
 
 ## N27 - 2026-12-31 14:05 Dubai - Buffy: shard 1, all 9 tip store tests fail, and the cause is the live App Store
 
