@@ -109,6 +109,14 @@ jobs:
           python3 p28.py ../upstream
           printf '%s  %s\n' '066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922' 'p29.py' | shasum -a 256 -c
           python3 p29.py ../upstream
+          printf '%s  %s\n' '4452b89a5bface38c756194c216b18dd70f25c6e082f89b29db14e43f39c005c' 'p30.py' | shasum -a 256 -c
+          python3 p30.py ../upstream
+          printf '%s  %s\n' '87ba8af1b2b63e3877b0c501de9f5bb25ea5cfac148b68d03133b61bb27e044d' 'p31.py' | shasum -a 256 -c
+          python3 p31.py ../upstream
+          printf '%s  %s\n' 'f90d2acf3520426c15946c806f3dd06c6860ab89541868b3f9124e39b1336940' 'p32.py' | shasum -a 256 -c
+          python3 p32.py ../upstream
+          printf '%s  %s\n' '3b9c8f81c2626d2996d4d1dd6685882ef1b0631908cb9b19fe098c0750ff3c60' 'p33.py' | shasum -a 256 -c
+          python3 p33.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Run source preflight
         run: |
@@ -218,6 +226,14 @@ jobs:
           python3 p28.py ../upstream
           printf '%s  %s\n' '066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922' 'p29.py' | shasum -a 256 -c
           python3 p29.py ../upstream
+          printf '%s  %s\n' '4452b89a5bface38c756194c216b18dd70f25c6e082f89b29db14e43f39c005c' 'p30.py' | shasum -a 256 -c
+          python3 p30.py ../upstream
+          printf '%s  %s\n' '87ba8af1b2b63e3877b0c501de9f5bb25ea5cfac148b68d03133b61bb27e044d' 'p31.py' | shasum -a 256 -c
+          python3 p31.py ../upstream
+          printf '%s  %s\n' 'f90d2acf3520426c15946c806f3dd06c6860ab89541868b3f9124e39b1336940' 'p32.py' | shasum -a 256 -c
+          python3 p32.py ../upstream
+          printf '%s  %s\n' '3b9c8f81c2626d2996d4d1dd6685882ef1b0631908cb9b19fe098c0750ff3c60' 'p33.py' | shasum -a 256 -c
+          python3 p33.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Cache XcodeGen and SwiftPM
         uses: actions/cache@v4

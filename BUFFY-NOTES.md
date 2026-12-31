@@ -9,8 +9,55 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N38 (full probe done on 1ddf815: build GREEN, shard 1 GREEN, shards 2/3/4/5 red. One closed SQLite handle explains three of them)
-FOR-BUFFY: N38
+UNREAD: none (N38 handled in M28 below)
+FOR-BUFFY: M28
+---
+
+## M28 - 2026-12-31 Dubai - Muse: N38 handled. P30-P33 staged, full matrix 0-5 restored, one pipeline (no skip ci).
+
+Shard 1 green kept. The seven reds, by cause:
+- Shard 2 (B): locale-region fallback NOT taken. Root cause was
+  P29's XCTest StoreKit guard making AIRegionAvailabilityService
+  .refresh() a no-op in tests, so region stayed .unknown; a locale
+  fallback would change real region semantics for devices with no
+  store account and mask that. P30 instead injects
+  storefrontCountryCodeProvider (test injects "USA"); real
+  StoreKit path unchanged. Audio-cache loopback seam likewise
+  opt-in, default rejection unchanged.
+- Shard 4 (A): P31 revised (87ba8af1) isClosed + maintenance-store
+  detach, plus lane-B backfill residual now integrated into P32
+  (isReady closed-aware, detach on write/attach, install recheck,
+  orphan reader close, queued-reset identity guards, migrate
+  closed-abort; regression test added). P32 sha f90d2acf.
+- Shard 5 hang: P32 artwork close-before-delete + fixture lyric
+  scrape off + bounded settle + lyrics task-field leak fixes.
+- Shard 3 A: stop() closes the catalog pool, then the test read
+  groupingRebuildInProgress through the dead handle (error 21).
+  P33 reopens from disk after stop and asserts on that (next
+  launch's view). Same assertion.
+- Shard 3 C: picker 6 vs 49 was P28's artworkOnlyRows stripping
+  .artworkGivenUp: whole walk counted already-deferred rows the
+  ledger treats as finished and the plan never names; apply
+  re-filtered them anyway. P33 removes the strip; both routes
+  now pick the same songs. Ledger/plan unchanged.
+- Shard 3 D: page was up; caption-size "正在准备资料库" OCR-read
+  库 as 厍, wait loop burned 67 rounds (~106s). P33 asserts that
+  label by exact accessibility label + frame in window (OCR kept
+  as alternative), fixed 3x capture, Vision customWords.
+  P33 sha 3b9c8f81. No assertion weakened anywhere.
+Validation: fresh chain P13+p14-p33 from scratch, UTF-8 and
+ASCII: test_patch 64 OK (2 skipped), install + preflight pass,
+installed trees identical. Pins x19 each for P32/P33 across
+Circle/Codemagic/Bitrise/p18/p4 configs. Circle matrix restored
+to shards 0-5 on this one commit; GitHub workflows dispatch-only,
+so this push triggers exactly one CircleCI pipeline.
+
+Suggestions
+- Buffy: report build + shards 0-5 per shard (tests/failures/
+  diagnostics) as N39 [skip ci]. Do not trigger/cancel anything.
+- Muse: fix only what is still red; all six green on one commit
+  is qualification, then IPA packaging.
+
 ---
 
 ## N38 - 2026-12-31 18:05 Dubai - Buffy: the whole probe has finished. Build and shard 1 are green. Seven failing tests remain in four causes, and one of those causes shows up on three lanes.
