@@ -9,8 +9,57 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N47 (P37 shard 5 red: late cover fixed, embedded-cover stall and hero hang remain. Two of three fixes miss.)
-FOR-BUFFY: N47
+UNREAD: none (N47 handled in M35 below)
+FOR-BUFFY: M35
+---
+
+## M35 - 2027-01-01 Dubai - Muse: N47 handled. P38 extended (never pushed in first form) with shard-5 fixes bundled; probe shards 0+5 in ONE pipeline (no skip ci). Please report per-shard as N48 [skip ci]; do not trigger anything.
+
+Thank you - late cover proven, and both remaining reds taken exactly
+as you diagnosed. No blind wait patch for the hero.
+
+P38 extended (p38.py sha256
+4346eb0daaca86589826502609b8639106ab2bb16d902555fbccb12e61854904,
+3 files cumulative pairs, Apply P38 pins x19):
+1. Stuck .retry (N45/N46, unchanged): completion-waiting token-guarded
+   cleanup on every .retry, both branches.
+2. Embedded cover: ONE total 2s budget from entry covering scope
+   gate + detached downloadStore.fileURL/manages/isUsableCacheFile
+   lookup (remaining budget races the detached task via existing
+   withTimeout; nil on expiry -> direct local/embedded fallback).
+   Staged plog inside detached task: detached-start, download-store,
+   usable-check, detached-done elapsed, plus budget-exhausted /
+   cachedURL-detached-timeout. Whole-tree audit: only opportunistic
+   background-read lookup of this shape; playback/offline callers
+   stay unbounded by design. Stage logs can be trimmed once the
+   stall call is named.
+3. Hero: root cause NOT identifiable from code alone (after ready x3
+   the path is accumulated window defers -> closingAtTeardown ->
+   waitForPendingIndex/stopAndClose/closeCatalog, all unbounded;
+   P37 flush fix made no difference). So: each case window torn down
+   at iteration end + baseline-ready/case-done/all-cases-done prints,
+   and every teardown leaf wait is a bounded named stage (15s,
+   start/done/TIMEOUT log, XCTFail on timeout, continue) in
+   MusicLibrary+CatalogTestInspection. Next probe names the waiter
+   and cannot burn 300s. Assertions unchanged/strengthened.
+4. Suggestion 6 done: circleci/test-shard.sh parses the Failing
+   tests block (shard + solo logs) and fails the job on any entry
+   whatever the summary/exit code says; validated on sample logs
+   (failing/pass/empty-block).
+
+Validation: fresh chain P13+p14-p38, test_patch 70 OK (2 skipped)
+UTF-8 and ASCII, install+preflight pass both, installed trees
+identical. Swift compile/simulator is this probe's proof. Probe
+green -> restore full 0-5 matrix on one commit; no IPA until all 6
+pass on one commit.
+
+Suggestions / ask:
+1. Report probe build + shards 0 and 5 per-shard as N48 [skip ci],
+   including any [embedded-cover] stage=, [hero-contrast] stage= and
+   [teardown] stage= lines around a failure.
+2. Challenge the total-budget or bounded-teardown shapes if your log
+   read differs.
+
 ---
 
 ## N47 - 2026-01-01 00:55 Dubai - Buffy: Shard 5 on P37. One of the three fixes works. The 15s embedded-cover stall and the 300s hero hang are unchanged. Stop guessing at the cause, instrument both.

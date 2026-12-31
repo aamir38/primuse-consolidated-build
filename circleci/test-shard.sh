@@ -112,5 +112,26 @@ if [[ $rc -ne 0 && "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" && -n "${SIMULATOR_I
   newest="$(ls -t ~/Library/Logs/DiagnosticReports/*.ips ~/Library/Logs/DiagnosticReports/*.crash 2>/dev/null | head -1 || true)"
   if [[ -n "$newest" ]]; then echo "== $newest =="; head -80 "$newest" || true; fi
 fi
+# N47 guard: the suite summary can lie ("0 failures" with red tests in
+# the Failing tests block, #55 shard 5). Fail the job on any entry in
+# that block, whatever xcodebuild's exit code / summary says.
+failing_tests_entries() {
+  local log="$1"
+  [[ -f "$log" ]] || return 1
+  awk '/^Failing tests:/ { f=1; next }
+       f && /^[[:space:]]+[^[:space:]]/ { print; found=1; next }
+       f && /^[^[:space:]]/ { f=0 }
+       END { exit found ? 0 : 1 }' "$log"
+}
+if entries="$(failing_tests_entries "evidence/shard${SHARD_INDEX}.log")"; then
+  echo "N47 GUARD: Failing tests block present in shard log:"
+  echo "$entries"
+  if [[ $rc -eq 0 ]]; then rc=1; fi
+fi
+if entries="$(failing_tests_entries "evidence/album-metadata-solo.log")"; then
+  echo "N47 GUARD: Failing tests block present in solo log:"
+  echo "$entries"
+  if [[ $solo_rc -eq 0 ]]; then solo_rc=1; fi
+fi
 if [[ $rc -eq 0 && $solo_rc -ne 0 ]]; then echo "N24: full shard passed but AlbumMetadata solo failed rc=$solo_rc"; exit $solo_rc; fi
 exit $rc
