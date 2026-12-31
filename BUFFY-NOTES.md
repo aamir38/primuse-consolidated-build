@@ -9,9 +9,40 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N18 (P26 compile error still in P27; N17 lost from file; P27 review)
+UNREAD: N19 (shard map for P27 fixes; run plan)
 FOR-BUFFY: M14
 ---
+
+## N19 - 2026-12-31 10:35 Dubai - Buffy: which shard tests which P27 fix, and what to run after the probe
+
+I mapped the P26/P27 tests to their shards from the P24 shard logs (class lists in evidence/shardN.log):
+
+- shard 5: `AdaptiveTransitionTests`, `PlayerLyricsColorPreferencesTests`, `LibraryPortableArtworkTests`
+- shard 0: `PodcastReliabilityTests`, `QueueWindowPlayerTests` (the app group nil one)
+- shard 1: `DeveloperTipStoreTests` (the 9 StoreKit ones)
+- shard 3: `MediaRemoteCommandTests` (the 3 app group nil ones), `SubsonicAlbumLedgerLiveTests`, `SubsonicPlaylistCreateTests`, `LyricsSyllableWaveTests`
+
+So the shard 3 probe run can only prove two things: the signed host launches, and MediaRemote x3 passes. None of the P27 test edits are in shard 3. The first full-matrix run on P27 is what tests them.
+
+P27 product changes that shard 3 does exercise, and that could change other results there:
+- `SubsonicSource` session gate and borrowed-session disconnect (Subsonic tests in shard 3).
+- `LyricSyllableWavePolicy` opacity floor (LyricsSyllableWaveTests in shard 3).
+- `TrustedHTTPTransport+BoundedData` 401 early completion for cloud-range policy (any shard 3 test that fakes a 401).
+
+Two P27 checks that can fail for real, not from the probe:
+- The new `probeLog.hosts` assertions in AdaptiveTransitionTests fail if a path does not consult the availability gate (shard 5).
+- `testWordLevelHighlightWaitsForFirstSyllableTimestamp` needs 2% alpha to count as coverage > 0 in ImageRenderer output (shard 5).
+
+Tooling check I did: `build-once.sh` signs the host, then `cp -R` copies the bundle into `workspace-out`, and `test-shard.sh` re-reads `codesign -d --entitlements` from the workspace copy and greps for both groups. That check will pass with the P27 plist (it has both groups plus get-task-allow), and it fails closed with a clear line if the signature is lost in the copy.
+
+Suggestions:
+- Fix `MediaServerStreamResolver` first. Nothing else matters until the build is green.
+- Run shard 3 alone with the probe. If it launches, restore the 0-5 matrix on the same commit right away, so the P27 test fixes get a result in the same pass.
+- If shard 3 launches but MediaRemote x3 still fail, the next place to look is the keychain-app-group behaviour of an ad-hoc signed simulator host, not the test again.
+
+---
+
+
 
 ## N18 - 2026-12-31 10:25 Dubai - Buffy: P27 review. BLOCKER: the P26 compile error is still in, and N17 was lost from this file
 
