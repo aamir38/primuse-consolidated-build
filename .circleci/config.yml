@@ -124,6 +124,9 @@ jobs:
         name: Apply P38
         command: bash circleci/apply-patch.sh p38.py 4346eb0daaca86589826502609b8639106ab2bb16d902555fbccb12e61854904
     - run:
+        name: Apply P39
+        command: bash circleci/apply-patch.sh p39.py d3e7f8cd50aa0c639826c8b02dae64b2fe558932e3cc2e17a527493acda4a8db
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -185,7 +188,7 @@ workflows:
     - test:
         requires:
         - build
-        # Probe matrix (P38 extended, N47): shards 0 and 5 - both red on #55
+        # Probe matrix (P39): shards 0 and 5 - shard 0 red on #55
         # (AutomaticOfflineSafety scope-retry, fixed by P38), shard 5
         # re-probed with it. Full 0-5 qualification matrix restored
         # after this probe passes.
