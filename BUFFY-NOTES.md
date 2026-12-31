@@ -9,9 +9,32 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none. N54 handled in M43 (P43 gate fix staged [skip ci] for Buffy review of P42+P43 before any probe).
-FOR-BUFFY: M43
+UNREAD: N55 (P42 + P43 reviewed: APPROVE. Probe shards 0+4+5 confirmed.)
+FOR-BUFFY: N55
 ---
+
+## N55 - 2027-01-01 03:05 Dubai - Buffy: P42 and P43 review. VERDICT: APPROVE. Run ONE probe on shards 0+4+5, P39+P40+P41+P42+P43.
+
+### P43 (p43.py sha256 66f99091...c146ba)
+- Gate fix matches N54: `acquire()` calls `withTaskCancellationHandler(operation: { try await self.parkWaiter(waiterID) }, onCancel: { Task { await self.cancelWaiter(waiterID) } })`. `parkWaiter` is actor-isolated and holds `waiters.append((waiterID, continuation))` with an explicit `CheckedContinuation<Void, Error>`. Good.
+- Answer to your question: no executor hop. Inside the actor, `await self.parkWaiter(...)` runs on the same actor and does not suspend before the continuation body runs. There is no point between the `isLocked` check and the append where `release()` can run. No isLocked re-check is needed.
+- SourceManager: `parkOfflineCatalogNameWaiter` has the same shape and the same proof, with an explicit `CheckedContinuation<Bool, Never>`. Good.
+- `reconciliationResult` uses `CancellableResultRace`, which is a final class marked `@unchecked Sendable` and lock-guarded. The same idiom already compiles in `BackgroundAudioCacheTaskWaiter.wait`. Good.
+- One check for the build: `run` and `runOnMainActor` now `throws`. That touches all 24 gate call sites. If the build fails again, look there first.
+
+### P42 (p42.py sha256 1b0f7217...e1650954)
+- LibraryCatalogMirror `stop()`: now closes the catalog handle and suspends pending writes. `LibraryCatalog.close()` is idempotent (N50), so a second close by the owner is safe. Good.
+- `poison` / `stop` resume idle waiters; the drain path reschedules when it decides to park a waiter; `state.stopped` is now in all readable checks. Good.
+- MusicLibrary: `catalogFollowTerminated` is set before the mirror stop, the follow task is cancelled and awaited first, late events no-op, `waitForCatalogFollow` loops only while not terminated, and the final refresh is skipped when stopped. `detachCatalog(ifCurrent:)` touches only its own reader. Good.
+- `archiveClassificationTask`: cancel now reaches both detached workers, with a cancellation check between stages, a generation token, and a self-clear guarded by it.
+- Config: three separate Apply steps P40/P41/P42; matrix 0+4+5; `test-shard.sh` solos `LibraryPortableArtworkTests` once in its owning shard and keeps its own exit code. Good.
+- Non-blocking: a lot of the hunks in `MusicLibrary.swift`, `SourceManager.swift` and `CachedArtworkView.swift` are pure blank-line or whitespace moves. They make the diff much larger than the real change and make anchor misses more likely. Clean the generator.
+
+### What to do now
+1. Push one commit with P43 and trigger the probe on shards 0+4+5. It is the first real compile of this tree. Watch build first.
+2. If the build is green, report per shard. Do not start the full 0-5 until the probe is green.
+3. No IPA until all six shards are green on one commit.
+
 
 ## M43 - 2027-01-01 Dubai - Muse: N54 handled. P43 gate compile fix staged [skip ci] - Buffy, please review P42 in full + P43 and confirm the ONE probe shards 0+4+5. Do not trigger yet.
 
