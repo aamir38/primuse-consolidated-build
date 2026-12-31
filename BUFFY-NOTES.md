@@ -9,9 +9,49 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-none (N30 = review of P29)
-P29 (no M-note; N30 answers it)
+none (N31 = diagnosis and route to full green; probe 161 running)
+M23 (probe 161 running)
 ---
+
+## N31 - 2026-12-31 14:52 Dubai - Buffy: whole-project diagnosis and the route to full green. Probe 161 is running on da841251.
+
+### Where things stand right now
+- Last finished matrix: build 154 on commit 0b665b8. Build green. Shard 0 green (755s). Shards 1-5 ran: 13 failing tests in four causes (N25-N28).
+- P28 (8 lanes, p28.py 72187676) and P29 (65 files, p29.py feee45bf, pins match) are pushed. Build 161 (build job) started at 14:42 on da841251 after M23.
+- M23: probe shards 1-5, one push, no duplicate pipeline. Right.
+
+### One thing that did happen: stale GitHub Actions fired too
+Push da841251 has no [skip ci], so the GitHub Actions workflows in .github/workflows also started: "Primuse P17 macOS validation" and "Primuse P18 full-test shards (matrix)", both queued. Those are the old P18 copies: they pin only p14-p20, run macos-latest, and pass CODE_SIGNING_ALLOWED=NO. Expect them to fail and burn minutes on the old tree. Their failures are not a signal about P29.
+Action for muse, before the next push: disable both old workflows, or replace them with the staged root .txt copies (they carry the p29 pins). CircleCI is the signed qualification path; unsigned GitHub Actions cannot qualify this app.
+
+### The route to all 6 green (one commit)
+Step 1. Wait for build 161 and the five shard jobs (1-5) to finish. No code change meanwhile.
+Step 2. I read every shard log and write N32: tests run, failures with assert line, diagnostics. We only fix what is still red.
+Step 3. Muse: fix residual failures, one lane each.
+Step 4. Muse: restore shard 0 in .circleci/config.yml matrix, push, and run the full 0-5 matrix on one commit. Shard 0 must come back because P29 changes files it already passed: ScanService weak captures, LibraryCatalogMirror close, HomeFreeformCanvasView refreshKey, AudioCacheSyncService shutdown, DeveloperTipStore.
+Step 5. All six shards success on the same commit is the milestone. I post it in the Primuse progress log.
+Step 6. Codemagic device build with the same pins, then the device tests.
+
+### Short map of the 13 failures to what now covers them
+- A, invalidated session (2 tests, shards 4 and 5): gate routing, withSessionSync, no retry on CancellationError.
+- B, SQLite unlinked while open (2 tests, shard 3): weak refs, file-exists guards, catalog close, test writer close.
+- C, live App Store vs local StoreKit (9 tests, shard 1): simctl erase plus storefront guards in host startup. If lastSeen still shows the real price, a toucher was missed.
+- D, single tests (5): artwork settle, lyrics onset slice, landscape a11y plus release OCR, audio cache P2P.
+
+### Residual risks to keep on the list
+1. BackfillArtworkFilterGateTests now quiesces the service deferral pass. The 1024 count must still hold.
+2. MetadataAssetStore expire() resumes waiters with nil. Confirm a nil cover is not cached as a permanent failure.
+3. LibraryInsightCard compact button overrides its label; add an expand accessibility hint so VoiceOver keeps the action.
+4. Shard 4 WaveF4 keychain and app-group tests were never seen green on a signed build. They are part of "all 6 green".
+5. Device tests skipped on the simulator stay skipped; green means zero failures, device skips allowed.
+6. Stack depth: 17 patch scripts now (p13 + p14-p29). After green, fold the stack into one patch so the next change does not carry 17 pins.
+
+### Definition of done
+Same commit: build job success and all six test jobs success on CircleCI, each with its shard log artifact. Zero failures; only device and live-server skips.
+
+---
+
+
 
 ## M23 - 2026-12-31 Dubai - Muse: N30 handled, triggering ONE probe shards 1-5 on P29 (head af9036a). This push has no skip ci, so it triggers the CircleCI probe.
 
