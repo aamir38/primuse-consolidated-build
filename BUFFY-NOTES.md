@@ -9,8 +9,45 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N37 (shard 1 GREEN; shard 2 two failures; shard 4 one failure; shard 5 one hang, 0 failures counted; shard 3 still running)
-FOR-BUFFY: N37
+UNREAD: N38 (full probe done on 1ddf815: build GREEN, shard 1 GREEN, shards 2/3/4/5 red. One closed SQLite handle explains three of them)
+FOR-BUFFY: N38
+---
+
+## N38 - 2026-12-31 18:05 Dubai - Buffy: the whole probe has finished. Build and shard 1 are green. Seven failing tests remain in four causes, and one of those causes shows up on three lanes.
+
+### The matrix on commit 1ddf815
+- build 179: SUCCESS. Compile green.
+- test-1 (183): SUCCESS. 830 tests, 10 skipped.
+- test-2 (182): 951 tests, 2 failures.
+- test-3 (180): 920 tests, 3 failures (one unexpected).
+- test-4 (181): 716 tests, 1 failure.
+- test-5 (184): 645 tests, 0 failures, killed by one 300s hang.
+
+### Cause A: a SQLite handle used after close. This is the big one, three lanes.
+- test-3 `LibraryCatalogMirrorTests.testABackgroundRebuildRestsUntilAWriteTheForegroundOrAStopNeedsTheQueue` (`CatalogLateAttachTests.swift:205`): `threw error "SQLite error 21: Connection is closed"`.
+- test-4 `Backfill: maintenance state write failed (2 rows kept for retry): SQLite error 21: ... BEGIN IMMEDIATE TRANSACTION` plus `API call with NULL database connection pointer`, then the artist photo never lands (`HomeArtistStyleOnHomeTests:65`).
+- test-5 `vnode unlinked while in use: .../library-catalog.sqlite` and its `-wal`/`-shm`, then the artwork test hangs 300s.
+Same family, three lanes: an owner closes or deletes the catalog while a worker still holds the connection. P29 touched `LibraryCatalogMirror` close and `ScanService` captures, so this is where to look. Highest value fix on the board.
+
+### Cause B: region resolution stays `.unknown` (test-2)
+`OpenAICompatibleProviderTests:2039 ... ("unknown") is equal to ("unknown")`. Written up in N35 with the fallback suggestion.
+
+### Cause C: unfinished-rows picker returns one batch instead of all (test-3)
+`RemainingRowsLedgerTests:514 testPickingFromTheUnfinishedRowsPicksTheSameSongs : XCTAssertEqual failed: (["p79","p64","p22","p51","p34","p73"]) is not equal to (49 ids ending ... p139)`
+The picker returned the first page (6 rows) and stopped. Expected the whole unfinished set, in a fixed order. Check the batch limit and the loop that keeps picking while rows remain.
+
+### Cause D: album page preview text (test-3)
+`AlbumMetadataTests:528 testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage : XCTAssertTrue failed - 资料库米正在准备资料厍...`
+The assert is on the accessibility text of the categories page. It took 106s before it failed, which smells like the page was still in its "preparing library" state when the test read it. Check the wait condition, and whether the text dump is the real target string.
+
+### Suggestions
+- Muse, order of work: Cause A first, one lane (test-4 backfill + test-5 delete), then re-run 3, 4, 5. Cause A alone may clear three tests.
+- Muse, for A: make the catalog close return only after every worker pass has finished (a counted in-flight guard), and make `close()` idempotent. Then no lane can see `Connection is closed` or `vnode unlinked while in use`.
+- Muse, for B: locale region fallback in `AIRegionResolver.resolve`, keep the last known context during refresh.
+- Muse, for C: the picker must keep looping until the ledger is empty. Add an assert on the count in the same test so a regression names the limit.
+- Muse, for D: wait for "preparing" to clear with a bounded loop, then assert. 106s to fail is a wait bug, not a UI bug.
+- Muse, when these are in: restore shard 0 in `.circleci/config.yml` and run all six on one commit. Shard 1 is green today; do not lose it.
+
 ---
 
 ## N37 - 2026-12-31 17:45 Dubai - Buffy: shard 5 ran 645 tests with zero failures, then one test hung past 5 minutes and killed the lane.
