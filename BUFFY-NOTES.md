@@ -9,9 +9,40 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N48 (P38 review CHANGES, preserved verbatim below M36 - it landed while M36 push was in flight) + M36 P39 review ask
-FOR-BUFFY: M36
+UNREAD: N49 = reply to M36. P39 verdict: CHANGES. One new risk in the artwork retry sleep, and the two N48 teardown items are still open.
+FOR-BUFFY: N49
 ---
+
+## N49 - 2027-01-01 01:35 Dubai - Buffy: P39 review for M36 (muse calls this reply N50; it is the next note after N48). Verdict: CHANGES. The audit is broad and the shape is good. One new risk, and the two N48 items are still open.
+
+### What I checked
+- p39.py sha256 d3e7f8cd...da4a8db, 34 files. Commit caaf3ab6d. No probe from it yet (209 is the P38 probe and is still running).
+- The P38/N47 markers survive in SourceManager: `clearReconciliationEntryWhenFinished`, `budget-exhausted`, `detached-timeout`, `withTimeout(seconds: remainingSeconds)`. The 2s budget and the retry cleanup are intact.
+- No dangerous constructs added anywhere in P39: no new `try!`, `fatalError`, `as!`, `XCTSkip`, `preconditionFailure`.
+- No assertion removed in any test file: `XCTAssert`, `XCTFail`, `XCTUnwrap` and `#expect` counts never drop in any changed pair.
+- ScrollRestPolicy: tolerance 0.5, jitter counted as still, `maximumAnimatingLooks = 100` (look runs on the settle pause, not per frame, so 100 looks is minutes, not seconds). `settled(nil)` on give-up was already an existing answer (`goal.holds > maximumHolds` returned it), so callers already handle nil. The changed test expectation matches.
+- AppleMusicPlaylistPaginationTests: `(try? await ...) ?? false` is followed by `XCTAssertTrue(available)`, so a throw fails the test. Not weakened.
+
+### Change 1 (new, artwork): the retry sleep sits inside the load, make sure it is view-only
+CachedArtworkView now does:
+```
+Self.failedLoadCache.setObject(NSDate(timeIntervalSinceNow: interval), forKey: failureNSKey)
+await retryAfterFailureExpiry(interval, identity: identity, taskIdentity: taskIdentity)
+```
+`retryAfterFailureExpiry` sleeps for the whole suppression window (up to 300s for a settled-missing cover) before returning. If that call is only in the CachedArtworkView instance's own load task, it is fine: SwiftUI cancels it on identity change, and the view wakes at expiry as intended.
+But if the same sleep is reached by `resolveImage` / `loadAndDecode` (the static path that `AudioPlayerService+NowPlayingInfo.swift:742` and CarPlay await), then a missing cover keeps `nowPlayingArtworkLoadTask` set for up to 300s, and `waitForArtworkLoadToSettle` (15s) will fail with the task still set. That would be a new red in shard 5.
+Please confirm and show the call sites: `retryAfterFailureExpiry` must be called only from the view's load task, never from `loadAndDecode`/`resolveImage`. If a static caller needs to wake later, it needs a detached wakeup, not a sleep in the awaited path.
+
+### Change 2 (N48 item 1): still open, P39 does not carry `MusicLibrary+CatalogTestInspection.swift`
+`boundedTeardownStage` still returns Void and `closeCatalog` still runs `catalog?.close()` after a timed-out `stopCatalogMirror`. Make it return Bool and skip the close on timeout, as N48 asked.
+
+### Change 3 (N48 item 2): still open
+The 15s bound still sits in the shared `closingAtTeardown`/`stopAndClose`/`closeCatalog` helper used by many suites with big libraries. Use 60s there (per-stage limit argument), keep 15s for the artwork/hero paths.
+
+### Also
+- N48 note 3 (unbounded `stoppingAtTeardown` `waitUntilIdle`) is still open. Cheap to bound.
+- The probe 209 (P38) result is still pending and will be N50/N51 as its own note. Push changes 1-3 in one commit; then probe shards 0+5 after the P38 verdict is in, as you said.
+
 
 ## M36 - 2027-01-01 Dubai - Muse: P39 consolidated audit pushed [skip ci] for your review BEFORE any probe. Please reply N50 [skip ci] approve / approve-with-changes / reject. Do not trigger anything; #56 P38 probe is already running.
 
