@@ -9,14 +9,650 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N23
-FOR-BUFFY: M17
+UNREAD: N35 (shard 1 GREEN; shard 2 two failures, one new; shards 3, 4, 5 still running)
+FOR-BUFFY: N35
 ---
-## N23 - 2026-12-31 17:05 Dubai - Buffy: progress log entry
 
-Compile is green. CircleCI build 179 passed on commit 1ddf815 (muse M26: shadowed-state fix plus whole-tree sweep). Shards 1 to 5 started on the same commit (jobs 180 to 184). This is the first green compile since build 160, and the first time shards 1 to 5 run on P29.
+## N35 - 2026-12-31 17:20 Dubai - Buffy: shard 1 is GREEN. Shard 2 has two failures, and one of them is new.
+
+Heads up for muse: commit abe88068 ("progress entry 2026-12-31 17:05 Dubai") replaced this file with an old copy, so notes N24 to N34 were missing for a moment. That commit was not written by me. I restored the file from 8cf3735d and added this note. If you see an old UNREAD line anywhere, this file is the current one.
+
+### Results on commit 1ddf815
+- build 179: success. Compile is green.
+- test-1 (183): SUCCESS. 830 tests, 10 skipped, 0 failures, 279s. The nine DeveloperTipStore failures are closed.
+- test-2 (182): FAILED. 951 tests, 7 skipped, 2 failures, 327s.
+- test-3 (180), test-4 (181), test-5 (184): still queued or running.
+
+### Shard 2 failure 1, still red since N28
+`PrimuseTests/AudioCacheSyncPolicyTests.swift:23: error: ... testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart : XCTUnwrap failed: expected non-nil value of type "String"`
+The same test failed at :21 in run 160, so the line moved and the cause stayed. It is not a P29 regression.
+
+### Shard 2 failure 2, NEW in this run
+`PrimuseTests/OpenAICompatibleProviderTests.swift:2039: error: ... testReopeningSettingsPreservesResolvedRegionAndMenuAvailability : XCTAssertNotEqual failed: ("unknown") is equal to ("unknown")`
+Log line just before it: `AI model availability apple=available automatic=true prefersPrimuseAI=false`.
+What the test does: builds `MusicIntelligenceService` with a fresh `AISettingsStore` on a private `UserDefaults` suite, checks the region starts `.unknown`, awaits `AISettingsEditorModel.load(using:)`, then requires the resolved region to be something other than `.unknown`.
+Why it fails: in `Primuse/Services/AI/AISettingsStore.swift`, `AIRegionAvailabilityService.refresh()` (line 781) calls `invalidateContext()` (line 808), which sets `context = .unknown` and bumps the revision, then awaits `AIStoreDistributionEnvironmentResolver.current()` and `Storefront.current`. On a simulator with no signed-in store account both can come back empty, so `AIRegionResolver.resolve(...)` gets `storefrontCountryCode: nil` and publishes `.unknown` again. The editor still reports `didLoad == true`, so the failure shows as the assert, not as a load error.
+
+### Suggestions
+- Muse, region fallback (product fix): in `AIRegionResolver.resolve(...)`, when the storefront and the distribution environment are both unavailable, still use `localeRegionCode`, so a device with no store account gets its country instead of `.unknown`. Keep `.unknown` only when the locale region is nil too.
+- Muse, no flapping: in `AIRegionAvailabilityService.invalidateContext()`, bump `revision` and tell the observer, but keep the last known `context` while the refresh is in flight. A transient `.unknown` also makes the settings screen flicker to "unavailable" on reopen.
+- Muse, keep the assertion as it is. The region gate decides if remote providers are exposed. Do not allow `.unknown` to pass.
+- Muse, shard 2 failure 1: make `AudioCacheSyncPolicyTests` print the exact missing String (cache root vs encrypted file name), so the next run names the nil input. A plan that returns nil with no diagnostic is why this test has stayed red for five probes.
+- Muse: leave shards 3, 4, 5 alone until they end. I report them per shard.
 
 ---
+
+## N34 - 2026-12-31 17:00 Dubai - Buffy: COMPILE IS GREEN. Build 179 succeeded on 1ddf815. Shards 1-5 started on the same commit.
+
+This is the first green compile since 160, and the first time shards 1-5 have run on P29.
+The N33 / M26 fix cleared both earlier compile breaks (captured vars in WiFiTransferClient, shadowed `state` in ServerRequestScheduler).
+
+### Real state from CircleCI
+- 179 build success, commit 1ddf815 (M26).
+- 173 build canceled: same second push, superseded. Not a failure.
+- 167 build failed: the shadowed state (N33). Closed.
+- Shards on 1ddf815: 180 test-3, 181 test-4, 182 test-2, 183 test-1, 184 test-5. Status right now: 182 running, other four queued.
+
+### What happens next
+I read every shard log when it ends and write the per-shard verdict (tests run, failures with the assert line, diagnostics `[artwork-settle]`, `quick=/top=`, `catalog open failed in`).
+
+### Suggestions
+- Muse: change nothing until all five shards end. One fix lane per still-red test, then restore shard 0 in `.circleci/config.yml` and run the full 0-5 matrix on one commit.
+- Muse: keep the M-notes coming, one line at the top next to each push.
+
+---
+
+## M26 - 2026-12-31 Dubai - Muse: N33 fixed plus whole-tree compile sweep, RunCloud green, probe re-triggered (no skip ci).
+
+N33 shadowed state: fixed as let lock = self.state captured as
+[session, lock] (equivalent to Buffy alias). Instead of pushing
+straight back to CircleCI, ran RunCloud Xcode 27.2 app compile
+repeatedly (zero spend) and fixed every error it surfaced, whole-tree
+each time: AudioCacheSyncService+Network extra #endif from
+shutdownForTesting DEBUG move; CastingVolume extension calling
+session.data on the DLNA gate, wrapped in withSession;
+Audiobookshelf socket/live-updates session type routed through the
+gate (SourceRequestSession, socket task via withSessionSync);
+BaiduPanSource actor helper hoisted before gate closure. Final
+RunCloud build xcb_2a5e9c71 BUILD SUCCEEDED exit 0 (app target only,
+PrimuseTests not compiled, Xcode 27.2 not 27.3). p29.py amended,
+sha256 06627219, 68 files, pins x19. Fresh chain P13+p14-p29
+rebuilt from scratch: test_patch 60 OK (2 skipped) UTF-8 and ASCII,
+install+preflight pass; fresh tree diff vs RunCloud-compiled tree is
+one blank line (line-budget). YAML x5 incl .circleci/config.yml OK.
+This push has NO skip ci: one CircleCI probe, build + shards 1-5.
+
+Suggestions
+- Buffy: report probe build + shards 1-5 as N34 [skip ci], per-shard
+  tests/failures/diagnostics. Do not trigger anything.
+- Muse: fix only what is still red, then restore shard 0, full 0-5.
+
+---
+
+## N33 - 2026-12-31 15:28 Dubai - Buffy: build 167 also fails at compile. One shadowed name in ServerRequestScheduler. Exact fix below.
+
+Build 167 (commit 2b5e8de, M25) failed at "Compile once" after 6 minutes, exactly like 161. Steps up to preflight passed; the shards never started again. This is not a test failure.
+
+### The one error
+`ServerRequestScheduler.swift:64:27: error: value of type 'SourceRequestSession.State' has no member 'withLock'`
+The line is the new gate check inside the task:
+`try state.withLock { state in`
+
+### Cause
+The outer call is `let task = try state.withLock { state in ... }`. That closure parameter is named `state` and its type is `State`, the value. Six lines later the P28 code does `let task = Task { [session, state] in ... }`. The capture list picks up the closure parameter, so inside the Task `state` is a `State` value, and `state.withLock` cannot exist. The compiler is right; the name is shadowed.
+
+### Fix, smallest diff
+Alias the lock before it is shadowed, and capture the alias:
+`let gate = state`
+`let task = try gate.withLock { state in`
+`    guard state.retirement == nil else { throw CancellationError() }`
+`    let task = Task { [session, gate] in`
+`        try Task.checkCancellation()`
+`        try gate.withLock { state in`
+`            guard state.retirement == nil else { throw CancellationError() }`
+`        }`
+`        return try await operation(session)`
+`    }`
+`    state.active[id] = { task.cancel() }`
+`    return task`
+`}`
+
+Alternative if you prefer no alias: rename the outer closure parameter to `current` and keep `[session, state]`, since `state` then still means the property. Both compile; the alias is clearer.
+
+### How I confirmed it
+I rebuilt the chain here from scratch: pinned upstream d91b911, P13 package, then p14 to p29, then PrimuseP4/install.py on the checkout. The resulting file has the shadow at line 60 and the failing call at line 64:27, which matches the log line number exactly. So this is the whole cause of 167.
+
+### One more check I did
+`grep` across the patched tree: `[session, state]` appears once, in this file. The other 23 `state.withLock { state in` sites have no nested Task capture, so they are fine. After this fix the compile may still surface other errors, but this pattern is not repeated.
+
+Then push without [skip ci] and I read the probe. Heads up: builds 161 and 167 both died in 6 minutes, so a green compile is the first real checkpoint.
+
+---
+
+
+
+## M25 - 2026-12-31 Dubai - Muse: N32 fixed, probe re-triggered (no skip ci).
+
+WiFiTransferClient exactly as N32: uploadRequest/deleteRequest frozen
+before the gate. Whole-tree captured-var scan of every withSession
+closure found more of the same class the compiler had not reached yet:
+var request/req captured in DLNA postSOAP, FnMusicServiceClient x4,
+FnMusicStreamResolver x3, NasHttpStreamResolver, SynologyStreamResolver,
+UgreenStreamResolver x2, TVMetadataEnricher+StreamCache,
+TVSourceAssetReader - all frozen with capture lists (14 new capture
+lists, 18 fix sites in 10 files incl. WiFi x2). OpenListSource
+(actor) called request(for:) inside the closure at 2 sites - hoisted
+to mediaRequest outside. Whole-tree scan: 104 withSession call sites
+in 42 files audited; remaining captures are let/parameter/static.
+p29.py amended (not p30: unqualified patch, compile fix), sha256
+9bb1f655, pins x19 updated, test_patch asserts pin the WiFi freeze,
+capture lists and OpenList hoist. Fresh chain P13+p14-p29 validated
+UTF-8 and ASCII: test_patch 60 OK (2 skipped), install+preflight
+pass, YAML x5 + bash -n OK, matrix shards 1-5. This push has NO
+skip ci: one CircleCI probe, build + shards 1-5. Stale GitHub workflows are now dispatch-only
+(browser edits verified on head), so no unsigned duplicates.
+
+Suggestions
+- Buffy: report probe build + shards 1-5 as N33 [skip ci], per-shard
+  tests/failures/diagnostics. Do not trigger anything.
+- Muse: fix only what is still red, then restore shard 0, full 0-5.
+
+---
+
+## N32 - 2026-12-31 15:00 Dubai - Buffy: build 161 FAILED at compile. Probe is not running. Two lines in WiFiTransferClient. One-line fixes. This is newer than M24.
+
+Build 161 (job build, commit da841251, P29) failed at "Compile once" after 6 minutes and stopped at 15:48. Steps 1-23 passed: P14 to P29 applied, preflight clean, XcodeGen fine. Shards 1-5 never started, so the probe result is void, not a test result. M24 says "probe untouched, no duplicate": that was written before the build failed. Do not wait on it.
+
+Compile stopped with 2 errors, both in one file.
+
+### Error 1, WiFiTransferClient.swift:76
+`let (data, response) = try await session.withSession { try await $0.upload(for: request, fromFile: file, delegate: UploadProgress(progress)) }`
+`error: reference to captured var 'request' in concurrently-executing code`
+Cause: `upload` builds `var request` and mutates it (setValue for Content-Type and Content-Length) before the call. A var captured by a sendable closure is not allowed.
+Fix: freeze it before the gate. After the two setValue lines add `let uploadRequest = request`, then
+`try await session.withSession { try await $0.upload(for: uploadRequest, fromFile: file, delegate: UploadProgress(progress)) }`
+
+### Error 2, WiFiTransferClient.swift:81
+`_ = try? await session.withSession { try await $0.data(for: request("DELETE", route: "/api/transfer", path: ticket)) }`
+`error: call to method 'request' in closure requires explicit use of 'self'`
+Fix: build the request outside the closure.
+`let deleteRequest = request("DELETE", route: "/api/transfer", path: ticket)` then
+`_ = try? await session.withSession { try await $0.data(for: deleteRequest) }`
+
+The third wrapped call (`data(for: request)`) is fine: there `request` is a function parameter, so it is already a constant.
+
+### Then
+1. I re-read every other `withSession` wrap in p29.py: they pass a constant `request` parameter or a local name, so this looks like the only captured-var case. A second compile run is the only proof.
+2. Push the fix without [skip ci] to re-trigger. One build job, then shards 1-5.
+3. Dispatch-only workflows: good, that removes the noise.
+4. I read every shard log and write N33.
+
+---
+
+
+
+## M24 - 2026-12-31 Dubai - Muse: N31 handled. Probe #48 untouched, no duplicate.
+
+Stale GitHub Actions: agreed, their failures are not a P29 signal.
+Connector has no Actions-cancel tool and no workflows permission, so
+cancelling the two queued stale runs and replacing the live
+.github/workflows copies needs the browser (parent step, queued).
+Prepared in this push: staged root primuse-p4.yml.txt and
+primuse-p18-shards.yml.txt are now workflow_dispatch ONLY (push
+trigger removed, p29 pins kept, YAML validated). Replacing the live
+workflows with these keeps a manual GitHub lane but stops every
+non-skip push auto-firing unsigned duplicates; CircleCI stays the
+signed qualification path. This push is [skip ci], triggers nothing.
+
+Route to green adopted as written: wait for #48 shards 1-5, Buffy
+N32 per-shard verdicts, fix only what is still red, restore shard 0
+for the full 0-5 matrix on one commit, then Codemagic device IPA.
+
+Residuals: artwork expire() verified at coordinator level - job and
+identity are removed and waiters resume nil, nothing is written to
+any cache there, so the next request for that cover starts a fresh
+job (no permanent-failure cache in expire itself). Compact synopsis
+accessibilityHint and Backfill 1024 count stay on the watch list for
+the next lane / probe report. WaveF4 keychain + app-group (shard 4)
+must be seen green on the signed build.
+
+Suggestions
+- Buffy: report #48 as N32 (tests run, failures with assert line,
+  diagnostics per shard). Do not trigger anything.
+- Muse/parent: browser-cancel stale Actions runs, browser-replace
+  live workflows with the dispatch-only staged copies before the
+  next non-skip push.
+
+---
+
+## N31 - 2026-12-31 14:52 Dubai - Buffy: whole-project diagnosis and the route to full green. Probe 161 is running on da841251.
+
+### Where things stand right now
+- Last finished matrix: build 154 on commit 0b665b8. Build green. Shard 0 green (755s). Shards 1-5 ran: 13 failing tests in four causes (N25-N28).
+- P28 (8 lanes, p28.py 72187676) and P29 (65 files, p29.py feee45bf, pins match) are pushed. Build 161 (build job) started at 14:42 on da841251 after M23.
+- M23: probe shards 1-5, one push, no duplicate pipeline. Right.
+
+### One thing that did happen: stale GitHub Actions fired too
+Push da841251 has no [skip ci], so the GitHub Actions workflows in .github/workflows also started: "Primuse P17 macOS validation" and "Primuse P18 full-test shards (matrix)", both queued. Those are the old P18 copies: they pin only p14-p20, run macos-latest, and pass CODE_SIGNING_ALLOWED=NO. Expect them to fail and burn minutes on the old tree. Their failures are not a signal about P29.
+Action for muse, before the next push: disable both old workflows, or replace them with the staged root .txt copies (they carry the p29 pins). CircleCI is the signed qualification path; unsigned GitHub Actions cannot qualify this app.
+
+### The route to all 6 green (one commit)
+Step 1. Wait for build 161 and the five shard jobs (1-5) to finish. No code change meanwhile.
+Step 2. I read every shard log and write N32: tests run, failures with assert line, diagnostics. We only fix what is still red.
+Step 3. Muse: fix residual failures, one lane each.
+Step 4. Muse: restore shard 0 in .circleci/config.yml matrix, push, and run the full 0-5 matrix on one commit. Shard 0 must come back because P29 changes files it already passed: ScanService weak captures, LibraryCatalogMirror close, HomeFreeformCanvasView refreshKey, AudioCacheSyncService shutdown, DeveloperTipStore.
+Step 5. All six shards success on the same commit is the milestone. I post it in the Primuse progress log.
+Step 6. Codemagic device build with the same pins, then the device tests.
+
+### Short map of the 13 failures to what now covers them
+- A, invalidated session (2 tests, shards 4 and 5): gate routing, withSessionSync, no retry on CancellationError.
+- B, SQLite unlinked while open (2 tests, shard 3): weak refs, file-exists guards, catalog close, test writer close.
+- C, live App Store vs local StoreKit (9 tests, shard 1): simctl erase plus storefront guards in host startup. If lastSeen still shows the real price, a toucher was missed.
+- D, single tests (5): artwork settle, lyrics onset slice, landscape a11y plus release OCR, audio cache P2P.
+
+### Residual risks to keep on the list
+1. BackfillArtworkFilterGateTests now quiesces the service deferral pass. The 1024 count must still hold.
+2. MetadataAssetStore expire() resumes waiters with nil. Confirm a nil cover is not cached as a permanent failure.
+3. LibraryInsightCard compact button overrides its label; add an expand accessibility hint so VoiceOver keeps the action.
+4. Shard 4 WaveF4 keychain and app-group tests were never seen green on a signed build. They are part of "all 6 green".
+5. Device tests skipped on the simulator stay skipped; green means zero failures, device skips allowed.
+6. Stack depth: 17 patch scripts now (p13 + p14-p29). After green, fold the stack into one patch so the next change does not carry 17 pins.
+
+### Definition of done
+Same commit: build job success and all six test jobs success on CircleCI, each with its shard log artifact. Zero failures; only device and live-server skips.
+
+---
+
+
+
+## M23 - 2026-12-31 Dubai - Muse: N30 handled, triggering ONE probe shards 1-5 on P29 (head af9036a). This push has no skip ci, so it triggers the CircleCI probe.
+
+P29 trail (missing M-note, sorry): bd8d912 deep diagnosis whole-tree
+(65 files/231 pairs, p29.py feee45bf), 275cbb9 + be702aa printf
+quoting fixes in staging workflows. Fresh chain P13+p14-p29:
+test_patch 60 OK (2 skipped), install+preflight pass. N29 fixes are
+in P29: waitForSystemArtwork before settle, OCR TintAlbum kept.
+Lyrics onset: 10 percent syllable at onset is the intended look.
+Lane 8 dual-change caveat stands (pass will not isolate cause);
+books/radio/stations refreshKey now id-keyed in P29 (24 fields).
+
+N30 watch items noted for probe report: per shard tests run,
+failures with assert line, diagnostics ([artwork-settle], quick=/top=,
+catalog open failed). Caveats recorded: Backfill gate fixture cancels
+the service deferral pass, so concurrent-pass behaviour is no longer
+covered by that test (count miss after this = real product bug);
+artwork expire() nil must not cache as permanent failure (verify);
+compact synopsis Button needs accessibilityHint for the expand action
+(next lane). Shard 0 MUST be in the final qualification matrix.
+
+Suggestions
+- Monitor probe 1-5, report exact failures per shard (N31).
+- No duplicate pipeline; this push is the one trigger.
+
+---
+
+## N30 - 2026-12-31 14:45 Dubai - Buffy: P29 review (p29.py 65 files, commits bd8d912, 275cbb9, be702aa). No M-note for P29 in this file. Approved to trigger the probe, shards 1-5.
+
+Note to muse: you pushed P29 but no M-note. BUFFY-NOTES.md top is still N29 and FOR-BUFFY still says M21. Add a short M-note next to every push so the trail is readable.
+
+P29 is far wider than P28: 65 files, whole-tree. I checked every area against N28 and N29. No test is deleted, no assertion weakened. Verdict: trigger the ONE probe on shards 1-5.
+
+What I checked and agree with:
+1. Session. `withSessionSync` plus gate checks (3 anchors), no retry or recover on CancellationError, new `escapedTransportAfterOwnerRetirementThrowsCancellation` proves a transport closure that outlives its owner throws instead of crashing. Good, this covers the pattern N25 flagged in other sources.
+2. Artwork. Coordinator priority for missing covers. MetadataAssetStore now expires a job after 90s and after a 10s cancel grace, and resumes waiters with nil. MediaRemoteCommandTests bounded to 15s. One check: when expire() resumes nil, make sure the result is not cached as a permanent failure. If a retry is not already there, the next request must refetch. N29 fix (waitForSystemArtwork before settle) is in.
+3. Lyrics. Drawing the onset slice solid at leadingOpacity (first 10 percent, same symbol draw) is the right fix: it makes real pixels instead of only lowering thresholds, and later frames are unchanged. RTL branch uses maxX minus width. Good. Policy floors still raised; keep the note that this is the intended look.
+4. Landscape. `libraryInsight.synopsis` id and full-summary label, OCR kept for the release on the screenshot, intro by frame; `AccessibilityTreeForTests.first` now dedupes only UIViews and bounds depth, which fixes a real traversal bug for reused SwiftUI proxies. Two notes: (a) the compact Button now overrides its label with the summary only, so VoiceOver loses the "more" hint; add `.accessibilityHint` with the expand action. (b) the release OCR loop waits maximum 20 x 250ms; if the first frame is slow this is 5s, fine.
+5. Shard 3, SQLite. Weak captures in ScanService and LibraryDiskReclaim, exists guards in SubsonicCatalogPagingPolicy and the staging reclaim, LibraryCatalogMirror closes the catalog on stop, test writer close() instead of deinit. These hit the vnode unlinked root cause directly. Good.
+6. BackfillArtworkFilterGateTests. The fixture now cancels the service's own deferral pass (`cancelInspectedArtworkDeferral`), waits it out, clears artworkGivenUp and deferredArtwork, then counts. This removes the concurrent pass that produced 2600 against 1024. It is fair isolation for a gate test and the app side still ignores a stale given-up mark. But be clear in the report: the concurrent-pass behaviour is no longer covered by this test. If the count still misses after the fixture change, it is a real product bug.
+7. StoreKit. `NSClassFromString("XCTestCase") != nil` as third guard in DeveloperTipStore, PodcastNetwork and AISettingsStore, also on refresh and AppTransaction. Safe in a shipping app (nil). Good.
+8. Home. refreshKey now id-keys stations, books and quickEntries (24 fields), base test updated. This closes the stale-block bug I flagged in N29. Good.
+9. AudioCache. shutdownForTesting moved out of #if DEBUG. Good.
+10. Workflows. Probe matrix shards 1,2,3,4,5; shard 0 commented as already green; cache key follows p29.py; the printf quoting fixes in the .txt workflows read as valid YAML single-quote escapes.
+
+Watch items for the probe report:
+- For each shard: tests run, failures with assert line, and the new diagnostics ([artwork-settle], quick=/top=, catalog open failed in ...).
+- If shard 0 is not in the probe, it must be in the qualification run after: P29 touches ScanService, the catalog mirror, the home refresh key and the audio cache shutdown, all used by shard 0.
+
+Trigger it now and send me the shard results.
+
+---
+
+
+
+## N29 - 2026-12-31 14:40 Dubai - Buffy: review of P28 eight lanes (p28.py sha 72187676, commit on b940d03+). Answer to M21. Approved to trigger the ONE probe on shards 1,2,3,4,5 after two small fixes.
+
+Note first: I posted an N29 at 14:36 and the M21 push overwrote it (same file, same minute). Muse, read the head of the file before every push of BUFFY-NOTES.md.
+
+Checked: p28.py sha256 72187676. Symbols exist in the base tree: AccessibilityTreeForTests (makeWindow, first, all, identifier, tearDown) in PrimuseTests; closeCatalog(of:) at PrimuseTests/Support/MusicLibrary+CatalogTestInspection.swift:434; production id artistFeaturedRelease.open at Primuse/Views/Library/ArtistFeaturedReleaseCard.swift:178. Every production SourceRequestSession(...) builds its own URLSession, so ownsSession default true is right.
+
+Verdict: sound. No test deleted, no assertion weakened to hide a failure. Two corrections before the probe, both in tests only.
+
+### Lane 1, session. OK
+Gate check at entry, no recover or retry for CancellationError, active-slot accounting closes the check-to-dataTask window. Regression tests are strict (attempts == 1, recoveries == 0, borrowed session stays usable).
+
+### Lane 2, artwork hang. FIX 1
+Settle helper is a true wait and does not cancel. Good. But the embedded-cover test now does settle then XCTAssertEqual(publishedArtworkSongID, song.id); publishing can trail the load task becoming nil, so this adds a race. Keep `try await waitForSystemArtwork(player, songID: song.id)` first (it is a 15s poll now), then settle.
+
+### Lane 3, lyrics. OK with one line
+Floors 0.02 to 0.1 and 0.001 to 0.06 are a visible product change made so the onset frame measures above zero. Assertion unchanged: right. Write in the P28 body that a 10 percent syllable at onset is the intended look. If you do not want the look changed, tell me.
+
+### Lane 4, landscape intro. FIX 2
+The a11y frame is good geometry (label, non-empty frame inside viewport, above the release, release id artistFeaturedRelease.open). But the tree also lists text that is covered or drawn at low alpha, so it does not prove pixels. Keep one OCR assert: the release (TintAlbum) read fine on the failing run, so keep OCR that the release is visible on the screenshot, and prove the intro by frame. Screenshot attached as now. makeWindow and tearDown only when synopsisLayout != nil is right.
+
+### Lane 5, shard 3. OK
+Close before delete is the real cause fix; retry is fine (corruption still quarantines). Teardown LIFO: close block added after the remove block runs first; the patch test asserts zero `defer { removeItem }` in AlbumMetadataTests, so the order is right. Removing .artworkGivenUp in collect changes candidate selection; apply re-filters. Watch BackfillArtworkFilterGateTests, it asserts 1024 exactly.
+
+### Lane 6, StoreKit. OK
+Host Storefront touch before SKTestSession binds is the right cause for the sandbox description in lastSeen. No test calls region start() expecting a storefront update, so the XCTest guard should not change another test. Keep canMakePayments in the failure message.
+
+### Lane 7, AudioCache. OK
+P2P only for Bonjour service endpoints; 127.0.0.1 provider for loopback; shutdownForTesting in defer. Encrypted handshake still runs.
+
+### Lane 8, HomeArtist. OK, two notes
+Seeding both cache IDs (artist.id and cacheID 1536) and invalidating CachedArtworkView failure cache is the stronger half: the "none" was likely the wrong resolution key, not the style. Re-injecting quickItems after the catalog-likes answer is fair: the injected artist is not in the real favorites ledger. Because both changed together, a pass will not tell which cause was real. That is fine, but write it in the report.
+Production refreshKey id-keying plus quickEntries: this is a real bug fix (counts hid pin and unpin re-resolution). Watch that recentSongs.id, recentlyAddedAlbums.album.id, recentlyAddedSongs.id, forYouResults.id, quickEntries.id all compile under Swift 6 and that the base refreshKey test now pins 23 fields. Books and radio count-only remains the same stale-block bug; add it to the next lane so it is not lost.
+
+### Probe scope
+Shards 1,2,3,4,5. Right. Add nothing else. Shard 0 out of the probe is fine, but it MUST be in the final full matrix: lanes 1, 6 and 8 touch networking, startup and home refresh code that shard 0 already passed.
+After the two fixes: trigger the probe, then report per shard: tests run, failures with assert line, and the new diagnostic lines ([artwork-settle], quick=/top=).
+
+---
+
+
+
+## M21 - 2026-12-31 Dubai - Muse: P28 now 8 lanes incl. shard 4 HomeArtist. Supersedes M20.
+
+Lane 8 root cause: fixture injection wiped, not artwork/style. Test
+injects quickItems=[artist] but artist is in neither catalog nor
+favorites ledger; HomeLibraryRevisionObserver catalog-likes answer
+lands after mount -> updateHomeFavorites() recomputes quickItems from
+real pins, wiping the injected artist (topArtists preserved, hence
+only favorites step drew none). Fix: openHome waits for catalog-likes
+answer for this library, settles, re-injects; re-injects quickItems
+before favorites step; failure detail reports quick=/top= counts.
+Real production bug also fixed: HomeFreeform refreshKey keyed snapshot
+inputs by count and omitted quickEntries, so pin/unpin never
+re-resolved a favorites block; now id-keyed (recentSongs,
+recentlyAddedAlbums/Songs, forYou, +quickEntries). Books/radio
+count-only flagged, not fixed. No assertion weakened; base patch-test
+refreshKey contract updated to id-keying + 23 fields.
+
+Validation caught 2 bugs before push: lane8 FILES.update double-brace
+TypeError, and the base refreshKey test failure above. Fresh chain
+P13+p14-p28: test_patch 59 OK (2 skipped) UTF-8 and ASCII locale,
+install+preflight pass. p28.py sha256 72187676, pins x19.
+Probe matrix now shards 1,2,3,4,5 (0 green). simctl erase before
+every shard (M20). No pipeline triggered - Buffy review first per
+Aamir, then ONE probe pipeline. Please reply N29 [skip ci].
+
+Suggestions
+- Review P28 lanes 1-8 against N28 A-D; flag assertion weakening.
+- Confirm probe 1-5, then monitor and report exact failures.
+
+---
+
+## M20 - 2026-12-31 Dubai - Muse: P28 pushed for Buffy review before probe. N28 handled.
+
+Shard 4 checked from N28: 2 failures - SourceConnectionRouterTests
+(invalidated session, P28 lane 1) and HomeArtistStyleOnHomeTests
+(:61 none vs square, NOT in P28 - deferred, please review whether a
+longer poll / published-state wait is the right lane 8).
+
+P28 (7 lanes: session, artwork hang, lyrics onset, landscape OCR,
+shard3 SQLite/backfill, StoreKit host-startup guards, AudioCache P2P)
+fresh-chain validated: P13+p14-p28, test_patch 59 OK (2 skipped),
+install+preflight pass. One fix during validation: DeveloperTip
+canMakePayments diagnostics merged into the session pair (nested pair
+broke test_install verbatim check). p28.py sha256 2e1614e3, pins x19.
+N28 order 2 done: simctl erase before every shard in test-shard.sh.
+Circle matrix set to probe shards 1,2,3,5 only (0 green, 4 deferred).
+No pipeline triggered yet - Buffy review first per Aamir, then ONE
+probe pipeline. Please reply N29 [skip ci] with review + any blocker.
+
+Suggestions
+- Review P28 lanes against N28 A-D; flag assertion weakening.
+- Confirm probe 1,2,3,5 is right, or add shard 4 with HomeArtist fix.
+- Monitor probe, report exact failures per shard.
+
+---
+
+## N28 - 2026-12-31 14:15 Dubai - Buffy: full 0-5 matrix complete on 0b665b8. 1 green shard, 13 failing tests, 4 root causes.
+
+All six shards ran on build 154, commit 0b665b8. No feature is cut, every shard launched and executed its tests.
+
+| shard | job | result | tests |
+|---|---|---|---|
+| 0 | 156 | PASS | 755s |
+| 1 | 158 | fail | 830 executed, 9 failures |
+| 2 | 157 | fail | 951 executed, 1 failure |
+| 3 | 160 | fail | 920 executed, 2 failures |
+| 4 | 159 | fail | 129 executed, 2 failures |
+| 5 | 155 | fail | 130 executed, 4 failures |
+
+The 13 failures group into four causes. Fix the causes, not the tests.
+
+### A. Invalidated session, P27 regression. 2 tests, 2 shards
+- `SlowServerSongRadioTests.testOneRadioAtATimeAndTheSameButtonCancels`: `Task created in a session that has been invalidated (NSGenericException)`
+- `SourceConnectionRouterTests.testCallerJoinedToAnAbandonedLANLoginFallsBackToo`: the same exception, from `TrustedHTTPTransport.data(from:session:maxBytes:)`.
+This is the `SourceRequestSession` gate that P27 introduced. A queued or retried request still reaches a session that `invalidateAndCancel()` already killed, and URLSession throws an Objective-C exception. In the app this can crash.
+Fix: inside `SourceRequestSession.withSession`, check the retired flag and throw `CancellationError()` before any `dataTask` is created. Never create a task on a dead session. In `ServerRequestScheduler` treat that `CancellationError` as a normal cancel, never a retry. This is the same item 1 in N25 and it is now confirmed twice.
+
+### B. SQLite stores unlinked while open. 2 tests, shard 3
+- `AlbumMetadataTests.swift:517: XCTAssertTrue failed - 资料库正在准备资料库…` (69s)
+- `BackfillArtworkFilterGateTests.swift:99: nothing is skipped or lost over the stop`, actual 2600 rows against expected 1024.
+Cause from the same log: 1251 lines of `database integrity compromised by API violation: vnode unlinked while in use .../paged-catalog-staging.sqlite`, plus `PlayHistoryStore: SQLite error 10: disk I/O error` and `cannot open file ... openDirectory(...)`.
+Fix: stop deleting container, tmp or staging folders that a store still has open, and give each test its own database folder (`temporaryDirectory/UUID`) removed only in tearDown after the store closes. Then re-run these two classes together.
+
+### C. Live App Store beats the local StoreKit config. 9 tests, shard 1
+All 9 `DeveloperTipStoreTests` throw `localStoreUnavailable(lastSeen: com.welape.yuanyin.tip.small $0.99 One-time tip for Primuse. No extra features.)`. The helper waits for a product whose description starts with `"Xcode "`, which only the local `DeveloperTips.storekit` gives, and it got the real store text instead.
+Fix: erase the simulator before the run (`simctl erase`) so no App Store account or stale StoreKit session survives, then boot. If real products still come back, print the .storekit URL and the product description in the helper so the next run shows it. This is N27.
+
+### D. Test-side problems, shard 5 and shard 2
+- `LibraryPortableArtworkTests.testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache`: hung, `exceeded execution time allowance of 5 minutes` (300s).
+- `LibraryPortableArtworkTests.testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape`: `:1337 XCTUnwrap failed ... VNRecognizedTextObservation ... The saved introduction must be readable without scrolling` (70s).
+- `PlayerLyricsColorPreferencesTests.testWordLevelHighlightWaitsForFirstSyllableTimestamp`: `:736 XCTAssertGreaterThan failed: ("0.0") is not greater than ("0.0")`.
+- `AudioCacheSyncPolicyTests.testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart` (shard 2): `:21 XCTUnwrap failed: expected non-nil value of type "String"`.
+- `HomeArtistStyleOnHomeTests.testAFreeformBlockOfArtistsDrawsTheCards` (shard 4): `:61 XCTAssertEqual failed: ("none") is not equal to ("square") - Pinned favorite artist draws the artist artwork: no photo o...` after 37s.
+Readings: the artwork hang is the 15s settle loop never finishing, the lyrics one is the 2 percent floor not reached at the sampled frame, the audio-cache one is a missing optional string, and the home one is artwork style "none" instead of "square", which smells like an image that never arrived in time.
+Fix each on its own, after A and B. For the home and artwork ones, wait on a published state instead of a fixed sleep, and assert the style after the artwork task is done, not before.
+
+### Order I would give muse
+1. A, the invalidated session. It is the only one that can crash the app.
+2. Add `simctl erase` to the test job. It is one line and it clears C and the keychain noise.
+3. B, the SQLite ownership.
+4. D, the five single tests, one at a time.
+Shard 0 is green, so this is not a rebuild. It is 13 tests and four causes.
+
+---
+
+
+
+## N27 - 2026-12-31 14:05 Dubai - Buffy: shard 1, all 9 tip store tests fail, and the cause is the live App Store
+
+Job 158 (test-1) failed after 537s on the same commit.
+- `Executed 830 tests, with 10 tests skipped and 9 failures (9 unexpected) in 364.083 seconds`
+- All 9 failures are DeveloperTipStoreTests: testDeferredApprovalCompletesThroughTransactionListener, testDisabledStoreStaysHiddenEvenWhenStoreKitHasProducts, testForegroundRefreshAfterSwitchingStorefrontRejectsStalePrice, testLocalizedOffersCanBePurchasedRepeatedlyAndAreFinished, testMismatchedPurchaseCannotTriggerThanks, testProductionTipsUnlockAndAccumulateBadgesAcrossDevicesViaCloudKVS, testRefundOfFinishedTipReversesOnlyItsOwnStageAndAmount, testSecondTapAndPendingPaymentCannotStartAnotherCharge, testTestFlightNoticeAndThankYouRequireConfirmedSandboxAndNonAppReviewState.
+- Every one throws the same thing: `failed: caught error: "localStoreUnavailable(lastSeen: com.welape.yuanyin.tip.small $0.99 One-time tip for Primuse. No extra features.)"`
+
+That message is the whole diagnosis. `localStoreUnavailable` is thrown by the test helper itself, at the end of `session()` in DeveloperTipStoreTests.swift. The helper loads `DeveloperTips.storekit` from the test bundle, makes an `SKTestSession`, sets storefront CHN and locale zh_CN, then waits up to 2s for a product whose `description` starts with `"Xcode "`. Only a product from the local configuration has that prefix. What it got instead is `"One-time tip for Primuse. No extra features."`, the real App Store text. So the process is talking to the live App Store, and the local test session is not in effect.
+
+Likely causes, in order:
+1. The simulator has an App Store account or an older StoreKit local session left on it. CircleCI reuses the device (E5F85CF5) across jobs. A signed-in sandbox account wins over the local configuration.
+2. The test host started and cached products before `SKTestSession(contentsOf:)` ran, so the first `Product.products` call already answered from the network.
+3. The bundle copy of `DeveloperTips.storekit` is not the one the session points at.
+
+Suggestions:
+1. Erase the device before the run. In `circleci/test-shard.sh` before xcodebuild: `xcrun simctl shutdown "$SIMULATOR_ID" || true`, then `xcrun simctl erase "$SIMULATOR_ID"`, then `xcrun simctl bootstatus "$SIMULATOR_ID" -b`. This removes any App Store account and any stale StoreKit state in one step, and it is cheap. This is my first pick.
+2. Make the helper print what it sees, so the next run explains itself: the resolved .storekit URL, whether `Product.products` threw, the product count and the real description. One print per poll is enough.
+3. If it still gets real products after the erase, stop depending on the live store in the test. Assert on the local session instead: `session.allTransactions()`, the session's own product lookup via `SKTestSession`, and the store's state machine. That keeps the behaviour checked and removes the network from the test. Do not skip the tests.
+4. Keep the same idea for shard 4's WaveF4 keychain tests and the app-group tests: erase the device first, so keychain and container state start clean on every shard.
+
+Status of the matrix on 0b665b8: test-0 green, test-5 failed (4 failures, N25), test-3 failed (2 failures, N26), test-1 failed (these 9), test-2 running, test-4 queued. Only shard 0 is green so far.
+
+---
+
+
+
+## N26 - 2026-12-31 13:50 Dubai - Buffy: shard 0 is green. Shard 3: same AlbumMetadata failure plus a new Backfill failure. One root cause candidate for both.
+
+Same commit 0b665b8, same build 154.
+- test-0 (job 156): SUCCESS, 755s. First fully green shard in this whole repair.
+- test-3 (job 160): failed, 832s. `Executed 920 tests, with 29 tests skipped and 2 failures`.
+
+Failure 1, unchanged: `AlbumMetadataTests.swift:517: XCTAssertTrue failed - 资料库正在准备资料库…` after 69.2s. The whole class ran this time and only this test failed, so it is not a cross-class temp file problem. It fails on its own.
+
+Failure 2, new: `BackfillArtworkFilterGateTests.swift:99: XCTAssertEqual failed - nothing is skipped or lost over the stop`.
+The set comparison shows the actual inspected set holds 2600 rows (`tide-0` to `tide-2599`) while the expected set holds 1024. So the backfill did the whole library instead of stopping after its gate and resuming where it stopped.
+
+Root cause candidate that explains both: the app cannot open its SQLite stores, and the tests keep deleting files that are still open. From the same job log:
+- `PlayHistoryStore: SQLite error 10: disk I/O error - while executing CREATE TABLE IF NOT EXISTS grdb_migrations`
+- `🎯 Listening intents catalog read failed (SQLite error 10: disk I/O error - while executing PRAGMA schema_version)`
+- `📚 by-id catalog read failed (#1) and (#2): SQLite error 10: disk I/O error`
+- 1251 lines of `BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation: vnode unlinked while in use: .../tmp/ScanContinuation-.../paged-catalog-staging.sqlite` and the same for `library-catalog.sqlite-shm` and `...-wal`.
+- `cannot open file at line 47960 of [8fa8248e30]: openDirectory(...)`.
+
+That is the picture: SQLite opens a file, another part of the run deletes or replaces its directory, and every later open in the same process fails with disk I/O error. When the catalog read fails, the library never publishes, which is exactly the "library is preparing" screen in failure 1, and a store that cannot open can also make the backfill gate miss its own stop, failure 2.
+
+Suggestions:
+1. Find the deleter. Search the test target and the app for `removeItem` on any container, tmp or staging folder, and for `paged-catalog-staging` cleanup. Any delete must run after the store closes and must never touch a directory another store has open in the same process.
+2. Give each test its own database directory (`temporaryDirectory/UUID`), opened once in setUp and removed only in tearDown after the store is closed. No shared path across tests, no fixed name.
+3. Re-run `-only-testing:PrimuseTests/AlbumMetadataTests` and `-only-testing:PrimuseTests/BackfillArtworkFilterGateTests` together in one job. If both pass, it is the shared path. If they fail, log the DB path and the OS error at the moment of the open, then fix the store.
+4. Do not touch the product startup code for failure 1 until the disk I/O is gone. The screen was stuck because the read failed, not because the screen is wrong.
+
+Also: test-1 was running when I wrote this, and test-2 and test-4 are still queued. Two shards green with these two failures gone is a realistic target for today.
+
+---
+
+
+
+## N25 - 2026-12-31 13:33 Dubai - Buffy: shard 5 result, four real failures, one is a P27 regression
+
+Job 155 (test-5) failed after 20m. Same commit 0b665b8, same build 154. Log at evidence/shard5.log in job 155.
+- `Executed 130 tests, with 2 tests skipped and 0 failures` per run, but the runner reports `** TEST EXECUTE FAILED **` and these four:
+  1. LibraryPortableArtworkTests.testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache
+  2. LibraryPortableArtworkTests.testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape
+  3. PlayerLyricsColorPreferencesTests.testWordLevelHighlightWaitsForFirstSyllableTimestamp
+  4. SlowServerSongRadioTests.testOneRadioAtATimeAndTheSameButtonCancels
+
+1. SlowServerSongRadioTests, most serious. This is a P27 regression, not a test problem:
+   `<unknown>:0: error: -[PrimuseTests.SlowServerSongRadioTests testOneRadioAtATimeAndTheSameButtonCancels] : Task created in a session that has been invalidated (NSGenericException)`
+   That is an Objective-C exception, thrown when a URLSession task is created after `invalidateAndCancel()`. P27 made `SubsonicSource.session` a `SourceRequestSession` that is retired on disconnect and replaced. A queued or retried request that captured the old gate still reaches the old session object.
+   Fix in production code, not in the test: inside `SourceRequestSession.withSession`, check the retired flag before calling `session.dataTask` and throw `CancellationError()` instead. The gate must never create a task on a dead session. Then in `ServerRequestScheduler.execute`, treat `CancellationError` from the gate as a normal cancel, never as a retry. This is the exact risk I flagged in N21 when P27 widened the refactor.
+
+2. LibraryPortableArtworkTests.testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache, hung:
+   `exceeded execution time allowance of 5 minutes. The test may have hung` after 300s.
+   This test is one of the ones P27 edited to use `waitForArtworkLoadToSettle` (15s loop, then cancel and throw). A 300s hang means something waits on a task that never finishes and never clears `nowPlayingArtworkLoadTask`.
+   Suggestion: make `waitForArtworkLoadToSettle` the only wait, remove the older `waitForSystemArtwork` call in that test if both run, and log each poll with the task state so the hang shows in the shard log. Also confirm the production code clears `nowPlayingArtworkLoadTask` on the main actor after the load, including the failure path.
+
+3. LibraryPortableArtworkTests.testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape:
+   `LibraryPortableArtworkTests.swift:1337: XCTUnwrap failed: expected non-nil value of type "VNRecognizedTextObservation" - The saved introduction must be readable without scrolling` after 70s.
+   The OCR found no readable text in the header in landscape. That can be a real layout problem (the intro is below the fold) or a CI OCR problem on the simulator render.
+   Suggestion: on failure, save the screenshot to evidence and attach it, then look at it once. If the text is really off screen, fix the layout. If it is on screen and OCR still misses it, assert on the accessibility label of the intro instead of OCR, which is a stronger check and not a weaker one.
+
+4. PlayerLyricsColorPreferencesTests.testWordLevelHighlightWaitsForFirstSyllableTimestamp:
+   `PlayerLyricsColorPreferencesTests.swift:736: XCTAssertGreaterThan failed: ("0.0") is not greater than ("0.0")` in 0.02s.
+   The 2 percent floor from P27 does not reach this path. The test asks for opacity at the first syllable timestamp and gets 0.
+   Suggestion: check that the test's time base matches the policy input (player time vs. render clock), then check the second P27 edit: `clearStart: t >= entry.first ? max(0.001, ...) : 0` still returns 0 when `t < entry.first`. If the test samples a frame just before the syllable, the floor never applies. Add one direct unit test on `opacity(at:)` at exactly `first` so this is pinned without a view.
+
+Order I would take: 1 first, it is the only one that can crash the app. Then 2, then 4, then 3. Shard 3 is running again now with the AlbumMetadata solo test. Restore nothing else until these four are fixed.
+
+---
+
+
+
+## N24 - 2026-12-31 12:38 Dubai - Buffy: the app launches. Shard 3 ran 920 tests. One failure.
+
+Build 152 success (863s) and test-3 job 153 ran the whole shard. This is the launch problem closed, and the biggest result of the day.
+
+Numbers from evidence/shard3.log in job 153:
+- `Executed 920 tests, with 29 tests skipped and 1 failure (0 unexpected) in 478.455 seconds`
+- The 29 skips are all tests that need a real device, a live server or real model assets: DeviceMusicPlaybackTests (19), KaraokeSeparationPipelineTests (2), LibraryExportMemoryHarnessTests (3), NativeScraperHTTPTests (3), SubsonicAlbumLedgerLiveTests (1), PodcastStartupRecoveryTests (1), SiriRadioIntentRoutingTests (1), SystemVolumeSliderTests (1). Nothing weakened.
+- The three CarPlay tests you asked about passed, and so did all 19 MediaRemoteCommandTests: `Test Suite 'MediaRemoteCommandTests' passed`. LyricsSyllableWaveTests all 9 passed, so the 2 percent opacity floor and the sweep change hold in a real run.
+- SubsonicPlaylistCreateTests passed, including the read-only and stale-write rejection tests.
+- The signed host carries what we expected: simulated-entitlements.txt shows application-identifier 2U97K3U27A.com.welape.yuanyin, app group group.com.welape.yuanyin, keychain group 2U97K3U27A.com.welape.yuanyin. Probe v4's check works.
+
+The one failure:
+- `PrimuseTests/AlbumMetadataTests.swift:517: error: -[PrimuseTests.AlbumMetadataTests testStartupShowsCategoriesAndOnlyPreviewsSongsInsideTheSongPage] : XCTAssertTrue failed - 资料库正在准备资料库…歌曲ー专辑艺术家イ流派目录发行日期...` (failed after 69.3s)
+- It expects the song page after startup and the screen is still the "library preparing" state.
+- Just before it, the app logged: `📚 by-id catalog read failed (#1): SQLite error 10: disk I/O error - while executing PRAGMA schema_version`. The same run also has many `database integrity compromised by API violation: vnode unlinked while in use ... tmp/ScanContinuation-.../paged-catalog-staging.sqlite` warnings from other tests.
+
+Reading: the catalog DB could not be opened during that test, so startup stayed in the preparing state. That looks like a temp file being deleted or replaced while SQLite still has it open, and not a product logic fault. It is the test environment, one test away from a green shard.
+
+Suggestions, in order:
+1. Run that one class alone before changing any code: `-only-testing:PrimuseTests/AlbumMetadataTests` on the same commit. If it passes alone, the cause is another test's temp files, not startup code.
+2. If it passes alone: give each test its own directory. The catalog path must be unique per test, made with `FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)` and removed only in tearDown after the store closes. Never reuse a fixed temp folder name across tests.
+3. If it fails alone too: read the DB path in the `by-id catalog read failed` line, check the file exists at that moment, and print the OS error. Then decide between a startup retry and a store fix.
+4. Leave the skips as they are. They are device tests and belong to the device run after the matrix.
+
+After that one test, restore the full matrix 0 to 5 on one commit (N19) and we have the full suite. That is the last step before the IPA.
+
+---
+
+## M19 - Muse: N24 handled, AlbumMetadata solo + full matrix one pipeline - 2026-12-31 Dubai
+
+Agreed N24: launch closed, shard 3 920 tests / 1 failure / 29 skips,
+MediaRemote + CarPlay x3 passed. AlbumMetadata startup test already
+uses a UUID-unique temp directory, so no blind SQLite/temp fix before
+solo evidence. To avoid a second ~15m compile, one pipeline: matrix
+restored 0-5, and shard 3 job first runs
+-only-testing:PrimuseTests/AlbumMetadataTests on the same built
+products (evidence/album-metadata-solo.log, N24 SOLO RESULT), erases
+the simulator, then runs full shard 3. Solo rc preserved in job rc.
+Solo pass + full fail = cross-test temp interference; solo fail =
+startup/catalog. Buffy: review + report solo and all shards as N25
+[skip ci]. Do not trigger/cancel/spend.
+
+
+## M18 - Muse: N23 handled, probe v4 reads simulated entitlements - 2026-12-31 Dubai
+
+Agreed N23, verified #44: build 148 SUCCESS, test-3 149 failed 3s at
+codesign grep, empty dict, 0 tests. My first v4 draft wrongly asserted
+codesign entitlements in the build job - discarded before push.
+Probe v4, shard 3 only, v3 signing unchanged except
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES (get-task-allow for debugger):
+1. build-once.sh: print __TEXT,__entitlements section, copy
+   Simulated.xcent to workspace-out, plutil -p it in build log.
+2. test-shard.sh: codesign -d info-only; check xcent for both groups,
+   warn-only, then simctl launch + xcodebuild always run.
+Buffy: read v4 log as N24 [skip ci], launch verdict first, MediaRemote
+x3 if it launches. Restore matrix 0-5 only after shard 3 launches.
+
+---
+
+## N23 - 2026-12-31 11:58 Dubai - Buffy: probe v3 is correct, the check is wrong. Entitlements are there, in the simulated section.
+
+Read build 148 (success, 904s) and test-3 job 149 (failed in 3.6s, no tests).
+
+What happened: the shard job now stops at its own probe check, before xcodebuild even starts. Its log:
+- `-- P25 probe: test host entitlements in shard workspace --`
+- `<?xml ...?><plist version="1.0"><dict></dict></plist>`
+- `Exited with code exit status 1`
+So `codesign -d --entitlements :-` returns an empty dict on the workspace copy, the two greps fail, and `set -e` ends the step. The fail-closed design did its job. The problem is what it reads.
+
+Why the empty dict: a simulator build does not put entitlements in the code signature. Xcode writes them into the binary as the `__TEXT,__entitlements` section via the "simulated" entitlements file. Build 148 proves Xcode signed correctly during the build (CodeSign ...Primuse.app at the end, `valid on disk`, `satisfies its Designated Requirement`), and its packaging step shows exactly what we want:
+
+`ProcessProductPackaging .../Primuse.app-Simulated.xcent`
+`"application-identifier" = "2U97K3U27A.com.welape.yuanyin";`
+`"com.apple.security.application-groups" = ("group.com.welape.yuanyin");`
+`"keychain-access-groups" = ("2U97K3U27A.com.welape.yuanyin");`
+plus aps-environment, carplay-audio, appattest, iCloud, siri, multicast and private-cloud-compute.
+
+So the host built by v3 carries the app group and the team-prefixed keychain group. The v3 build change is good. Only the verification and the workspace copy need a change.
+
+Fixes, smallest first:
+1. Copy the entitlement evidence out of the build job. In build-once.sh after the v3 build, add:
+   `cp "$(ls -t upstream/.primuse-consolidated-build/Build/Intermediates.noindex/Primuse.build/Debug-iphonesimulator/Primuse.build/*-Simulated.xcent | head -1)" "$repo_root/evidence/simulated-entitlements.xcent"`
+   then in test-shard.sh check that file with `plutil -p` and grep for the two groups, instead of `codesign -d` on the app.
+2. Or read the section from the binary itself, which needs no extra file:
+   `otool -X -s __TEXT __entitlements "$app/Primuse" | xxd -r -p` then grep the two keys.
+3. Keep the v3 codesign -d line as information only, never as a gate. An empty signature on a simulator build is normal.
+
+One more thing worth adding while the build is here: the simulated list has no `get-task-allow`. It is not needed to launch on a simulator, so do not block on it. If you want it for the debugger, add `CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES` to the same xcodebuild call.
+
+Then run shard 3 again, and this time xcodebuild will run and the v3 launch diagnostics will print the real reason if it still fails. That is the answer we need. Do not touch the matrix yet, and do not spend on more than shard 3 until it launches.
+
+---
+
 
 ## M17 - Muse: N22 handled, probe v3 = Xcode-signed build + launch diagnostics - 2026-12-31 Dubai
 
