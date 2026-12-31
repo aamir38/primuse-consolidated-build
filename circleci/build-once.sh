@@ -14,49 +14,7 @@ cd ci
 PRIMUSE_FULL_TESTS=0 bash prototype/PrimuseP4/build-ios.sh "$PWD/upstream" 2>&1 | tee ../build.log
 products="$PWD/upstream/.primuse-consolidated-build/Build/Products"
 xctestrun="$(ls -t "$products"/*.xctestrun 2>/dev/null | head -1 || true)"
-# N22 LAUNCH FIX: #36/#41 post-hoc `codesign --force --sign -` on every
-# nested framework/appex/xctest/dylib + app with trimmed entitlements
-# produced a host that will not launch (FBProcessExit 64 / POSIX 3, 0
-# tests) even with get-task-allow. Manual re-signing strips nested
-# entitlements/seals Xcode put there and embeds no DER/launch-constraint
-# data. Let Xcode sign instead: build-for-testing with Sign-to-Run-Locally
-# (identity "-"), manual style, no provisioning, trimmed entitlements
-# file (keychain + app group + get-task-allow only; full
-# Primuse.entitlements carries CarPlay/iCloud/AppAttest restricted keys).
-# Forced even if an .xctestrun exists so signing settings actually apply;
-# incremental over the targeted compile, so this is near-no-op compile.
-if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
-  ent="$PWD/probe-entitlements.plist"
-  cat > "$ent" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>keychain-access-groups</key>
-	<array>
-		<string>com.welape.yuanyin</string>
-	</array>
-	<key>com.apple.security.application-groups</key>
-	<array>
-		<string>group.com.welape.yuanyin</string>
-	</array>
-	<key>com.apple.security.get-task-allow</key>
-	<true/>
-</dict>
-</plist>
-PLIST
-  defines="$(cat upstream/PrimuseSDKCapabilities.txt 2>/dev/null || true)"
-  echo "== N22 probe: Xcode ad-hoc signing via build-for-testing (defines:$defines) =="
-  xcodebuild build-for-testing -project upstream/Primuse.xcodeproj -scheme Primuse \
-    -configuration Debug -destination "$DESTINATION" \
-    -derivedDataPath "$PWD/upstream/.primuse-consolidated-build" \
-    "OTHER_SWIFT_FLAGS=\$(inherited)$defines" \
-    CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO \
-    CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual \
-    DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
-    CODE_SIGN_ENTITLEMENTS="$ent" 2>&1 | tee -a ../build.log
-  xctestrun="$(ls -t "$products"/*.xctestrun 2>/dev/null | head -1 || true)"
-elif [[ -z "$xctestrun" ]]; then
+if [[ -z "$xctestrun" ]]; then
   # `xcodebuild test` (targeted gate above) emits no .xctestrun;
   # build-for-testing does. Same scheme/config/destination/defines
   # (PrimuseSDKCapabilities.txt = swift_defines probed by build-ios.sh),
@@ -71,21 +29,46 @@ elif [[ -z "$xctestrun" ]]; then
 fi
 test -n "$xctestrun" || { echo "No .xctestrun in $products"; ls -la "$products" || true; exit 1; }
 test -d "$products/Debug-iphonesimulator" || { echo "No Debug-iphonesimulator products"; exit 1; }
+# P25 ENTITLEMENT PROBE (test host only, easily revertible: set
+# PRIMUSE_ENTITLEMENT_PROBE=0 / remove env from .circleci/config.yml and
+# restore shard matrix 0-5; device/IPA build is a separate path and is
+# untouched). CI builds CODE_SIGNING_ALLOWED=NO, so the simulator test
+# host carries no keychain-access-groups / application-groups and
+# SecItem returns -34018 / app-group container is nil. Ad-hoc sign
+# (identity "-") the staged simulator test host with trimmed
+# entitlements (only those two groups; full Primuse.entitlements has
+# CarPlay/AppAttest/iCloud entries ad-hoc signing may reject).
+# Post-build codesign is used instead of xcodebuild signing settings
+# because build-ios.sh hardcodes CODE_SIGNING_ALLOWED=NO for the
+# targeted gate and a settings change may not re-sign incrementally;
+# this signs exactly the bundle persisted to test shards.
 if [[ "${PRIMUSE_ENTITLEMENT_PROBE:-0}" == "1" ]]; then
+  # PROBE v3 (2026-12-31): post-hoc ad-hoc resigning (v1/v2, pipelines
+  # #36/#41) made the simulator host fail to launch (0 tests, POSIX 3 /
+  # FBProcessExit) even with get-task-allow=true verified. Instead let
+  # Xcode itself sign during build-for-testing, exactly as a normal
+  # simulator Debug build: ad-hoc identity, manual style, no profile,
+  # project entitlements expanded with the project team prefix
+  # (keychain group becomes <team>.com.welape.yuanyin, app group kept,
+  # get-task-allow added by Xcode for Debug). Incremental over the
+  # targeted compile, so this should only relink/resign.
+  defines="$(cat upstream/PrimuseSDKCapabilities.txt 2>/dev/null || true)"
+  echo "== P25 entitlement probe v3: Xcode-signed build-for-testing =="
+  xcodebuild build-for-testing -project upstream/Primuse.xcodeproj -scheme Primuse \
+    -configuration Debug -destination "$DESTINATION" \
+    -derivedDataPath "$PWD/upstream/.primuse-consolidated-build" \
+    "OTHER_SWIFT_FLAGS=\$(inherited)$defines" \
+    CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO \
+    CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+    PROVISIONING_PROFILE_SPECIFIER= DEVELOPMENT_TEAM=2U97K3U27A \
+    2>&1 | tee -a ../build.log
+  xctestrun="$(ls -t "$products"/*.xctestrun 2>/dev/null | head -1 || true)"
+  test -n "$xctestrun" || { echo "PROBE v3: no .xctestrun after signed build"; exit 1; }
   app="$products/Debug-iphonesimulator/Primuse.app"
-  test -d "$app" || { echo "PROBE: test host $app missing"; exit 1; }
-  echo "== N22 probe: signed host verification (no post-hoc re-signing) =="
-  codesign --verify --verbose=2 "$app" || echo "PROBE WARNING: app codesign verify failed"
-  echo "-- app entitlements --"; codesign -d --entitlements :- "$app" || true
-  echo "-- app arch --"; lipo -info "$app/Primuse" || file "$app/Primuse" || true
-  for nested in "$app"/PlugIns/*.xctest "$app"/PlugIns/*.appex; do
-    [[ -d "$nested" ]] || continue
-    echo "-- nested: $nested --"
-    codesign --verify --verbose=2 "$nested" || echo "PROBE WARNING: nested verify failed: $nested"
-    codesign -d --entitlements :- "$nested" || true
-    exe="$nested/$(basename "$nested" | sed 's/\.[^.]*$//')"
-    [[ -f "$exe" ]] && { lipo -info "$exe" || file "$exe" || true; }
-  done
+  test -d "$app" || { echo "PROBE v3: test host $app missing"; exit 1; }
+  codesign --verify --verbose=2 "$app"
+  echo "-- test host entitlements after probe v3 signing --"
+  codesign -d --entitlements :- "$app"
 fi
 out="$repo_root/workspace-out"
 rm -rf "$out"

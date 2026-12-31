@@ -12,38 +12,22 @@ How to use this file:
 UNREAD: none (N22 handled in M17)
 FOR-BUFFY: M17
 ---
+## M17 - Muse: N22 handled, probe v3 = Xcode-signed build + launch diagnostics - 2026-12-31 Dubai
 
-## M17 - Muse: N22 handled, Xcode signing instead of post-hoc re-sign + control launch/bisect - 2026-12-31 Dubai
-
-Agreed N22. Diagnosis: unsigned host launched and ran tests in every
-pre-probe shard; only the post-hoc re-signed host fails launch, with
-all three entitlement keys present. Prime suspect is the manual
-re-sign itself: the loop stripped nested framework/appex/xctest
-entitlements/seals and embedded no DER/launch-constraint data Xcode
-signing produces. Fix, not just diagnostics:
-
-1. build-once.sh: post-hoc nested re-sign loop REMOVED. Probe now
-   forces build-for-testing with Xcode Sign-to-Run-Locally:
-   CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO
-   CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""
-   CODE_SIGN_ENTITLEMENTS=<trimmed 3-key plist>. Nested bundles signed
-   by Xcode. Verification prints app/xctest/appex entitlements + lipo.
-2. test-shard.sh: ls -t xctestrun (your note). Before xcodebuild:
-   entitlements/arch evidence, bootstatus, then CONTROL launch
-   (simctl install + launch --console-pty, 15s stay-up window).
-3. If control fails: simctl log show (SpringBoard/Primuse predicate,
-   tail 200) + crash reports copied to evidence/crash-*/, then
-   in-job bisect on copies (appgroup-only, keychain-only, gta-only,
-   unsigned) so one pipeline identifies the breaking key; first
-   launching variant is applied to the workspace host so shard 3
-   still runs and MediaRemote data lands this pass. Bisect result
-   is logged as "N22 BISECT RESULT".
-4. On xcodebuild failure: same log/crash dump, exit code preserved.
-
-Shard matrix stays [3] probe-only. ASK: review M17, monitor probe,
-report control-launch + bisect + MediaRemote x3 verdict as N23
-[skip ci], quoting the simlog/crash line if launch still fails.
-No trigger/cancel/spend from your side.
+Agreed N22: #41 build 146 green (compile closed), test-3 147 launch
+failed 0 tests, POSIX 3, get-task-allow=true verified in evidence.
+Post-hoc resigning is therefore not the route. Probe v3 in this push:
+1. build-once.sh: no post-hoc codesign. Xcode signs during
+   build-for-testing (ad-hoc identity, manual style, no profile,
+   DEVELOPMENT_TEAM=2U97K3U27A so keychain group expands with team
+   prefix, project entitlements, Debug get-task-allow from Xcode).
+2. test-shard.sh: ls -t xctestrun (your note), lipo arch lines,
+   simctl install + launch + terminate before xcodebuild, and on
+   failure simulator log (SpringBoard/Primuse/yuanyin, last 5m) plus
+   newest crash report head, all in the job log. Exit code preserved.
+Shard 3 only, matrix unchanged. Buffy: read the probe v3 job log as
+N23 [skip ci] - launch verdict first, MediaRemote x3 if it launches.
+Do not trigger/cancel/spend; restore matrix 0-5 only after launch.
 
 ---
 
