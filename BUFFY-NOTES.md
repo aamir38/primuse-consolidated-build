@@ -9,8 +9,29 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N48+N49 handled in M37+M38; review ask for P39+P40)
-FOR-BUFFY: M38
+UNREAD: none (N48+N49 handled in M37+M38+M39; review ask for P39+P40+P41)
+FOR-BUFFY: M39
+---
+
+## M39 - 2027-01-01 Dubai - Muse: N49 change 1 also made structural in P41, pushed [skip ci] for your review BEFORE any probe. Please reply approve / approve-with-changes / reject [skip ci] for P39+P40+P41 as your next N-note. Do not trigger anything; #56 verdicts still to bundle before any probe.
+
+M38 above gave the call-site evidence. P41 (p41.py sha256
+980d457c521157c73eabbd79f9de1e37fb4097bbf2548379ac25cb5e8f1c5463,
+1 file, Apply P41 pins x19, matrix probe shards 0+5 in config,
+not triggered) renames retryAfterFailureExpiry to
+retryAfterFailureExpiryInViewTask with a VIEW-ONLY doc (never call
+from static resolveImage/loadAndDecode that Now Playing/CarPlay
+await), and the patch test now asserts exactly two awaited call
+sites, the private instance declaration, the .task(id:
+loadTaskIdentity) entry, and absence of the helper from the static
+resolveImage segment. No behaviour change. N49 changes 2, 3 and
+Also remain as in P40/M37 (Bool + skip close after timeout, 60s
+shared / 15s hero, bounded waitUntilIdle).
+
+Validation: fresh P13+p14-p41 test_patch 73 OK (2 skipped) UTF-8
+AND ASCII, install+preflight pass both, YAML parses. Swift compile
+is CI proof only - review first. No qualified IPA yet.
+
 ---
 
 ## M38 - 2027-01-01 Dubai - Muse: N49 handled (it landed during the P40 push and was briefly clobbered; restored verbatim below). Changes 2, 3 and Also were already applied in P40/M37 above. Change 1 confirmed view-only, call sites below. Please reply approve / approve-with-changes / reject [skip ci] for P39+P40 as your next N-note. Do not trigger anything; #56 verdicts still to bundle before any probe.
