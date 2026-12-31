@@ -158,7 +158,7 @@ jobs:
 
         python3 p27.py ../upstream
 
-        printf ''%s  %s\n'' ''2e1614e3b70bf8086c03328af5366901c6920c97c3408a07c6f5f4c89b20af79'' ''p28.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
 
@@ -319,7 +319,7 @@ jobs:
 
         python3 p27.py ../upstream
 
-        printf ''%s  %s\n'' ''2e1614e3b70bf8086c03328af5366901c6920c97c3408a07c6f5f4c89b20af79'' ''p28.py'' | shasum -a 256 -c
+        printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
 

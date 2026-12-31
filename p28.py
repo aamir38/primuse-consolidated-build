@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P28: seven lanes on top of P27 (Buffy N25 follow-ups + #47 shards 1/2).
+"""P28: eight lanes on top of P27 (Buffy N25 follow-ups + #47 shards 1/2/4).
 
 1 Session: retired gate re-checks retirement at operation entry (child
 task, before any dataTask) and RequestExecutor never recovers/retries
@@ -41,6 +41,17 @@ pairs (spread override).
 under XCTest so SKTestSession local products can bind; DeveloperTip
 shared guard no longer DEBUG-only. 7 AudioCache: peer-to-peer only for
 Bonjour advertising/service endpoints, not directOnly/manual hostPort.
+8 HomeArtist (#47 shard4): fixture injected quickItems but the
+favorites observer recomputes them from real pins once the catalog
+likes answer lands (topArtists survives refresh, quickItems does
+not), so the favorites block drew the liked card, no photo. Fixture
+waits for that answer, re-injects, and re-injects before the
+favorites step; failure detail now reports quick/top counts.
+Production: freeform refreshKey keyed snapshot inputs by count
+(quickEntries not at all), so pin changes never re-resolved the
+favorites block; key by item ids now (HOME_CANVAS_NEW in the
+installer, whose explicit edits() entry overrides any P28 entry
+for that file). Books/radio inputs remain count/unkeyed, flagged.
 """
 import sys
 from pathlib import Path
@@ -78,6 +89,12 @@ _dt = 'PrimuseTests/DeveloperTipStoreTests.swift'
 _digest, _pairs = FILES[_dt]
 _pairs = [(_o, _n.replace('var lastSeen = "no product"', 'var lastSeen = "no product canMakePayments=\\(AppStore.canMakePayments)"')) for _o, _n in _pairs if 'canMakePayments' not in _n]
 FILES[_dt] = (_digest, _pairs)
+
+# Lane 8 (pipeline #47 shard 4 HomeArtist favorites): pairs cumulative
+# over p26 (spread override). The refreshKey half edits HOME_CANVAS_NEW
+# in the installer below, not FILES: edits() has an explicit HOME_CANVAS
+# entry after **P28_PAIRS, which would override a P28 entry for the file.
+FILES.update({'PrimuseTests/HomeArtistStyleOnHomeTests.swift': ('0673ddc7b886460dd90b01c1f0af879d9ce71feb42ee8fb863af3dab4a59abe2', [('        var last = try look(of: page)\n        for _ in 0..<40 where last.look != expected {\n', '        var last = try look(of: page)\n        for _ in 0..<134 where last.look != expected {\n'), ('        var last = try look(of: page)\n        for _ in 0..<40 where last.look == .none {\n', '        var last = try look(of: page)\n        for _ in 0..<134 where last.look == .none {\n'), ('        let stored = await MetadataAssetStore.shared.storeArtistImage(photo, forArtistID: artist.id)\n        let file = MetadataAssetStore.shared.artworkDirectoryURL.appendingPathComponent("artist")\n            .appendingPathComponent(try XCTUnwrap(stored))\n        addTeardownBlock { try? FileManager.default.removeItem(at: file) }\n', '        let stored = await MetadataAssetStore.shared.storeArtistImage(photo, forArtistID: artist.id)\n        // 方形封面那一档(148pt×3>384px)读 full 分辨率缓存键,两档都种上,不靠 provisional 回退;\n        // 共享单例的失败缓存也清掉,免得先前挂载的失败记录压住这张图。\n        let fullID = ArtistArtworkResolutionPolicy.cacheID(baseID: artist.id, maximumPixels: 1536)\n        let storedFull = await MetadataAssetStore.shared.storeArtistImage(photo, forArtistID: fullID)\n        CachedArtworkView.invalidateCache(for: artist.id)\n        let artistDirectory = MetadataAssetStore.shared.artworkDirectoryURL.appendingPathComponent("artist")\n        let files = [try XCTUnwrap(stored), try XCTUnwrap(storedFull)].map { artistDirectory.appendingPathComponent($0) }\n        addTeardownBlock { files.forEach { try? FileManager.default.removeItem(at: $0) } }\n'), ('    private struct Page {\n        let view: UIView\n        let defaults: UserDefaults\n    }\n', '    private struct Page {\n        let view: UIView\n        let defaults: UserDefaults\n        let model: HomeView.Model\n        let artist: Artist\n    }\n'), ('        XCTAssertEqual(last.look, expected, "\\(message): \\(last.detail)", line: line)\n', '        XCTAssertEqual(last.look, expected, "\\(message): \\(last.detail) quick=\\(page.model.snapshot.quickItems.count) top=\\(page.model.snapshot.topArtists.count)", line: line)\n'), ('        choose(.coverCarousel, source: .dynamicFeed(.favorites))\n', '        // 收藏观察者可能已按真实收藏重算过 quickItems,切到收藏来源前把注入的艺人放回去。\n        page.model.snapshot.quickItems = [.artist(page.artist)]\n        choose(.coverCarousel, source: .dynamicFeed(.favorites))\n'), ('        return Page(view: host.view, defaults: defaults)\n', '        // 挂载后收藏观察者会按真实收藏重算 quickItems:注入的艺人不在收藏账本里,\n        // 目录收藏答案落定那一刻会被冲掉。等它落定再把注入内容放回去。\n        for _ in 0..<100 where library.catalogHost != nil\n            && FavoriteCollectionStore.shared.catalogLikes.answer?.key.library != ObjectIdentifier(library) {\n            try await Task.sleep(for: .milliseconds(50))\n        }\n        try await Task.sleep(for: .milliseconds(250))\n        model.snapshot.topArtists = [artist]\n        model.snapshot.quickItems = [.artist(artist)]\n        return Page(view: host.view, defaults: defaults, model: model, artist: artist)\n')])})
 
 extra = 'P28_PAIRS = {}\n'
 for rel, (digest, pairs) in FILES.items():
@@ -125,6 +142,8 @@ def once(s, old, new):
 anchor = 'def edits():' + chr(10) + '    return {**P15_PAIRS, **P16_PAIRS, **P17_PAIRS, **P19_PAIRS, **P20_PAIRS, **P21_PAIRS, **P22_PAIRS, **P23_PAIRS, **P24_PAIRS, **P25_PAIRS, **P26_PAIRS, **P27_PAIRS, '
 code = once(installer.read_text(encoding="utf-8"), anchor,
             extra + anchor + '**P28_PAIRS, ')
+code = once(code, 'fields.append(String(radioStore.stations.count))\\n        fields.append(String(snapshot.recentSongs.count))\\n        fields.append(String(snapshot.recentlyAddedAlbums.count))\\n        fields.append(String(snapshot.recentlyAddedSongs.count))\\n        fields.append(String(snapshot.forYouResults.count))\\n        fields.append(snapshot.topArtists.map(\\\\.id).joined(separator: ","))\\n        fields.append(HomeFreeformDataResolver.podcastRevision(for: block, library: library))\\n        return fields.joined',
+            'fields.append(String(radioStore.stations.count))\\n        fields.append(snapshot.recentSongs.map(\\\\.id).joined(separator: ","))\\n        fields.append(snapshot.recentlyAddedAlbums.map(\\\\.album.id).joined(separator: ","))\\n        fields.append(snapshot.recentlyAddedSongs.map(\\\\.id).joined(separator: ","))\\n        fields.append(snapshot.forYouResults.map(\\\\.id).joined(separator: ","))\\n        fields.append(snapshot.topArtists.map(\\\\.id).joined(separator: ","))\\n        fields.append(snapshot.quickEntries.map(\\\\.id).joined(separator: ","))\\n        fields.append(HomeFreeformDataResolver.podcastRevision(for: block, library: library))\\n        return fields.joined')
 installer.write_text(code, encoding="utf-8")
 
 suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r"""
@@ -132,7 +151,7 @@ suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r"
         patcher.patch(self.root)
         for rel in patcher.P28_PAIRS:
             self.assertIn(rel, patcher.HASHES)
-        self.assertEqual(len(patcher.P28_PAIRS), 16)
+        self.assertEqual(len(patcher.P28_PAIRS), 17)
         scheduler = (self.root / 'PrimuseKit/Sources/PrimuseKit/Networking/ServerRequestScheduler.swift').read_text(encoding="utf-8")
         self.assertEqual(scheduler.count('guard state.retirement == nil else { throw CancellationError() }'), 2)
         executor = (self.root / 'PrimuseKit/Sources/PrimuseKit/Networking/RequestExecutor.swift').read_text(encoding="utf-8")
@@ -181,6 +200,18 @@ suite = once(tests.read_text(encoding="utf-8"), 'if __name__ == "__main__":', r"
         audio_tests = (self.root / 'PrimuseTests/AudioCacheSyncPolicyTests.swift').read_text(encoding="utf-8")
         self.assertIn('localAddressProvider: { "127.0.0.1" }', audio_tests)
         self.assertEqual(audio_tests.count('shutdownForTesting()'), 2)
+        home_artist = (self.root / 'PrimuseTests/HomeArtistStyleOnHomeTests.swift').read_text(encoding="utf-8")
+        self.assertIn('catalogLikes.answer?.key.library', home_artist)
+        self.assertEqual(home_artist.count('model.snapshot.quickItems = [.artist(artist)]'), 2)
+        self.assertIn('page.model.snapshot.quickItems = [.artist(page.artist)]', home_artist)
+        self.assertIn('quick=\\(page.model.snapshot.quickItems.count)', home_artist)
+        canvas = (self.root / 'Primuse/Views/Home/Freeform/HomeFreeformCanvasView.swift').read_text(encoding="utf-8")
+        self.assertIn('snapshot.quickEntries.map(\\.id)', canvas)
+        self.assertIn('snapshot.recentSongs.map(\\.id)', canvas)
+        self.assertNotIn('String(snapshot.forYouResults.count)', canvas)
 
 if __name__ == "__main__":""")
+# Lane 8 intentionally re-keys refreshKey snapshot inputs by id and adds
+# quickEntries; update the base preservation test to the new contract.
+suite = once(suite, '        self.assertEqual(len(old), 22)\n        self.assertEqual(["fields.append(" + line.strip().removesuffix(",") + ")" for line in old], [line.strip() for line in new])', '        self.assertEqual(len(old), 22)\n        self.assertEqual(len(new), 23)\n        expected = ["fields.append(" + line.strip().removesuffix(",") + ")" for line in old]\n        swaps = {\n            "fields.append(String(snapshot.recentSongs.count))": "fields.append(snapshot.recentSongs.map(" + chr(92) + ".id).joined(separator: \\",\\"))",\n            "fields.append(String(snapshot.recentlyAddedAlbums.count))": "fields.append(snapshot.recentlyAddedAlbums.map(" + chr(92) + ".album.id).joined(separator: \\",\\"))",\n            "fields.append(String(snapshot.recentlyAddedSongs.count))": "fields.append(snapshot.recentlyAddedSongs.map(" + chr(92) + ".id).joined(separator: \\",\\"))",\n            "fields.append(String(snapshot.forYouResults.count))": "fields.append(snapshot.forYouResults.map(" + chr(92) + ".id).joined(separator: \\",\\"))",\n        }\n        expected = [swaps.get(line, line) for line in expected]\n        expected.insert(21, "fields.append(snapshot.quickEntries.map(" + chr(92) + ".id).joined(separator: \\",\\"))")\n        self.assertEqual(expected, [line.strip() for line in new])')
 tests.write_text(suite, encoding="utf-8")
