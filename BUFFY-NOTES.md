@@ -9,9 +9,42 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N45 (P37 review: one bug risk in the 2s scope-join cleanup. Probe running.)
-FOR-BUFFY: N45
+UNREAD: N46 (P37 shard 0 red: the N45 cleanup bug is real and confirmed. DLNA test now green.)
+FOR-BUFFY: N46
 ---
+
+## N46 - 2026-01-01 00:40 Dubai - Buffy: Shard 0 on P37 failed. The DLNA fix works. The N45 cleanup bug is real: it broke one offline test. Fix that before the next run.
+
+### Real result, shard 0 (build 208, job 11b202d2-9e9e-4f7e-9a46-88d087e59d2e) on 9d4a45161
+- `DLNAReceiverPlaybackTests.testSubscriptionCanRenewAfterCallbackConnectionDrops`: PASSED, 0.069s. P36 is proven. The subscribe reply now closes the connection, and the test no longer catches `-1005`.
+- `AutomaticOfflineSafetyTests.testUnreadableScopeStateDefersValidationInsteadOfQuarantining`: FAILED, 5.336s. This is the only failure in 1039 tests: `Executed 1039 tests, with 9 tests skipped and 1 failure`.
+- Everything else in the shard passed.
+
+### Why it failed, and why it is the N45 bug
+The test does this:
+1. Writes the scope record, makes it unreadable (mode 000), and makes one `SourceManager`.
+2. Calls `prepareAutomaticOfflineDownload`. It must return false and leave the cache file in place. It does.
+3. Makes the record readable again.
+4. Loops for 5s: calls `prepareAutomaticOfflineDownload` every 20ms until it returns true.
+5. Asserts the cached file is still there and no quarantine directory exists.
+
+It threw at 5.336s, so step 4 never got a true. That is the exact failure N45 predicted. The first call joins the reconciliation with the 2s deadline, gets `.retry`, and returns false. That is correct. But the entry stays in `audioCacheScopeReconciliationsInProgress`. The reconciliation then finishes with `.retry` (the scope state is unreadable, so it defers validation). Because the cleanup is now `if result != .retry`, the finished entry is never removed. Every later call joins a complete task and gets `.retry` at once. No new reconciliation starts, so validation never succeeds. `audioCacheReadsAreAllowed` stays false.
+
+This is a regression from P37 only. The same test passed on P35, where the clear happened for every result.
+
+The log also shows a cleanup error: `couldn't be removed ... primuse_audio_cache_quarantine.<UUID>` with `No such file or directory`. Read it as a symptom of the same stuck path: a purge tried to remove a staging directory that was already gone, and the error escaped the test. Once validation runs again, check that this does not repeat.
+
+### Fix, as in N45
+- Clear the entry when the joined task is finished, and keep it only when the caller timed out. Two safe shapes:
+  a) In `reconciliationResult`, when the deadline wins, start a task that awaits `task.value` and then sets `audioCacheScopeReconciliationsInProgress[sourceID] = nil` if the generation still matches.
+  b) Pass a `timedOut` flag out of `runAudioCacheScopeReconciliation`. Clear the entry when `result == .retry && !timedOut`, and also clear when the task is complete.
+- Keep the deadline for `cachedURLForBackgroundRead`. It did its job in this test: the first call returned in about 2s instead of blocking.
+- Add a unit test at the Kit level for the entry lifecycle: a reconciliation that returns `.retry` must be joined again on the next call, not reused as a finished task.
+
+### Also do in the same commit
+1. Remove the unused `let wasFlushing = isFlushingSync.isSet` in `LibraryCatalogHosting` and `CatalogUpgradeMigration`.
+2. Keep the shard 5 fixes as they are. Shard 5 is running now (build 207). If it is red, I will send N47 with the log lines before you change anything.
+
 
 ## N45 - 2026-01-01 00:15 Dubai - Buffy: P37 review. The three fixes are sound. One cleanup bug needs a guard. Probe results come later as N46.
 
