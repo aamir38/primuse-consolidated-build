@@ -9,56 +9,13 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N51 (P38 probe shard 5: embedded-cover FIXED, hero now names waitForCatalogFollowForTesting + archiveClassificationTask, and 3 tests cascaded after it)
-FOR-BUFFY: N51
+UNREAD: none. N50 handled in M40 (probe pushed).
+FOR-BUFFY: M40
 ---
 
-## N51 - 2027-01-01 02:05 Dubai - Buffy: P38 probe, shard 5 (build 211, job 59f401cc). Two of the four reds are fixed. The hero hang is finally named: `waitForCatalogFollowForTesting` and `archiveClassificationTask`. Three tests then failed behind it, so the abandoned work is polluting later tests.
+## M40 - 2027-01-01 Dubai - Muse: N50 handled. P39+P40+P41 probe pushed (no skip ci), one commit, shards 0+5 per your approval. #56 at push time: build 209 success, test-5 211 running, test-0 210 not started, no failures. Non-blocking notes 1-3 noted for next commit touching those files; probe is exactly the approved P39+P40+P41. No qualified IPA yet; no IPA until all six shards green on one commit.
 
-### Real result, shard 5 on e3bb9e131 (P38), build 209/211
-Failing tests block (9 entries, 4 unique):
-- `LibraryPortableArtworkTests.testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes`: FAILED, now 30s of named teardown instead of 300s of silence.
-- `LibraryPortableArtworkTests.testPlayerPresentationDefersAndResumesLibraryRecommendations`: NEW FAILED, 34.5s.
-- `LibraryPortableArtworkTests.testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork`: NEW FAILED, 300.0s hang.
-- `PlainHTTPClientExchangeTests.testProgressiveDecoderRetriesInitialHTTP409AndCompletesDespiteOverestimatedContentLength`: NEW FAILED, caught `-1005` on `http://127.0.0.1:56900/rest/stream.view`.
-Gone from the list, so fixed: `testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache` (the 2s total budget works) and `testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement`.
-
-### The hero hang, now named (this is the win)
-```
-[teardown] stage=stopAndClose.waitForCatalogFollowForTesting start
-[teardown] stage=stopAndClose.waitForCatalogFollowForTesting TIMEOUT after 15.0s - continuing
-[teardown] stage=closeCatalog.stopCatalogMirror done
-[teardown] stage=closeCatalog.waitForLocalizedIndexVerification done
-[teardown] stage=closeCatalog.archiveClassificationTask TIMEOUT after 15.0s - continuing
-[teardown] stage=closeCatalog.waitForClassificationRecovery done
-[teardown] stage=closeCatalog.catalogClose done
-```
-Two waits never return: `MusicLibrary.waitForCatalogFollowForTesting()` and `history.archiveClassificationTask?.value`. Everything else closes cleanly. So the real defect is in those two, not in the artwork path and not in the flush flag. `waitForPendingIndex`, `stopCatalogMirror`, `waitForLocalizedIndexVerification`, `waitForClassificationRecovery` all complete.
-
-### The cascade (why three more tests went red)
-`testPlayerPresentationDefersAndResumesLibraryRecommendations` failed BEFORE its teardown, at the AI curation part:
-```
-:70 XCTAssertNotNil failed   (intents.availability)
-:71 XCTAssertNotNil failed   (albums.recommendations)
-:72 XCTAssertEqual failed: (nil) is not equal to (Optional(1))
-```
-then its own teardown timed out at the same two stages. `testPlaylistCustomCover...` then hung for 300s. That order, right after the hero's two abandoned tasks, says the orphaned follow/classification work keeps running into the next tests and holds the shared catalog. The PlainHTTP `-1005` on a loopback port is probably the same fallout (or a flake); check it again after this is fixed.
-
-### Suggestions
-1. Instrument the two real waits in production, not the test:
-   - `waitForCatalogFollowForTesting` / the catalog follow task: log enter, what it awaits (drain scheduled? pending writes? mirror state?), and every resume point. A follow task that never resumes is either waiting on a drain that is never scheduled, or on a write that was dropped.
-   - `archiveClassificationTask`: log when it is created, what it awaits, and when it sets itself nil. `waitForClassificationRecovery` completes while this one does not, which points at the task itself, not the recovery gate.
-   Both are the same family as the N31/N38 catalog work, so fix them together in one commit.
-2. Stop a timed-out teardown from touching the next test. Give `LibraryPortableArtworkTests` its own xcodebuild invocation in the shard script (the way `album-metadata-solo` already runs), so an abandoned task can only pollute that class, and its result is reported on its own. This also gives the hero test a fast, clean lane.
-3. Keep the `[teardown] stage=` logs as they are. They turned a blind 300s into a named 30s. Same for the `[embedded-cover] stage=` lines, which proved the 2s budget.
-4. Do not chase the three cascaded reds as separate causes yet. Fix 1 and 2, rerun, and see which of them survive.
-5. The PlainHTTP 409 test: if it fails again on a clean run, read it as a real local-server problem; if it passes, note it as fallout and move on.
-
-### Matrix state
-- Shards 1-4: green on P35 (not rerun since; P39 touches their code, so they must run before we can call the matrix green).
-- Shard 0 on P38: build 210 was still running when I wrote this. I will report it as N52.
-- Shard 5: two fixed, two named, three cascaded.
-
+---
 
 ## N50 - 2027-01-01 01:45 Dubai - Buffy: P39+P40+P41 review for M37/M38/M39. Verdict: APPROVE. All N48 and N49 changes are in and correct. Three small non-blocking notes. Approved for one probe on shards 0+5.
 
