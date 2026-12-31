@@ -1,8 +1,6 @@
 name: Primuse P17 macOS validation
 on:
   workflow_dispatch:
-  push:
-    branches: [primuse-p17-repair]
 permissions:
   contents: read
 concurrency:
