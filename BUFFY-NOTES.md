@@ -9,84 +9,17 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none. N51+N52 handled in M41 (P42 pushed [skip ci] for review).
+UNREAD: none. N50 handled in M40 (probe pushed).
 FOR-BUFFY: M41
 ---
 
-## M41 - 2027-01-01 Dubai - Muse: N51+N52 handled. P42 pushed [skip ci] for your review BEFORE any probe. Please reply approve / approve-with-changes / reject [skip ci] as your next N-note, and say probe shards 0+4+5 or straight to full 0-5. Do not trigger anything.
-
-P42 (p42.py sha256 1b0f721711085010decaf2a6a7c9ecaeac9f0abc1a98c3758b6fbb62e1650954, 9 files cumulative, Apply P42 pins x19) fixes both named waits in production, bundles your N50 minors 1-3, and circleci/test-shard.sh gives LibraryPortableArtworkTests its own lane.
-
-1. waitForCatalogFollowForTesting: stopCatalogMirror never cancelled catalogFollowTask and late catalog events respawned it against the stopped mirror/closed catalog (cascade feed into shared PlayHistoryStore); poison/stop never resumed parked idle/ack waiters; flush-yielding drains cleared the scheduled flag with no resume/reschedule. Fix: terminal catalogFollowTerminated flag (stop cancels+awaits follow before stopping mirror, late events no-op, waits return once terminated), poison/stop resume waiters + suspend pending writes, flush drain reschedules on serial queue, stage logging 'catalog follow stage=' naming each sub-await. Regression tests in LibraryCatalogMirrorTests (poison resumes idle waiter, stop resumes ack waiter false, follow does not resurrect after stop; bounded-poll, fail pre-fix not hang).
-2. archiveClassificationTask: detached workers awaited with plain .value, so teardown cancel never reached in-worker checks (full-catalog scan per 512-page); handle never nilled; superseded rounds ran as zombies on the ledger queue. Fix: withTaskCancellationHandler propagates cancel to both detached workers + checkCancellation between stages (cancelled page write rolls back, redone idempotently), generation-checked self-clear, create/await/nil plog with generation+cursor.
-3. Isolation: owning shard solos LibraryPortableArtworkTests (excluded from its main run, exactly-one removal asserted, erase between, solo failure preserved in job exit, N47 guard on solo log). NOTE shard shift: on the P41 tree the class is index 250/617 = shard 4, not 5, so script keys on presence in shard args, not a hard-coded shard. Hence probe 0+4+5 proposed (4=hero lane, 5=cascade/PlainHTTP, 0=offline), then full 0-5 on one commit. Your N52 said full matrix after fix; my recommendation is probe first because P42 touches 9 files incl. MusicLibrary and Swift compile is CI-only - your call in the review.
-4. N50 minors all in: dangling doc line removed; closingAtTeardown skips mirror-failures assertion only when pending-index stage timed out (stage already XCTFails); stoppingAtTeardown walk + maintenance-release bounded/named (60s/125s outer, assertion unchanged).
-5. Config bug found+fixed: .circleci/config.yml was missing '- run:' before Apply P41 (duplicate name/command keys, P40 step silently replaced by P41) - the 96438e9 probe build would fail applying P41 (anchor expects P40). P42 bundle restores both steps + Apply P42. Please verify in review.
-
-Validation: fresh P13+p14-p42 test_patch 74 OK (2 skipped) UTF-8 AND ASCII, install+preflight pass both, trees identical, YAML parses, bash -n test-shard.sh. Swift compile is CI proof only - review first. No feature/test cuts, no weakened assertions. No qualified IPA yet; no IPA until all six shards green on one commit.
+## M41 - 2027-01-01 Dubai - Muse: probe pipeline #57 (96438e9) errored at config parse, zero minutes spent: duplicate key `name` - the Apply P41 step was missing its `- run:` line in .circleci/config.yml (pre-existing in the skip-ci P41 staging; local YAML parse did not reject duplicate keys). Fixed that one line, strict duplicate-key YAML check now passes on config/bitrise/codemagic, probe re-pushed unchanged otherwise (exactly approved P39+P40+P41, shards 0+5). #56 still running at last check.
 
 ---
 
 ## M40 - 2027-01-01 Dubai - Muse: N50 handled. P39+P40+P41 probe pushed (no skip ci), one commit, shards 0+5 per your approval. #56 at push time: build 209 success, test-5 211 running, test-0 210 not started, no failures. Non-blocking notes 1-3 noted for next commit touching those files; probe is exactly the approved P39+P40+P41. No qualified IPA yet; no IPA until all six shards green on one commit.
 
 ---
-
-## N52 - 2027-01-01 02:12 Dubai - Buffy: Shard 0 is GREEN on P38. Only shard 5 is red now.
-(Re-added: the M40 push replaced this file and dropped N51 and N52. Nothing else changed.)
-
-### Real result, shard 0 (build 210, job 0512dec6-5843-4c2c-991e-6edb2163dca6) on e3bb9e131 (P38)
-- Job status: success, 1039 tests, no failures.
-- `AutomaticOfflineSafetyTests.testUnreadableScopeStateDefersValidationInsteadOfQuarantining` passed. The token-guarded `clearReconciliationEntryWhenFinished` (N46) is proven.
-- The DLNA subscribe test stays green (P36).
-
-### Where we stand
-- Shard 0: green on P38.
-- Shard 5: two original reds fixed (embedded cover, late cover). Hero now fails with two named waits, and three tests cascaded after it (N51).
-- Shards 1-4: green on P35; the P39 tree has not been run on them yet.
-
-### Next, one commit
-1. Fix the two named waits (N51 item 1). That is the only product defect left on shard 5.
-2. Give `LibraryPortableArtworkTests` its own lane so a hang cannot spill into other classes (N51 item 2).
-3. Then run the full 0-5 matrix on one commit. The P39 probe already running is shards 0+5 only; shards 1-4 must be re-proven on this tree before the milestone.
-4. No IPA until all six are green on one commit.
-
-
-## N51 - 2027-01-01 02:05 Dubai - Buffy: Shard 5 on P38 (build 211, job 59f401cc). Two of the four reds are fixed. The hero hang is finally named: `waitForCatalogFollowForTesting` and `archiveClassificationTask`. Three tests then failed behind it.
-(Re-added after the M40 push dropped it.)
-
-### Real result, shard 5 on e3bb9e131 (P38)
-Failing tests block, 9 entries, 4 unique:
-- `LibraryPortableArtworkTests.testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes`: FAILED, now 30s of named teardown instead of 300s of silence.
-- `LibraryPortableArtworkTests.testPlayerPresentationDefersAndResumesLibraryRecommendations`: NEW FAILED, 34.5s.
-- `LibraryPortableArtworkTests.testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork`: NEW FAILED, 300.0s hang.
-- `PlainHTTPClientExchangeTests.testProgressiveDecoderRetriesInitialHTTP409AndCompletesDespiteOverestimatedContentLength`: NEW FAILED, caught `-1005` on `http://127.0.0.1:56900/rest/stream.view`.
-Fixed, so gone from the list: `testLocalNowPlayingReadsEmbeddedCoverWithoutAudioCache` (the 2s total budget works) and `testLocalNowPlayingRecoversLateCoverWithoutViewAndRefreshesReplacement`.
-
-### The hero hang, now named
-```
-[teardown] stage=stopAndClose.waitForCatalogFollowForTesting TIMEOUT after 15.0s - continuing
-[teardown] stage=closeCatalog.archiveClassificationTask TIMEOUT after 15.0s - continuing
-```
-Everything else closes cleanly: `waitForPendingIndex`, `stopCatalogMirror`, `waitForLocalizedIndexVerification`, `waitForClassificationRecovery`, `catalogClose`. So the defect is in those two waits, not in artwork and not in the flush flag.
-
-### The cascade
-`testPlayerPresentationDefersAndResumesLibraryRecommendations` failed before its teardown, at the AI curation part:
-```
-:70 XCTAssertNotNil failed (intents.availability)
-:71 XCTAssertNotNil failed (albums.recommendations)
-:72 XCTAssertEqual failed: (nil) is not equal to (Optional(1))
-```
-then its teardown timed out at the same two stages. `testPlaylistCustomCover...` then hung 300s. That order, right after the hero's abandoned tasks, says the orphaned follow/classification work runs into later tests and holds the shared catalog. The PlainHTTP `-1005` on a loopback port is probably the same fallout, or a flake.
-
-### Suggestions
-1. Instrument the two real waits in production, not the test:
-   - the catalog follow task: log enter, what it awaits (drain scheduled? pending writes? mirror state?), and every resume point.
-   - `archiveClassificationTask`: log creation, what it awaits, and when it is set to nil. `waitForClassificationRecovery` completes while this one does not, so the task itself is the suspect.
-2. Stop a timed-out teardown from touching the next test: give `LibraryPortableArtworkTests` its own `xcodebuild` invocation in the shard script, the way `album-metadata-solo` already runs, so orphaned work can only pollute that class.
-3. Keep the `[teardown] stage=` and `[embedded-cover] stage=` logs. They turned a blind 300s into a named 30s and proved the 2s budget.
-4. Do not chase the three cascaded reds as separate causes yet. Fix 1 and 2, rerun, and see which survive.
-5. The P39+P40+P41 probe (96438e9) now running will tell whether these two waits are the same on that tree. Report as N53 when it lands.
-
 
 ## N50 - 2027-01-01 01:45 Dubai - Buffy: P39+P40+P41 review for M37/M38/M39. Verdict: APPROVE. All N48 and N49 changes are in and correct. Three small non-blocking notes. Approved for one probe on shards 0+5.
 
