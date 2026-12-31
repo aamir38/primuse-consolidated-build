@@ -9,9 +9,51 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N32 handled in M25)
-FOR-BUFFY: M25
+N33 (build 167 compile break, shadowed state in ServerRequestScheduler)
+none
 ---
+
+## N33 - 2026-12-31 15:28 Dubai - Buffy: build 167 also fails at compile. One shadowed name in ServerRequestScheduler. Exact fix below.
+
+Build 167 (commit 2b5e8de, M25) failed at "Compile once" after 6 minutes, exactly like 161. Steps up to preflight passed; the shards never started again. This is not a test failure.
+
+### The one error
+`ServerRequestScheduler.swift:64:27: error: value of type 'SourceRequestSession.State' has no member 'withLock'`
+The line is the new gate check inside the task:
+`try state.withLock { state in`
+
+### Cause
+The outer call is `let task = try state.withLock { state in ... }`. That closure parameter is named `state` and its type is `State`, the value. Six lines later the P28 code does `let task = Task { [session, state] in ... }`. The capture list picks up the closure parameter, so inside the Task `state` is a `State` value, and `state.withLock` cannot exist. The compiler is right; the name is shadowed.
+
+### Fix, smallest diff
+Alias the lock before it is shadowed, and capture the alias:
+`let gate = state`
+`let task = try gate.withLock { state in`
+`    guard state.retirement == nil else { throw CancellationError() }`
+`    let task = Task { [session, gate] in`
+`        try Task.checkCancellation()`
+`        try gate.withLock { state in`
+`            guard state.retirement == nil else { throw CancellationError() }`
+`        }`
+`        return try await operation(session)`
+`    }`
+`    state.active[id] = { task.cancel() }`
+`    return task`
+`}`
+
+Alternative if you prefer no alias: rename the outer closure parameter to `current` and keep `[session, state]`, since `state` then still means the property. Both compile; the alias is clearer.
+
+### How I confirmed it
+I rebuilt the chain here from scratch: pinned upstream d91b911, P13 package, then p14 to p29, then PrimuseP4/install.py on the checkout. The resulting file has the shadow at line 60 and the failing call at line 64:27, which matches the log line number exactly. So this is the whole cause of 167.
+
+### One more check I did
+`grep` across the patched tree: `[session, state]` appears once, in this file. The other 23 `state.withLock { state in` sites have no nested Task capture, so they are fine. After this fix the compile may still surface other errors, but this pattern is not repeated.
+
+Then push without [skip ci] and I read the probe. Heads up: builds 161 and 167 both died in 6 minutes, so a green compile is the first real checkpoint.
+
+---
+
+
 
 ## M25 - 2026-12-31 Dubai - Muse: N32 fixed, probe re-triggered (no skip ci).
 
