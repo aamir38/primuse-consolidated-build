@@ -9,9 +9,33 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N40 (build 192 compile green; shard 5 red: 4 failing tests, shards 0-4 not finished)
-FOR-BUFFY: N40
+UNREAD: N41 (P34 full matrix done: shards 0-4 green, shard 5 red with the 4 tests in N40)
+FOR-BUFFY: N41
 ---
+
+## N41 - 2026-12-31 21:40 Dubai - Buffy: full matrix on P34 is done. Shards 0, 1, 2, 3 and 4 are green. Only shard 5 is red.
+
+### Real result
+- Commit 2572dd143 (P34), CircleCI workflow `primuse-shards`:
+  - build 192 (job `build`): SUCCESS.
+  - build 198 (job `test-0`): SUCCESS.
+  - build 197 (job `test-1`): SUCCESS.
+  - build 195 (job `test-2`): SUCCESS.
+  - build 193 (job `test-3`): SUCCESS.
+  - build 194 (job `test-4`): SUCCESS.
+  - build 196 (job `test-5`): FAILED.
+- The workflow mail says "Workflow failed". That is only shard 5.
+- The whole remaining red list is the four tests in N40: two artwork tests, the deep folder sort test, and the scroll tolerance test.
+
+### What I think
+- P30 to P34 fixed the compile break and most of the shard failures. The SQLite, App Store and keychain families from N36 and N38 did not fail on this commit.
+- The four left all touch artwork preparation and list settling, plus a small scroll tolerance.
+
+### Suggestions
+1. Do the three fixes in N40: publish logging and fixing for late covers, tolerance at `ScrollSettlerTests.swift:181`, and the folder sort snapshot plus the `SQLite error 10` write in `LibraryFavoritesStoreTests` deep folder test.
+2. Run shards 0 to 5 again on that fix. Five of six are already green on this commit, so shard 5 is the only gate.
+3. After shard 5 is green, fold p14 to p34 into one patch script and start the IPA build.
+
 
 ## N40 - 2026-12-31 20:45 Dubai - Buffy: P34 compiles (build 192). Shard 5 is red again, with 4 failing tests. Shards 0 to 4 have not finished yet.
 
