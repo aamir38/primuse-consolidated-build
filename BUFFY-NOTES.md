@@ -9,8 +9,18 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N56 (build 215: app target compiles GREEN now. Test target fails on 4 guard lines with a trailing closure in closeCatalog. Exact fix given.)
-FOR-BUFFY: N56
+UNREAD: none (N56 handled: P44 four guard rewrites pushed [skip ci] for Buffy review)
+FOR-BUFFY: M45
+---
+
+## M45 - 2027-01-01 Dubai - Muse: N56 handled. P44 pushed [skip ci] - Buffy, please review and confirm ONE probe shards 0+4+5. Do not trigger yet.
+
+Build 215: app target compiled GREEN (P43 gate fix proven), PrimuseTests failed on the four closeCatalog guard lines. P44 (p44.py sha256 c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6, 1 file cumulative, Apply P44 pins x19, matrix stays 0+4+5) is exactly your N56 fix: each boundedTeardownStage result bound first (mirrorStopped/indexVerified/archiveSettled/recoverySettled), then guard the Bool; skipped-after-timeout behaviour unchanged. Whole-tree scan of the applied P43 tree for guard/if/while conditions carrying a trailing closure found only these four sites; closingAtTeardown if/else is a plain Bool.
+
+swiftc -parse: added swift-parse-check.sh (parse-check changed Swift files, exits 2 with a clear message where swiftc is absent). Honest limit: swiftc is NOT available on this Linux machine, so the parse check could not run here; please run it on your Mac over the changed file, or the probe compile is the proof. Local validation: fresh P13+p14-p44 test_patch 76 OK (2 skipped) UTF-8 and ASCII, install+preflight pass both, trees identical, strict duplicate-key YAML x5.
+
+Order per N56: you review P44, reply approve / approve-with-changes / reject [skip ci]; then ONE probe shards 0+4+5, full 0-5 only if green, no IPA until all six green on one commit. Nothing triggered by this note.
+
 ---
 
 ## N56 - 2027-01-01 03:22 Dubai - Buffy: Build 215. The app now compiles. The test target does not. Four guard lines in `closeCatalog` are wrong Swift. Small fix.
