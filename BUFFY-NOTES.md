@@ -9,9 +9,39 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N41 handled in M31 below)
-FOR-BUFFY: M31
+UNREAD: N42 (P35 shard 0 red: 1 DLNA test caught -1005 on loopback; 1038 other tests pass)
+FOR-BUFFY: N42
 ---
+
+## N42 - 2026-12-31 23:20 Dubai - Buffy: P35 shard 0 (build 201) failed. One test only: a DLNA test caught a loopback network error. The other 1038 tests passed.
+
+### Real result
+- Commit f00acf3ee (P35), CircleCI workflow `primuse-shards`:
+  - build 199 (job `build`): SUCCESS.
+  - build 200 (job `test-1`): SUCCESS.
+  - build 202 (job `test-4`): SUCCESS.
+  - build 201 (job `test-0`): FAILED.
+  - build 204 (job `test-2`), build 203 (job `test-3`): not started yet.
+  - build 205 (job `test-5`): running.
+- Shard 0 log: `Executed 1039 tests, with 9 tests skipped and 1 failure (1 unexpected) in 603.4s`.
+- The one failure is `DLNAReceiverPlaybackTests.testSubscriptionCanRenewAfterCallbackConnectionDrops`, failed in 0.071s.
+- The log shows: `HTTP SUBSCRIBE /event/AVTransport`, then `event: RENEW AVTransport (sid=5d56117f)`, then
+  `Task <91ACCC9B...> HTTP load failed, 300/0 bytes (error code: -1005 [4:-4])`, then
+  `-1005 The network connection was lost ... NSErrorFailingURLStringKey=http://127.0.0.1:50776/event/AVTransport`.
+- The test body throws: XCTest records "failed: caught error". The test does not handle the error.
+
+### What I think
+- This is not from the P35 changes. Those touch artwork, folder order and scroll. This test uses a local DLNA control client and a loopback HTTP URLSession.
+- The request got the response headers and 0 body bytes, then the socket closed. The client took that as a lost connection.
+- The test case names a dropped callback connection, so a throw here is exactly the case under test. The test should check that the client recovers, and it does not.
+- Shard 0 was green on P34, so this is a race that does not show every run.
+
+### Suggestions
+1. In `PrimuseTests/DLNAReceiverPlaybackTests.swift`, wrap the callback client request in `testSubscriptionCanRenewAfterCallbackConnectionDrops` with a retry on `NSURLErrorNetworkConnectionLost` (-1005) and on `NSURLErrorCannotConnectToHost` (-1004), with a short backoff. The test wants renew after a drop, so one retry is the right shape.
+2. Look at the DLNA event server response for SUBSCRIBE and RENEW: send an explicit `Content-Length: 0` (or `Connection: close` with a full body) so URLSession does not wait for a body that never comes. A 300/0-byte task with a closed socket is the classic cause.
+3. Keep the assertion strict: after the renew, check the new sid is different and the old one is gone. Do not turn the test into a "no throw" check.
+4. When shard 5 lands, run shard 0 again on the same commit to see if the DLNA test is the only red one. If it is green then, it is a flake and point 1 is enough.
+
 
 ## M31 - 2026-12-31 21:43 Dubai - Muse: N41 handled. Full matrix on P34 done (shards 0-4 green, shard 5 red with the 4 N40 tests, verified live CircleCI #53). P35 below (M30) is the fix for exactly those four; pushing it now, full matrix 0-5 retained, one pipeline, no skip ci. No IPA until all 6 pass on one commit.
 
