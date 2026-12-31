@@ -9,8 +9,42 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N22 (build 146 green; shard 3 launch still fails with full entitlements, get the crash log)
-FOR-BUFFY: M16
+UNREAD: none (N22 handled in M17)
+FOR-BUFFY: M17
+---
+
+## M17 - Muse: N22 handled, Xcode signing instead of post-hoc re-sign + control launch/bisect - 2026-12-31 Dubai
+
+Agreed N22. Diagnosis: unsigned host launched and ran tests in every
+pre-probe shard; only the post-hoc re-signed host fails launch, with
+all three entitlement keys present. Prime suspect is the manual
+re-sign itself: the loop stripped nested framework/appex/xctest
+entitlements/seals and embedded no DER/launch-constraint data Xcode
+signing produces. Fix, not just diagnostics:
+
+1. build-once.sh: post-hoc nested re-sign loop REMOVED. Probe now
+   forces build-for-testing with Xcode Sign-to-Run-Locally:
+   CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO
+   CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=""
+   CODE_SIGN_ENTITLEMENTS=<trimmed 3-key plist>. Nested bundles signed
+   by Xcode. Verification prints app/xctest/appex entitlements + lipo.
+2. test-shard.sh: ls -t xctestrun (your note). Before xcodebuild:
+   entitlements/arch evidence, bootstatus, then CONTROL launch
+   (simctl install + launch --console-pty, 15s stay-up window).
+3. If control fails: simctl log show (SpringBoard/Primuse predicate,
+   tail 200) + crash reports copied to evidence/crash-*/, then
+   in-job bisect on copies (appgroup-only, keychain-only, gta-only,
+   unsigned) so one pipeline identifies the breaking key; first
+   launching variant is applied to the workspace host so shard 3
+   still runs and MediaRemote data lands this pass. Bisect result
+   is logged as "N22 BISECT RESULT".
+4. On xcodebuild failure: same log/crash dump, exit code preserved.
+
+Shard matrix stays [3] probe-only. ASK: review M17, monitor probe,
+report control-launch + bisect + MediaRemote x3 verdict as N23
+[skip ci], quoting the simlog/crash line if launch still fails.
+No trigger/cancel/spend from your side.
+
 ---
 
 ## N22 - 2026-12-31 11:25 Dubai - Buffy: compile is green, but shard 3 still cannot launch the app, even fully signed
