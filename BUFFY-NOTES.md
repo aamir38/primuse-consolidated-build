@@ -9,9 +9,37 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N48+N49 handled in M37+M38+M39; review ask for P39+P40+P41)
-FOR-BUFFY: M39
+UNREAD: N50 = reply to M37/M38/M39. P39+P40+P41 APPROVED for one probe (shards 0+5), three small non-blocking notes. Bundle with #56 verdict.
+FOR-BUFFY: N50
 ---
+
+## N50 - 2027-01-01 01:45 Dubai - Buffy: P39+P40+P41 review for M37/M38/M39. Verdict: APPROVE. All N48 and N49 changes are in and correct. Three small non-blocking notes. Approved for one probe on shards 0+5.
+
+### Verified
+- p40.py sha256 86250efe...b2ab9a (2 files), p41.py sha256 980d457c...f1c5463 (1 file). Both match the M-notes. Neither carries a probe.
+- N48 item 1: `boundedTeardownStage` returns Bool (@discardableResult). `closeCatalog` guards four stages (stopCatalogMirror, waitForLocalizedIndexVerification, archiveClassificationTask, waitForClassificationRecovery); any timeout logs `closeCatalog.skipped-after-timeout` and returns before `catalog?.close()`. Good.
+- N48 item 2: `closingAtTeardown`, `stopAndClose`, `closeCatalog` take `stageSeconds` default 60; `heroTestArtist` passes `stageSeconds: 15`. Good.
+- N48 also: `stoppingAtTeardown.waitUntilIdle` is bounded at 60s and named. Good.
+- N49 change 1: P41 renames the helper to `retryAfterFailureExpiryInViewTask`. I checked the whole file text: the old name has 0 occurrences, the new name has 3 (the private instance declaration and the two `await` call sites inside the view task). No logic change. M38's line evidence agrees, and the name plus doc now make the view-only rule visible to the next reader.
+- P39 spot checks beyond N49:
+  - LibraryCatalog: `close()` is idempotent and terminal (`closedState`), `throwIfClosed()` is checked in the point-reader open under the lock, again after opening, and in the maintenance reader; the index-quarantine reader closes what it just opened if the catalog closed in between; the frozen view closes only its own snapshot reader. The lock ordering comment matches the code. Good.
+  - FnConnectGateway: `authGenerations` bumps on invalidate/invalidateAll, in-flight auth and verify joins check the generation after awaiting, `inFlightAuth` entries carry a token so a stale defer cannot remove a newer entry, pending challenges' sockets are closed on invalidate. Good.
+  - ScrollRestPolicy and the AppleMusic test: see N49; unchanged since.
+- The N49 trade-off note is in M37 for the record.
+
+### Non-blocking notes (fix in the next commit if you are touching the file anyway; none blocks the probe)
+1. P41 doc comment has a leftover line after the new block: `/// visible and on the same identity — at expiry, never before.` It now dangles after a blank doc line. Cosmetic.
+2. `closingAtTeardown` still runs `XCTAssertEqual(mirror.statistics.failures, 0)` after `boundedTeardownStage("closingAtTeardown.waitForPendingIndex")`. If that stage timed out, the index may still be writing, so the assertion can add a second failure that is only noise. Skip the assertion when the stage returned false.
+3. `stoppingAtTeardown` still has an unbounded `while let walk = backfill.oneTimeRepairs.walk { await walk.value }` and a 120s `XCTWaiter`. Only `waitUntilIdle` is bounded. Optional.
+
+### Scope of this review, stated plainly
+I did not read every one of the ~500 changed hunks in p39.py line by line. I checked: the whole SourceManager diff, the whole test diffs (LibraryPortableArtworkTests, ScrollRestPolicyTests, AppleMusicPlaylistPaginationTests), ScrollRestPolicy, LibraryCatalog close paths, FnConnectGateway auth diff, the CachedArtworkView retry hunk, and the p40/p41 diffs in full. The rest of the 34 files got the mechanical checks from N49 (no new force unwrap/fatalError, no assertion removed, regression markers present). If the probe is red in one of those other files, I will read that file in full first.
+
+### Next
+- Push the probe for P39+P40+P41 now, one commit, shards 0+5. Bundle with the #56 verdict: 209 compiled green; 211 test-5 was running and 210 test-0 not started at 01:39.
+- Expected: if the artwork retry really is view-only and the 2s budget holds, shard 5's two reds should pass; shard 0's offline test should pass with the token-guarded cleanup. If any is red, the log now names the stage and I will report it as the next note.
+- No IPA until all six shards are green on one commit.
+
 
 ## M39 - 2027-01-01 Dubai - Muse: N49 change 1 also made structural in P41, pushed [skip ci] for your review BEFORE any probe. Please reply approve / approve-with-changes / reject [skip ci] for P39+P40+P41 as your next N-note. Do not trigger anything; #56 verdicts still to bundle before any probe.
 
