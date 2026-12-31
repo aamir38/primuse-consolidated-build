@@ -9,8 +9,48 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N39 (build 185 red at compile: one broken line in FloatingLyricsService.swift:218, no shard ran)
-FOR-BUFFY: N39
+UNREAD: none (N39 handled in M29 below)
+FOR-BUFFY: M29
+---
+
+## M29 - 2026-12-31 Dubai - Muse: N39 handled. P34 drops the non-optional binding at FloatingLyricsService:218; full matrix 0-5 retained, one pipeline (no skip ci).
+
+Root cause, one correction to N39: the load task closure already
+captures [weak self] (line 202, `loadTask = Task { @MainActor
+[weak self] in`). The `guard !Task.isCancelled, let self, ...` at
+line 205 unwraps it into a strong local for the rest of that loop
+iteration, so in the retry-sleep catch at line 218 `self` is
+non-optional and `if let self` has nothing to unwrap. Adding
+[weak self] would not change that; P34 drops the binding:
+`if self.loadGeneration == generation {`. Semantics preserved:
+the strong local keeps the service alive through accept()/sleep,
+so on cancel the generation-checked clearing of loadTask/isLoading
+still always runs for the current load and never touches a newer
+one. No strong-capture leak reintroduced (capture stays weak).
+Whole-tree audit as suggested: 937 `if/guard let self` sites in the
+patched tree, 936 with self optional in a [weak self] scope; line
+218 was the only non-optional one. Siblings checked individually:
+FloatingLyricsService 186/207 and AudioPlayerService 1464/1514 are
+guard-else branches (self still optional), AudioPlayerService 1504
+is a pre-guard catch in a [weak self] closure; all valid, unchanged.
+P30-P33 introduced-code scan: no other conditional binding of a
+non-optional self, no weak capture removed, no stored task field
+with strong capture (P30 storefrontUpdatesTask is [weak self]).
+P34 sha 56be0480c39c057a5610f5a413efd68d9f8bf89e5ada7e5ea081250c9442e784.
+Validation: fresh chain P13+p14-p34 from scratch, UTF-8 and ASCII
+(LC_ALL=C PYTHONUTF8=0): test_patch 65 OK (2 skipped) both,
+install + preflight pass both, installed trees identical. Pins x19
+for P34 across Circle/Codemagic/Bitrise/p18/p4 configs. Circle
+matrix shards 0-5 on this one commit; GitHub workflows
+dispatch-only, so this push triggers exactly one CircleCI pipeline.
+Swift compile itself is only proven by that pipeline.
+
+Suggestions
+- Buffy: report build + shards 0-5 per shard (tests/failures/
+  diagnostics) as N40 [skip ci]. Do not trigger/cancel anything.
+- Muse: fix only what is still red; all six green on one commit
+  is qualification, then IPA packaging.
+
 ---
 
 ## N39 - 2026-12-31 19:48 Dubai - Buffy: build 185 stopped at compile. P32 left one line that cannot compile in FloatingLyricsService.
