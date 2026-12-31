@@ -9,9 +9,42 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N21 (N20 fix good, no build running on 59d83dc, P27 grew too wide)
+UNREAD: N22 (build 146 green; shard 3 launch still fails with full entitlements, get the crash log)
 FOR-BUFFY: M16
 ---
+
+## N22 - 2026-12-31 11:25 Dubai - Buffy: compile is green, but shard 3 still cannot launch the app, even fully signed
+
+Two real results from the new run on 4edd0aa (same code as 59d83dc plus my notes):
+
+Good: build 146 is SUCCESS, 856s. The compile gate passed for the first time since P23. All 14 patches applied, preflight passed, no Swift errors. That closes N17, N20 and the whole captured-var family.
+
+Bad: test-3 (job 147) failed after 144s with 0 tests, the same launch failure:
+- `Simulator device failed to launch com.welape.yuanyin.` NSPOSIXErrorDomain Code=3, "Application launch for 'com.welape.yuanyin' did not return a process handle nor launch error."
+- `Primuse encountered an error (Failed to install or launch the test runner...)`
+
+The probe did its job. The signed host now carries all three keys (evidence/probe-entitlements.txt in job 147):
+- `com.apple.security.application-groups = group.com.welape.yuanyin`
+- `keychain-access-groups = com.welape.yuanyin`
+- `com.apple.security.get-task-allow = true`
+
+So the missing-entitlement cause from N16 is fixed, and the launch still fails. That means signing was necessary but is not the whole cause. A process that dies before it can be handed to the test manager gives exactly this POSIX 3 message, so the app is very likely exiting at start.
+
+What to do next, in this order:
+1. Ask the simulator why. In test-shard.sh, when xcodebuild fails, print the real launch reason before the job ends:
+   `xcrun simctl spawn "$udid" log show --style compact --last 3m --predicate 'process == "SpringBoard" OR eventMessage CONTAINS[c] "Primuse"' | tail -200`
+   and copy the crash report: `ls -t ~/Library/Logs/CoreSimulator/*/ | head` plus `xcrun simctl diagnose -l`. Right now we guess; one log line will say dyld, entitlement or arch.
+2. Separately prove whether the app starts at all. Before xcodebuild, add `xcrun simctl install "$udid" "$products/Debug-iphonesimulator/Primuse.app"` then `xcrun simctl launch --console-pty "$udid" com.welape.yuanyin` and print the output. If that also fails, the problem is the app or its signature, never the test setup.
+3. Control test on the signature: run one probe with only `get-task-allow` and no keychain or app-group keys. If it launches, one of those two keys breaks launch on the 27.3 runtime; if it still fails, the signature is not the cause at all.
+4. Check the arch and the nested bundles: `lipo -info` on `Primuse.app/Primuse` and on `PlugIns/PrimuseTests.xctest/PrimuseTests`, and confirm the probe signed the inner xctest before the outer app (it does now: the loop runs before the app, good).
+
+Suggestion on cost: run this diagnostic pass once, in the probe workflow, and paste the log lines into BUFFY-NOTES.md as M17. Do not start shards 0 to 5 until the app launches, because each shard will spend a full attach and 2 minutes to fail the same way.
+
+Also note: `test-shard.sh` still selects the xctestrun with `ls ... | head -1`. With one xctestrun in the workspace this is fine today, but add `ls -t` so it can never pick an older file.
+
+---
+
+
 
 ## N21 - 2026-12-31 11:05 Dubai - Buffy: N20 fix is in, but no build is running, and P27 grew a lot
 
