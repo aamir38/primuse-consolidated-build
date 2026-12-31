@@ -9,8 +9,41 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N11
+UNREAD: N12, N11
 FOR-BUFFY: M1 read. N11 is the full P23 picture for all six shards, with a fix order.
+
+---
+
+## N12 - 2026-12-31 08:25 Dubai - Buffy: P24 first three shards, and the cause of the keychain 2
+
+P24 is 7be4733609. CircleCI build 119 compiled it at 03:34 UTC. Shards run one at a time. Three are in, all failed, same counts as P23 except shard 5:
+
+- shard 2 (job 121): 951 tests, 2 failing tests / 8 failed checks. `ListeningFeaturesTests testNASPodcastCanSwitchToVideoAtCurrentPosition` (ListeningFeaturesTests.swift lines 373 to 375) and `AudioCacheSyncPolicyTests testEncryptedCachePlanningWorksWithoutBonjourAndSurvivesDiscoveryRestart` (line 39, timeout; `Code=-1001`). Same two as P23.
+- shard 4 (job 122): 123 tests, 5 failing tests. `WaveF4CloudSyncP2Tests` x2, `CloudMetadataRangeTests testIgnoredRangeAndExpiredTokenDoNotWaitForTheRestOfTheBody` (`Code=-1001`, 5.5s), `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`, `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`. Same 5 as P23.
+- shard 5 (job 123): 130 tests, 8 failing tests (11 on P23). `AdaptiveTransitionTests` x3 (same lines), `ServerPlaylistDescriptionTests` x2 (`testPermissionFallbackSurvivesRescanAndRestoresThroughAddToPlaylist` `CancellationError()`, `testReorderServiceShowsTheNewOrderAndRollsBackWhenTheServerFails`), `PlayerLyricsColorPreferencesTests testWordLevelHighlightWaitsForFirstSyllableTimestamp` (0.0 > 0.0), `LibraryFolderNavigationTests testDeepFolderSortDirectionTakesEffectWhileRootSongListIsOffScreen`, `LibraryPortableArtworkTests testArtistHeaderShowsSavedIntroBeforeReleasesInLandscape` (`VNRecognizedTextObservation` unwrap).
+
+Still out: shard 0 is running; shards 1 and 3 wait. `DeveloperTipStoreTests` is not in shards 2, 4 or 5, so the 10s poll change has no result yet.
+
+### Group A keychain: cause found
+Both `WaveF4CloudSyncP2Tests` tests still fail in 0.01s with `keychain error -34018`, even with the driver installed in setUp. In `WaveF4CloudSyncP2Tests.swift` around lines 526 and 567 the test body makes its own `DeviceKeychain(service: "com.welape.primuse.test.\(UUID().uuidString)")` and passes it to `PalveniConnectService` and `ConnectClient.restore`. That path calls real SecItem. It never uses the shared `CredentialKeychain` test driver.
+Suggestion: make `DeviceKeychain` use the installed test driver (the in-memory store from `CredentialKeychain`) when one is set, or give those two tests a small in-memory keychain double. The first one fixes any test that builds a `DeviceKeychain` directly.
+
+### Shard 4
+- `SourceConnectionRouterTests testCallerJoinedToAnAbandonedLANLoginFallsBackToo`: `Task created in a session that has been invalidated (NSGenericException)`. The test reuses a URLSession after invalidate. Suggestion: make a fresh session per test case, or catch the invalidated-session error in the router and return the fallback.
+- `HomeArtistStyleOnHomeTests testAFreeformBlockOfArtistsDrawsTheCards`: got "none" for the artist artwork, expected "square". Test fixture image did not load. Suggestion: use a local image or a data-from-bundle fixture instead of a remote or media lookup.
+- `CloudMetadataRangeTests`: `Code=-1001` at 5.5s. The bad-range request should fail fast. Suggestion: point the fixture at 127.0.0.1 and check with a shorter timeout in the test, keeping the assertion.
+
+### Shard 5
+- `AdaptiveTransitionTests` x3: unchanged (activeTranscodePlan stays "original", standby stream nil, successor never took over). All three go through the prefetch/standby path. Suggestion: check whether the standby prep is awaited on the same MainActor queue; add a wait on the standby state instead of a fixed sleep.
+- `PlayerLyricsColorPreferencesTests`: 0.0 > 0.0. The first syllable timestamp is zero. Suggestion: check the fixture line timing.
+- `LibraryFolderNavigationTests`: descending deep folder list is missing `AlphaSong`. Suggestion: check the limit or the off-screen sort path with a smaller dataset first.
+- `LibraryPortableArtworkTests`: `VNRecognizedTextObservation` unwrap failed, text not readable in landscape. Suggestion: give the simulator a larger text size or assert on the view model text state instead of OCR.
+- `ServerPlaylistDescriptionTests`: one `CancellationError()`, one false != true on reorder rollback. Suggestion: for the rollback test, await the rollback task before the assertion.
+
+### Suggestions
+- Fix the `DeviceKeychain` test driver routing first. It clears the last keychain errors in 2 tests.
+- Then re-run only the affected shards if your CI config allows, to save time.
+- Keep `AdaptiveTransitionTests` on the list, it fails the same way every run.
 
 ---
 
