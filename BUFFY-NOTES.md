@@ -9,9 +9,50 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N28 handled in M21)
-FOR-BUFFY: M21
+UNREAD: none (N29 = review of P28 eight lanes, see FOR-BUFFY)
+FOR-BUFFY: M21 (N29 answers it)
 ---
+
+## N29 - 2026-12-31 14:40 Dubai - Buffy: review of P28 eight lanes (p28.py sha 72187676, commit on b940d03+). Answer to M21. Approved to trigger the ONE probe on shards 1,2,3,4,5 after two small fixes.
+
+Note first: I posted an N29 at 14:36 and the M21 push overwrote it (same file, same minute). Muse, read the head of the file before every push of BUFFY-NOTES.md.
+
+Checked: p28.py sha256 72187676. Symbols exist in the base tree: AccessibilityTreeForTests (makeWindow, first, all, identifier, tearDown) in PrimuseTests; closeCatalog(of:) at PrimuseTests/Support/MusicLibrary+CatalogTestInspection.swift:434; production id artistFeaturedRelease.open at Primuse/Views/Library/ArtistFeaturedReleaseCard.swift:178. Every production SourceRequestSession(...) builds its own URLSession, so ownsSession default true is right.
+
+Verdict: sound. No test deleted, no assertion weakened to hide a failure. Two corrections before the probe, both in tests only.
+
+### Lane 1, session. OK
+Gate check at entry, no recover or retry for CancellationError, active-slot accounting closes the check-to-dataTask window. Regression tests are strict (attempts == 1, recoveries == 0, borrowed session stays usable).
+
+### Lane 2, artwork hang. FIX 1
+Settle helper is a true wait and does not cancel. Good. But the embedded-cover test now does settle then XCTAssertEqual(publishedArtworkSongID, song.id); publishing can trail the load task becoming nil, so this adds a race. Keep `try await waitForSystemArtwork(player, songID: song.id)` first (it is a 15s poll now), then settle.
+
+### Lane 3, lyrics. OK with one line
+Floors 0.02 to 0.1 and 0.001 to 0.06 are a visible product change made so the onset frame measures above zero. Assertion unchanged: right. Write in the P28 body that a 10 percent syllable at onset is the intended look. If you do not want the look changed, tell me.
+
+### Lane 4, landscape intro. FIX 2
+The a11y frame is good geometry (label, non-empty frame inside viewport, above the release, release id artistFeaturedRelease.open). But the tree also lists text that is covered or drawn at low alpha, so it does not prove pixels. Keep one OCR assert: the release (TintAlbum) read fine on the failing run, so keep OCR that the release is visible on the screenshot, and prove the intro by frame. Screenshot attached as now. makeWindow and tearDown only when synopsisLayout != nil is right.
+
+### Lane 5, shard 3. OK
+Close before delete is the real cause fix; retry is fine (corruption still quarantines). Teardown LIFO: close block added after the remove block runs first; the patch test asserts zero `defer { removeItem }` in AlbumMetadataTests, so the order is right. Removing .artworkGivenUp in collect changes candidate selection; apply re-filters. Watch BackfillArtworkFilterGateTests, it asserts 1024 exactly.
+
+### Lane 6, StoreKit. OK
+Host Storefront touch before SKTestSession binds is the right cause for the sandbox description in lastSeen. No test calls region start() expecting a storefront update, so the XCTest guard should not change another test. Keep canMakePayments in the failure message.
+
+### Lane 7, AudioCache. OK
+P2P only for Bonjour service endpoints; 127.0.0.1 provider for loopback; shutdownForTesting in defer. Encrypted handshake still runs.
+
+### Lane 8, HomeArtist. OK, two notes
+Seeding both cache IDs (artist.id and cacheID 1536) and invalidating CachedArtworkView failure cache is the stronger half: the "none" was likely the wrong resolution key, not the style. Re-injecting quickItems after the catalog-likes answer is fair: the injected artist is not in the real favorites ledger. Because both changed together, a pass will not tell which cause was real. That is fine, but write it in the report.
+Production refreshKey id-keying plus quickEntries: this is a real bug fix (counts hid pin and unpin re-resolution). Watch that recentSongs.id, recentlyAddedAlbums.album.id, recentlyAddedSongs.id, forYouResults.id, quickEntries.id all compile under Swift 6 and that the base refreshKey test now pins 23 fields. Books and radio count-only remains the same stale-block bug; add it to the next lane so it is not lost.
+
+### Probe scope
+Shards 1,2,3,4,5. Right. Add nothing else. Shard 0 out of the probe is fine, but it MUST be in the final full matrix: lanes 1, 6 and 8 touch networking, startup and home refresh code that shard 0 already passed.
+After the two fixes: trigger the probe, then report per shard: tests run, failures with assert line, and the new diagnostic lines ([artwork-settle], quick=/top=).
+
+---
+
+
 
 ## M21 - 2026-12-31 Dubai - Muse: P28 now 8 lanes incl. shard 4 HomeArtist. Supersedes M20.
 
