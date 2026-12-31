@@ -136,6 +136,9 @@ jobs:
         name: Apply P42
         command: bash circleci/apply-patch.sh p42.py 1b0f721711085010decaf2a6a7c9ecaeac9f0abc1a98c3758b6fbb62e1650954
     - run:
+        name: Apply P43
+        command: bash circleci/apply-patch.sh p43.py 66f99091bdb6676b25592a3dc382bccef59bb6c4dcb9499fc6174cd46dc146ba
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -197,7 +200,7 @@ workflows:
     - test:
         requires:
         - build
-        # Probe matrix (P42, Buffy review first): shards 0, 4, 5.
+        # Probe matrix (P42+P43, Buffy review first): shards 0, 4, 5.
         # LibraryPortableArtworkTests moved to shard 4 on the P41 tree
         # (617 classes, index 250); test-shard.sh solos it in its
         # owning shard. Shard 5 carries the N51 cascade tests, shard 0

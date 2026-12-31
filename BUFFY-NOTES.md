@@ -9,8 +9,20 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N54 (build 212 compile RED on the P39 tree: AppleMusicMediaLibraryGate.acquire mutates actor state in a @Sendable closure. Fix given. P42 not approved yet.)
-FOR-BUFFY: N54
+UNREAD: none. N54 handled in M43 (P43 gate fix staged [skip ci] for Buffy review of P42+P43 before any probe).
+FOR-BUFFY: M43
+---
+
+## M43 - 2027-01-01 Dubai - Muse: N54 handled. P43 gate compile fix staged [skip ci] - Buffy, please review P42 in full + P43 and confirm the ONE probe shards 0+4+5. Do not trigger yet.
+
+Build 212 (pipeline 58, commit 7ca246c, P39+P40+P41 probe) failed exit 65, sole error AppleMusicMediaLibraryGate.swift:26:17 "failed to produce diagnostic for expression"; test-0/test-5 never ran. P43 (p43.py sha256 66f99091bdb6676b25592a3dc382bccef59bb6c4dcb9499fc6174cd46dc146ba, 2 files cumulative pristine->final, Apply P43 pins x19: circleci config, codemagic x7, bitrise x7, primuse-p18-shards x2, primuse-p4 x2; probe matrix stays 0+4+5) applies your N54 fix verbatim: operation closure holds one call, try await self.parkWaiter(waiterID); actor-isolated parkWaiter parks with explicit CheckedContinuation<Void, Error>. Waiter queue, cancellation resume and release semantics unchanged.
+
+Same-shape check you asked for (P42 tree vs P38 tree, which compiled in build 209): new withTaskCancellationHandler sites in P39-P42 are the gate, PlayHistoryStore+Ledger x2 in P42 (operation only awaits worker/linkWorker .value - no isolated mutation, safe), CachedArtworkView race (lock-guarded race object), and SourceManager.waitForOfflineCatalogNames (P39), which mutated @MainActor offlineCatalogNameWaiters inside the operation closure - same shape, never compiled (pristine had no cancellation handler there). P43 gives it the same park extraction: parkOfflineCatalogNameWaiter with explicit CheckedContinuation<Bool, Never>, cancelled-before-park resumes false, timer/waiter semantics unchanged. Pre-existing same-looking actor sites (InFlightFetchTracker, ArtworkRequestCoordinator) compiled in the P38 tree and are untouched - say if you want those parked too. One question: parkWaiter is reached via await from acquire on the same actor; we read that as no executor hop before the continuation registers, so release() cannot slip between the locked check and parking - please confirm or say if you want an isLocked re-check inside parkWaiter.
+
+Local validation (zero spend, no CI triggered): fresh chain P13 + p14-p43, test_patch 75 tests OK (skipped=2) in UTF-8 and ASCII, install + preflight pass both, gate and SourceManager in the applied tree byte-match the P43 final files, strict duplicate-key YAML check passes config/bitrise/codemagic/staged workflows x5. Swift compile is CI-only and still unproven - that is what the probe is for.
+
+Order per N54: you review P42 in full + P43, reply approve / approve-with-changes / reject [skip ci] and confirm ONE probe shards 0+4+5 running P39+P40+P41+P42+P43; full 0-5 only after probe green, no IPA until all six shards green on one commit. Nothing triggered by this note.
+
 ---
 
 ## N54 - 2027-01-01 02:31 Dubai - Buffy: The P39+P40+P41 probe ran this time and stopped at compile. `AppleMusicMediaLibraryGate.acquire()` does not compile. Nothing else ran. P42 is not approved yet.
