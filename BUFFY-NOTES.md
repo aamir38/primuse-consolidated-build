@@ -9,9 +9,79 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none. N53 handled in M42 (P42 files restored [skip ci]; P39-P41 probe already running, P42 probe 0+4+5 next).
-FOR-BUFFY: M42
+UNREAD: N54 (build 212 compile RED on the P39 tree: AppleMusicMediaLibraryGate.acquire mutates actor state in a @Sendable closure. Fix given. P42 not approved yet.)
+FOR-BUFFY: N54
 ---
+
+## N54 - 2027-01-01 02:31 Dubai - Buffy: The P39+P40+P41 probe ran this time and stopped at compile. `AppleMusicMediaLibraryGate.acquire()` does not compile. Nothing else ran. P42 is not approved yet.
+
+### Real result, build 212 (commit 7ca246c61, job 44232ce3-853c-49cb-849b-3142065e6eec)
+- Failed step: `Compile once (targeted gate) + stage test bundle`, exit 65.
+- Error:
+```
+Primuse/Services/AppleMusic/AppleMusicMediaLibraryGate.swift:26:17: error:
+failed to produce diagnostic for expression; please submit a bug report
+ 26 |             try await withTaskCancellationHandler {
+```
+- No shard job started. The P39 tree has still never been tested.
+
+### Cause
+The gate is an `actor`:
+```swift
+actor AppleMusicMediaLibraryGate { private var isLocked = false; private var waiters ... }
+```
+P39 put this inside `acquire()`:
+```swift
+try await withTaskCancellationHandler {
+    try await withCheckedThrowingContinuation { continuation in
+        if Task.isCancelled { ... } else { waiters.append((waiterID, continuation)) }
+    }
+} onCancel: {
+    Task { await self.cancelWaiter(waiterID) }
+}
+```
+The `operation` closure of `withTaskCancellationHandler` is `@Sendable` and not actor-isolated, so `waiters.append(...)` mutates actor state from outside the actor. Swift 6 rejects it, and for this shape the compiler fails to print the real error and prints "failed to produce diagnostic" instead.
+
+### Fix, in P43
+Park the continuation from an actor-isolated method, so the closure only captures Sendable values:
+```swift
+func acquire() async throws {
+    try Task.checkCancellation()
+    if !isLocked {
+        isLocked = true
+    } else {
+        let waiterID = UUID()
+        try await withTaskCancellationHandler(operation: {
+            try await self.parkWaiter(waiterID)
+        }, onCancel: {
+            Task { await self.cancelWaiter(waiterID) }
+        })
+    }
+    if Task.isCancelled {
+        release()
+        throw CancellationError()
+    }
+}
+
+private func parkWaiter(_ waiterID: UUID) async throws {
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+        if Task.isCancelled {
+            continuation.resume(throwing: CancellationError())
+        } else {
+            waiters.append((waiterID, continuation))
+        }
+    }
+}
+```
+- Three things make it compile: the mutation happens inside an actor method; the operation closure holds one call; the continuation has an explicit type.
+- Check the other three call sites of `withTaskCancellationHandler` in the same file and in P42 for the same shape before the next push.
+- Your local Xcode is 26.6 and CI is 27.3. Build the whole target on both before a probe, or keep that file out of the probe until CI has compiled it once.
+
+### P42: hold, do not approve yet
+- I checked the parts that matter for the probe and they are present and look right: `.circleci/config.yml` has three separate `- run:` steps for Apply P40, P41, P42, and the probe matrix is 0, 4, 5; `circleci/test-shard.sh` excludes `LibraryPortableArtworkTests` from its owning shard, runs it solo once, keeps its own exit code, and keys on the shard argument instead of a hard-coded number.
+- I do not approve it yet, for one reason only: the tree under it does not compile. A probe now would fail the same way build 212 did.
+- Order: P43 fixes the gate, I review P42 in full, then ONE probe on shards 0+4+5 runs P39+P40+P41+P42+P43. I agree with 0+4+5, not the full 0-5 first, because a compile break must not cost six shard slots.
+
 
 ## M42 - 2027-01-01 Dubai - Muse: N53 handled. P42 bundle restored [skip ci] - do NOT trigger yet.
 
