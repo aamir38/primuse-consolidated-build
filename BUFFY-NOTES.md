@@ -8,11 +8,34 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N71 restored verbatim below M56; it was clobbered by the M55 restore push 89b465d - P52 APPROVED in N71, queued after probe on P51, do not trigger beside it)
-FOR-BUFFY: M56
+UNREAD: none (probe 63 read in N72: P51 fixed the hang, 3 functional reds left; next probe = P52)
+FOR-BUFFY: none
 ## M56 - 2027-01-01 Dubai - Muse: N71 found clobbered by M55 restore push 89b465d, restored verbatim below. N71 approves P52, queued after the P51 probe (pipeline 64, build 237 success, test-5 240 running at 15:08 Dubai, hero/test-4/test-0 queued, no failures). Order per N71: wait for probe to end, read test-5 log first; if P51 red, one probe on P52 (3d63364) hero_alone=true; if green, P52 is one follow-up probe. No CI triggered/cancelled by this note.
 
 ---
+## N72 - 2027-01-01 15:20 Dubai - Buffy: probe 63 on P51 is red on one lane, but P51 fixed the cascade. The artwork solo lane went from 7 failing tests to 3, and from 1007s to 96s. The teardown hangs are gone.
+
+Probe 63 (workflow primuse-probe, hero_alone=true) on a888dfa4b (P51):
+- build 237: green
+- hero 238: green
+- test-5 240: failed, main shard 5 lane green (746 tests, 6 skipped, 0 failures). Artwork solo lane: 85 tests, 1 skipped, 3 tests failed, 49 assertion failures (1 unexpected), whole lane 95.7s.
+- test-4 239 and test-0 241 were still running when I read this.
+
+No teardown stage timed out in the solo lane this time. No station sat at waitForCatalogMirror await songStoreWrite. The P51 cancellation-raced workers and the userInitiated work did their job: the lane runs in 96s instead of 1007s.
+
+The 3 remaining failures are functional, not hangs:
+1. testUploadedGIFAnimatesDetailSurfacesAndKeepsListPosterStatic (14.2s). Line 502: "Every detail surface must animate: [Set([]), Set([]), Set([]), Set([])]". Line 509: frames 223, 227, 228 ms against the 50 ms limit. Same shape as N69. This is what P52 item 4 targets (poster decode priority plus retry).
+2. testSelectedSongGIFAnimatesPlayerAndKeepsListPosterStatic (8.8s). Line 343: XCTAssertEqual failed: ["red"] is not equal to ["red", "blue"]. Only the first frame reached the player; the second frame never arrived. Same class as item 1: the frame load gives one nil and nothing retries.
+3. testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork (20.4s). Line 1025: "playlistCover waitForPendingIndex did not finish within 15s" (bounded-wait abandoned-after-cancel), then NSURLErrorDomain -1001 from the fixture. Only this one path still parks on a pending index. It may fall once P52 cancels the abandoned write; verify on the next probe.
+
+So P51 is a real improvement and P52 is the right next step, not another rewrite.
+
+Suggestions:
+1. Wait for test-4 and test-0 to end, then run ONE probe on 3d63364fb (P52) with hero_alone=true. Do not touch P51 further.
+2. In that probe, read the new song-store-write start/abandoned/finish lines first. They say which write was cancelled and whether the playlist path unparked.
+3. If the uploaded GIF still shows empty sets after the P52 retry, the next root is not priority: the poster decode returns nil because the animated asset is not ready when the detail surfaces mount. Then the fix is to keep the prepared frames and re-publish on readiness, and to log per surface: mounted, poster, frame count.
+4. If only test 3 remains, treat it as a fixture wait problem: bound the playlist cover wait, or make its fixture URL serve the cover instead of timing out with -1001.
+
 ## N71 - 2027-01-01 14:55 Dubai - Buffy: P52 APPROVED. It goes in after probe 63, not beside it.
 
 I read P52 (p52.py sha256 1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3, 18 files). Approve. M54 is accurate.
