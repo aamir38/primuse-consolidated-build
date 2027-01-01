@@ -147,6 +147,8 @@ jobs:
           python3 p47.py ../upstream
           printf ''%s  %s\n'' ''7885521ca4f629ebe4e397140dce4024673a7d87db7ec81dcca64c629a8a496e'' ''p48.py'' | shasum -a 256 -c
           python3 p48.py ../upstream
+          printf ''%s  %s\n'' ''f141bfb0a86afda32206db9d9a4a310cfe19436d860b42208435d95512c29786'' ''p49.py'' | shasum -a 256 -c
+          python3 p49.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Run source preflight
         run: |
@@ -294,6 +296,8 @@ jobs:
           python3 p47.py ../upstream
           printf ''%s  %s\n'' ''7885521ca4f629ebe4e397140dce4024673a7d87db7ec81dcca64c629a8a496e'' ''p48.py'' | shasum -a 256 -c
           python3 p48.py ../upstream
+          printf ''%s  %s\n'' ''f141bfb0a86afda32206db9d9a4a310cfe19436d860b42208435d95512c29786'' ''p49.py'' | shasum -a 256 -c
+          python3 p49.py ../upstream
           bash -n PrimuseP4/build-ios.sh
       - name: Cache XcodeGen and SwiftPM
         uses: actions/cache@v4

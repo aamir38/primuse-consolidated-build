@@ -22,6 +22,15 @@
 # fallback preserved); 27.1 SDK lacks it -> compile exit 65 run #26.
 # 27.3 also covers probe-gated CarPlay iOS 27.3 diagnostic API.
 version: 2.1
+# N64: hero-alone job is probe-only. Pipeline parameter defaults
+# false so a normal push runs build + shards 0+4+5 only; the one
+# approved probe is API/UI-triggered with hero_alone=true, which
+# selects the primuse-probe workflow (same build + 0+4+5, plus hero).
+# A push cannot set pipeline parameters, so push = hero off.
+parameters:
+  hero_alone:
+    type: boolean
+    default: false
 jobs:
   build:
     macos:
@@ -154,6 +163,9 @@ jobs:
         name: Apply P48
         command: bash circleci/apply-patch.sh p48.py 7885521ca4f629ebe4e397140dce4024673a7d87db7ec81dcca64c629a8a496e
     - run:
+        name: Apply P49
+        command: bash circleci/apply-patch.sh p49.py f141bfb0a86afda32206db9d9a4a310cfe19436d860b42208435d95512c29786
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -229,6 +241,31 @@ jobs:
         path: evidence
 workflows:
   primuse-shards:
+    when: pipeline.parameters.hero_alone == false
+    jobs:
+    - build:
+        filters:
+          branches:
+            only: primuse-p17-repair
+    - test:
+        requires:
+        - build
+        # Probe matrix (P42+P43, Buffy review first): shards 0, 4, 5.
+        # LibraryPortableArtworkTests moved to shard 4 on the P41 tree
+        # (617 classes, index 250); test-shard.sh solos it in its
+        # owning shard. Shard 5 carries the N51 cascade tests, shard 0
+        # the offline scope test. Full 0-5 restored after probe passes.
+        matrix:
+          parameters:
+            shard:
+            - 0
+            - 4
+            - 5
+        filters:
+          branches:
+            only: primuse-p17-repair
+  primuse-probe:
+    when: << pipeline.parameters.hero_alone >>
     jobs:
     - build:
         filters:
