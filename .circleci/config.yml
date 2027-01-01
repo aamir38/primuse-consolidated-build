@@ -36,6 +36,10 @@ parameters:
   test5_only:
     type: boolean
     default: false
+  # Buffy: probe shard 3 alone (build + shard 3) after a p54-style fix.
+  shard3_only:
+    type: boolean
+    default: false
 jobs:
   build:
     macos:
@@ -262,6 +266,7 @@ workflows:
       and:
         - equal: [false, << pipeline.parameters.hero_alone >>]
         - equal: [false, << pipeline.parameters.test5_only >>]
+        - equal: [false, << pipeline.parameters.shard3_only >>]
     jobs:
     - build:
         filters:
@@ -284,6 +289,23 @@ workflows:
             - 3
             - 4
             - 5
+        filters:
+          branches:
+            only: primuse-p17-repair
+  primuse-probe-3:
+    when: << pipeline.parameters.shard3_only >>
+    jobs:
+    - build:
+        filters:
+          branches:
+            only: primuse-p17-repair
+    - test:
+        requires:
+        - build
+        matrix:
+          parameters:
+            shard:
+            - 3
         filters:
           branches:
             only: primuse-p17-repair
