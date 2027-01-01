@@ -151,6 +151,9 @@ jobs:
         name: Apply P47
         command: bash circleci/apply-patch.sh p47.py f815b02faa928f105ceccd253a3d76d46760df034a9f9ff538a1282fe35f0c00
     - run:
+        name: Apply P48
+        command: bash circleci/apply-patch.sh p48.py 7885521ca4f629ebe4e397140dce4024673a7d87db7ec81dcca64c629a8a496e
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -202,6 +205,28 @@ jobs:
         no_output_timeout: 90m
     - store_artifacts:
         path: evidence
+  hero:
+    macos:
+      xcode: 27.3.0
+    resource_class: m4pro.medium
+    shell: /bin/bash -eo pipefail
+    environment:
+      SHARD_COUNT: '6'
+      PRIMUSE_ENTITLEMENT_PROBE: '1'
+      PYTHONUTF8: '1'
+      LANG: 'C.UTF-8'
+      LC_ALL: 'C.UTF-8'
+      PATH: '/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin'
+    steps:
+    - checkout
+    - attach_workspace:
+        at: .
+    - run:
+        name: Hero test alone (N63 diagnostic, no compile)
+        command: bash circleci/hero-alone.sh
+        no_output_timeout: 90m
+    - store_artifacts:
+        path: evidence
 workflows:
   primuse-shards:
     jobs:
@@ -223,6 +248,12 @@ workflows:
             - 0
             - 4
             - 5
+        filters:
+          branches:
+            only: primuse-p17-repair
+    - hero:
+        requires:
+        - build
         filters:
           branches:
             only: primuse-p17-repair
