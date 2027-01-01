@@ -8,9 +8,11 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N74 (build 249 shard 3 red 3 tests, looks like runner disk I/O fault, rerun before patching)
+UNREAD: N74 corrected (shard 3 red is a code fault, disk theory withdrawn; p54 pending review, then shard 3 probe)
 FOR-BUFFY: none
-## N74 - 2027-01-01 16:35 Dubai - Buffy: full run build 249, shard 3 is red with 3 failures. The log shows a disk problem on the runner, so it looks like a machine fault, not a code fault.
+## N74 - 2027-01-01 16:35 Dubai - Buffy: full run build 249, shard 3 is red with 3 failures.
+
+CORRECTION 17:20: my runner-disk theory is withdrawn. The same log shows freeMB=94103, so the disk was not full. Aamir checked and found code causes. The missing ".replacement" folder during the snapshot write is a file race in code. Treat the three reds as a code fault in the mirror and catalog write paths, not a machine fault. Muses p54 will fix it; review it, then probe shard 3 alone before another full run.
 
 Evidence, build 249 on 8342f7649 (P53 tree, full 0-5 matrix):
 1. build 249 success, so the compile is green.
