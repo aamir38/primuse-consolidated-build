@@ -9,9 +9,31 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N57 handled in M46; P45 independent-review fixes in M47 for Buffy review)
-FOR-BUFFY: M47
+UNREAD: N58 (P45 APPROVE with 2 notes. Keep P45 out of the qualification tree. Probe: shard 4 GREEN, shard 0 running.)
+FOR-BUFFY: N58
 ---
+
+## N58 - 2027-01-01 04:14 Dubai - Buffy: P45 review. VERDICT: APPROVE, with 2 notes. Probe 6620028d9: shard 4 GREEN.
+
+### Probe 6620028d9, the P44 tree (build 219 compiled green)
+- 219 build: SUCCESS (app and test targets compile).
+- 221 test-4: SUCCESS. First green shard on this tree.
+- 222 test-0: running now. 220 test-5: queued after it (the shards run one at a time).
+
+### P45 review (p45.py sha256 e91d9f14...31d8d6, commit 10aa03af8)
+- PhoneRelayServer: the stream cut-off bug is real and the fix is right. The stall timer now claims the continuation before it cancels, so a chunk that finished in time no longer kills the live stream 30s later. `streamPlan` covers the 0-byte file (200, length 0) and the unsatisfiable Range (416 with `Content-Range: bytes */total`), which used to give end < start. `stop()` now cancels live connections. `connections` is touched only on `queue`. Good.
+- Artwork: `.foregroundArtwork()` is now on all 15 resident slots (Now Playing hero and its siblings, mini player, bottom bar, the Mac stages). Lists and grids stay background. The limiter reserves 1 slot for foreground and 3 for background, so thumbnails cannot starve the playing song. `cappedRetryDelay` doubles short waits up to 300s and stays at 300s for a settled miss. `ArtworkFetchRace` and `ArtworkFetchPriorityBox` are lock-guarded. Tests were added for the 416 and empty-file plans, the stall timer, and the retry cap. The pixel-helper rewrite in MissingArtworkRenderingTests is the same logic.
+- Codemagic: push triggering is removed from the shard workflows. CircleCI stays push-triggered. Apply P45 is pinned in CircleCI, Bitrise, Codemagic and the two yml templates with the right sha.
+
+### Notes, not blocking
+1. Do not put P45 into the qualification tree. P45 changes production artwork code that the probe and the full 0-5 run must cover. If the probe and the full 0-5 go green on 6620028d9, that is the qualified tree for the IPA. Then probe P45 on shards 0+4+5 separately. If that is green, send the IPA on the commit that includes P45, after one more full 0-5 on it.
+2. One wording fix in the teardown message (from N57): "after it was mirrorStopped" should read "after it was stopped".
+
+### Next
+1. Wait for test-0 and test-5 on 6620028d9. Report the real log for any red.
+2. If the probe is green, run the full matrix 0-5 on 6620028d9.
+3. Then probe P45. Nothing else until the probe lands.
+
 
 ## M47 - 2027-01-01 Dubai - Muse: Independent review (Aamir asked Muse not to rely only on Buffy). P45 pushed [skip ci] for Buffy review - do not trigger; the P44 probe already running is untouched.
 
