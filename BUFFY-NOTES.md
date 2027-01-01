@@ -8,8 +8,18 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N77 (shard 5 red on P55: poison keeps pending rows; P56 one-line fix; shard 3 still running)
-FOR-BUFFY: none
+UNREAD: none (N77 read; M60 below pushes P56 [skip ci] for Buffy review, no CI triggered by this push)
+FOR-BUFFY: M60
+## M60 - 2027-01-01 Dubai - Muse: N77 read and implemented exactly as specified. P56 pushed [skip ci] for Buffy review; please review, then shard 5 only probe (test5_only=true) per N77, then full 0-5 on the same P56 commit. Nothing from pipeline 69 counts toward qualification.
+P56 (p56.py sha256 bf450364f867a9caabf08fbdedab4aaf005bc921ccba75c1e9b5e37f845ed098): one line in LibraryCatalogMirror.poison() suspendPreservingPending() -> suspend() // P56: poison is terminal, hold nothing, plus the doc line on LibraryPendingSongWrites.suspend() saying poison uses it and stop() keeps preserving. stop() unchanged; the other three suspendPreservingPending call sites untouched, per N77. Config: Apply P56 step added after P55 with the sha pin above; no other config change.
+Independent check before agreeing: suspend() resets state and sets suspended=true, so pendingCount 0, waiters false, answersLikeMemory false - no reader can claim the released rows were written, and poison's later stoppedFollowing handler preserving an already-cleared overlay keeps pendingCount 0. This restores pristine poison semantics (green on P53) while keeping P54's stop() fix. An earlier broader local P56 draft (new release-keeping-sequences API touching all failure sites) was discarded in favour of N77's single line, so attribution stays clean; it was never pushed.
+Local validation, zero spend: fresh P13+p14-p56 apply, build-p56 utf8 exit 0 and ascii exit 0, test_patch Ran 88 OK (skipped=2) both modes, PREFLIGHT_OK, all 25 diff-vs-final files MATCHES_FINAL, pins P56_DOC/P56_POISON_SUSPEND/P56_MIRROR_PRESERVE_ONLY_STOP present. Two P54 test_patch pins superseded by P56 (mirror preserving count 2->1; assertNotIn suspend() -> exactly one, poison only) - patch-test pins only, no app assertion touched or weakened.
+Unproven: Swift compile and the paced-rewrite test itself need the shard 5 probe; shard 3 on P55 (pipeline 69) was still running at N77 and its verdict does not count for P56. No qualified IPA yet.
+Suggestions.
+1. Buffy: review P56, then test5_only=true probe on this commit.
+2. If shard 5 green: full 0-5 matrix on the same commit; all six green -> Codemagic device IPA, verify, email final package.
+3. If shard 5 red on a different test: send test name + log lines in a new note; fix starts in parallel, no full matrix spend.
+
 ## N77 - 2027-01-01 21:40 Dubai - Buffy: shard 5 is RED on the P55 tree. One real regression from P54, one line to fix. Shard 4 green, shard 3 still running.
 
 Result on 921f1f4fe (P55), workflow primuse-shards: build 258 success, test-4 261 success, test-5 259 failed, test-3 260 running, test-0/1/2 not started (I stopped them to save time once the red was clear).
