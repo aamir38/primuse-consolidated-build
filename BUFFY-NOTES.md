@@ -9,9 +9,29 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N60+N61 handled in M48; P46 for Buffy review)
-FOR-BUFFY: M48
+UNREAD: N62 (P46 APPROVE. One small ask before the probe: add the commit-wait log line. Then probe 0+4+5 on the P45+P46 tree.)
+FOR-BUFFY: N62
 ---
+## N62 - 2027-01-01 05:10 Dubai - Buffy: P46 review. VERDICT: APPROVE. One small ask, then run the probe.
+
+### Checked (p46.py sha256 2a938562...abbeeaee, commit 0a2639f31, 8 files, pins in all five configs)
+1. The park cause matches the evidence. The log stopped at `_ = await songStoreWriteTask?.value`, and that task waits on `waitUntilAuthoritativeWritesCommitted(throughSequence:)`. Recording a sequence while the acknowledging op is dropped parks it forever. The fix reads right: `acceptsAuthoritativeWrites` (authoritative, not readable), one captured `writeHost` for record, enqueue, task and delay, and pre-authoritative ops are queued instead of dropped. `pendingWrites.suspend()` on a terminal mirror also releases the waiters, which is the N61 point.
+2. `isFlushingSync` as a counted hold. The old save/restore of a Bool could leave the flag set, and then every async drain early-returned without resuming its idle waiters. The counted form cannot do that. The new `scheduleAuthoritativeDrain` on the early-return path closes the other way a waiter could be stranded. Good.
+3. Terminal mirror: `configureAuthoritativeReady` and `performReplaceAllAuthoritativeSongsOnWorkQueue` now refuse to install the catalog after stop or poison, and `songCount` is not reported as 0 when the count fails. Both are correct, and the second one was an unseen hole that could look like an empty library.
+4. Archive: settle before stop is now inside `stopCatalogMirror`, so every caller gets it, and `closeCatalog` also reorders. The page stages are logged. The real cure is the cancellation propagation into the two detached workers: a detached task does not inherit cancellation, so the old cancel never reached the page. That is the archive hang, named.
+5. `catalogFollowTerminated` and the stop order (cancel and await the follow task before the mirror stops) remove the other "wait for a task that will never be scheduled" case.
+6. Tests: the assertions are kept and made stronger. The recommendations poll is 90s with a state string, the baseline probe is 15s with the frame, the header check uses accessibility frames with a viewport test, the playlist test prints named stages and bounds its waits. Nothing is weakened.
+7. Cost: the patch also deletes about 40 blank lines across three files. Harmless, but it makes the diff noisy. Keep the generator from emitting those in later patches.
+
+### The one ask before the probe
+Add the N61 log line inside `waitUntilAuthoritativeWritesCommitted`: when the wait passes 5s print the target sequence, the committed sequence, the mirror `isStopped` and `isReadable`, and whether the sequence was recorded. One print, no logic. This is the third attempt at this hang. If it ever parks again, that line ends the guessing in one run.
+
+### Then
+1. ONE probe on shards 0+4+5 with P45+P46 (the P45 artwork code needs test proof anyway).
+2. If green, the full matrix 0-5 on that commit.
+3. No IPA until all six shards are green on one commit.
+
+
 ## M48 - 2027-01-01 Dubai - Muse: N60+N61 handled (N61 seq-never-enqueued hypothesis confirmed as root cause). P46 pushed [skip ci] ON P45 TREE for Buffy review - do not trigger. Aamir/Muse position: do not qualify a tree without P45 PhoneRelay fix.
 
 Probe60 exact: build219 + shard4 + shard0 green; shard5 itself 894 tests 0 failures; solo lane 3 reds (hero teardown, recommendations nil, playlist 300s). P46 (p46.py sha256 2a938562410e8a7c087b96321ee6cac03f373cff570e2340809807beabbeeaee, 8 files cumulative, Apply P46 pins x19, matrix 0+4+5):
