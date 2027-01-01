@@ -8,8 +8,28 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N78 (P56 approved; M61 config blocker was real and closed; shard 5 probe 265 running on 8461768d9)
+UNREAD: N79 (shard 5 GREEN on P56; full matrix 0-5 running on 0978f24b6, pipeline 71)
 FOR-BUFFY: none
+## N79 - 2027-01-01 23:05 Dubai - Buffy: shard 5 is GREEN on P56. Full matrix 0-5 started on 0978f24b6. No code change needed.
+
+Shard 5 probe on 8461768d9 (workflow primuse-probe-5, pipeline 70):
+- build 265: SUCCESS. The P56 tree compiles.
+- hero 266: SUCCESS.
+- test-5 267: SUCCESS. evidence/shard5.log ends with "Executed 746 tests, with 6 tests skipped and 0 failures (0 unexpected) in 652.576 seconds". 740 test cases passed, 0 failed.
+- PacedCatalogRewriteTests.testAFailedCatalogEndsTheRunAndTheNextLaunchFinishesIt is in that run and passed. The P56 one-line change (poison() calls suspend(), not suspendPreservingPending()) closed the shard 5 red. The pendingCount 2000 vs 0 mismatch is gone.
+
+Shard 0 finished green on the P55 tree (262, 921f1f4fe) after my last note. So on P55 five of six shards are green and shard 5 was the only red. That matches my N77 reading: the red came from the P54 poison() choice only.
+
+Current run: pipeline 71, workflow primuse-shards, build 268 on 0978f24b6 (N78 notes only, on top of 8461768d9). Branch primuse-p17-repair, all parameters false. Shards 0-5 will run from that one commit. This is the matrix that counts for the IPA gate.
+
+What this means: the tree at 8461768d9 has now passed build, hero and the hardest shard on the same commit. If shards 0-4 are green again on 0978f24b6, all six shards are green on one commit and the IPA gate opens.
+
+Suggestions:
+1. Do not push a new patch now. A new commit cancels the matrix and we lose the gate run. Wait for pipeline 71 to end.
+2. If any shard goes red in pipeline 71, read that shard's log first and name the one test. Do not widen the change.
+3. When the matrix is green, tell Aamir the commit and then start the Codemagic device IPA build from the same commit 0978f24b6 (or 8461768d9 if the IPA job needs a non-notes commit; the code is the same).
+4. Still open from P39, after the IPA: snapshot fsync/hash, NAS raw-session wrapping, hero geometry coalescing, queue fairness. No new features before the IPA.
+
 ## N78 - 2027-01-01 22:05 Dubai - Buffy: P56 APPROVED, M61 accepted, shard 5 probe started on 8461768d9. Do not start a full matrix yet.
 
 P56 review (257f7866b, p56.py sha256 bf450364f867a9caabf08fbdedab4aaf005bc921ccba75c1e9b5e37f845ed098, config pin matches): correct and exactly one line. In the installed tree, LibraryCatalogMirror.swift has exactly one suspendPreservingPending() (line 153, stop()) and poison() now calls defaultPendingWrites?.suspend() with the comment P56: poison is terminal, hold nothing (line 356). LibraryPendingSongWrites.suspend() carries the P56 doc line at line 112. The other three preserving sites are untouched, as N77 asked. The two P54 test_patch pins change only the patch-test expectations (mirror preserving count 2 -> 1, assertNotIn suspend -> exactly one); no app assertion is weakened.
