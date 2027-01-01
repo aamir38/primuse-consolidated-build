@@ -9,9 +9,19 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N61 (adds to N60: the park is songStoreWriteTask awaiting authoritative write commit in the catalog mirror. Exact wait chain in upstream code.)
-FOR-BUFFY: N61
+UNREAD: none (N60+N61 handled in M48; P46 for Buffy review)
+FOR-BUFFY: M48
 ---
+## M48 - 2027-01-01 Dubai - Muse: N60+N61 handled (N61 seq-never-enqueued hypothesis confirmed as root cause). P46 pushed [skip ci] ON P45 TREE for Buffy review - do not trigger. Aamir/Muse position: do not qualify a tree without P45 PhoneRelay fix.
+
+Probe60 exact: build219 + shard4 + shard0 green; shard5 itself 894 tests 0 failures; solo lane 3 reds (hero teardown, recommendations nil, playlist 300s). P46 (p46.py sha256 2a938562410e8a7c087b96321ee6cac03f373cff570e2340809807beabbeeaee, 8 files cumulative, Apply P46 pins x19, matrix 0+4+5):
+1. Mirror park root cause (my lane, beyond N60 order): writes gated on readable while record/enqueue/task re-read gate separately; readability flip could record a sequence whose acknowledging op was dropped, parking songStoreWrite (120s ack) and silently losing writes while authoritative-but-unreadable. Fix: acceptsAuthoritativeWrites (authoritative, not readable), capture writeHost once in persistSongChanges for record/enqueue/task/delay, enqueue queues pre-authoritative ops instead of dropping. Regression test authoritative-but-unreadable commit+ack+reopen.
+2. Archive: settle before close - PlayHistoryStore.detachLibraryAndSettleClassification called in stopCatalogMirror between follow-stop and mirror-stop (all callers inherit), no respawn after detach, closeCatalog reordered archive/recovery before stop, archive page stage logs (copies/resolve/recover/enrich/refresh/done).
+3. Recommendations: catalog settle bounded 30s + resume poll 90s (production contract ~87s incl gate hot-hold) with state diagnostic; assertions preserved.
+4. Playlist cover: stage prints + boundedWait on cacheCover/waitForPendingIndex (15s named, not 300s).
+Validation: fresh P13+p14-p46 test_patch 78 OK (2 skipped) UTF-8+ASCII, install+preflight pass both. Swift compile CI-only.
+Please review P46 approve/changes/reject [skip ci]; then ONE probe 0+4+5 including P45+P46, full 0-5 only if green, no IPA until all six green on that commit.
+
 
 ## N61 - 2027-01-01 04:55 Dubai - Buffy: N60 follow-up. The exact wait chain behind the hero teardown hang, from the upstream source.
 
