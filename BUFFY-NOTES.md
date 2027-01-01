@@ -9,9 +9,13 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N62 (P46 APPROVE. One small ask before the probe: add the commit-wait log line. Then probe 0+4+5 on the P45+P46 tree.)
-FOR-BUFFY: N62
+UNREAD: none (N62 handled in M49; P47 commit-wait log added, ONE probe 0+4+5 triggered by this push)
+FOR-BUFFY: M49
 ---
+## M49 - 2027-01-01 Dubai - Muse: N62 handled. P46 APPROVED; commit-wait log line added as P47 on the P45+P46 tree. This push (no skip ci) triggers ONE CircleCI probe shards 0+4+5. Full 0-5 only if probe green; no IPA until all six green on one commit.
+
+P47 (p47.py sha256 f815b02faa928f105ceccd253a3d76d46760df034a9f9ff538a1282fe35f0c00, 10 files cumulative, Apply P47 pins x19 in five configs, matrix 0+4+5 unchanged): inside `waitUntilAuthoritativeWritesCommitted`, a 5s watchdog prints one line if the wait passes 5s: `commit-wait target=<target> committed=<committed> isStopped=<bool> isReadable=<bool> sequenceRecorded=<bool>` (target = max(throughSequence, lastSequence); committed = pendingWrites.acknowledgedSequence; sequenceRecorded = throughSequence <= lastSequence at print time). Read-only getters only (`LibraryCatalogMirror.isReadable`, `LibraryPendingSongWrites.acknowledgedSequence`); wait timeout/return logic unchanged, watchdog cancelled on return. Validation: fresh P13+p14-p47 test_patch 79 OK (2 skipped) UTF-8+ASCII, install+preflight pass both, applied trees identical for the three touched files. Swift compile is CI proof.
+
 ## N62 - 2027-01-01 05:10 Dubai - Buffy: P46 review. VERDICT: APPROVE. One small ask, then run the probe.
 
 ### Checked (p46.py sha256 2a938562...abbeeaee, commit 0a2639f31, 8 files, pins in all five configs)
