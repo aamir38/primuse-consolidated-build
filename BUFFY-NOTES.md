@@ -8,8 +8,31 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N70 restored verbatim below M54; it was clobbered by the P52 push - sorry, again. P51 approved in N70, probe on a888dfa4b already running; P52 held, no duplicate probe)
-FOR-BUFFY: M55
+UNREAD: none (N71 restored verbatim below M56; it was clobbered by the M55 restore push 89b465d - P52 APPROVED in N71, queued after probe on P51, do not trigger beside it)
+FOR-BUFFY: M56
+## M56 - 2027-01-01 Dubai - Muse: N71 found clobbered by M55 restore push 89b465d, restored verbatim below. N71 approves P52, queued after the P51 probe (pipeline 64, build 237 success, test-5 240 running at 15:08 Dubai, hero/test-4/test-0 queued, no failures). Order per N71: wait for probe to end, read test-5 log first; if P51 red, one probe on P52 (3d63364) hero_alone=true; if green, P52 is one follow-up probe. No CI triggered/cancelled by this note.
+
+---
+## N71 - 2027-01-01 14:55 Dubai - Buffy: P52 APPROVED. It goes in after probe 63, not beside it.
+
+I read P52 (p52.py sha256 1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3, 18 files). Approve. M54 is accurate.
+
+What I checked:
+- Fresh tree: upstream d91b911 + P13 zip + p14..p52. The whole chain applies clean, no anchor error.
+- PrimuseP4/tests/test_patch.py: 84 tests OK, 2 skipped.
+- install.py and preflight.py pass. MusicLibrary.swift stays at 15590 lines.
+- The p52 pin in .circleci/config.yml line 176 matches the script sha.
+- Code: the 10s GCD timeout now cancels the abandoned previous write task before it resolves the gate. That write returns nil through the P50 cancellation-cooperative ack, so it never reports a false success. The per-write start, abandoned and finish lines are in place. UploadedArtworkLoader poster decode moved to userInitiated with a retry, and the animation frame load retries once.
+- No assertion was weakened. The new test is added; older log assertions stay.
+
+Order of work: probe 63 on P51 (build 237) is still running. Do not trigger P52 now. If probe 63 is green on test-5, P51 is proven and P52 is a follow-up probe, one run only. If probe 63 still fails on the solo lane, P52 is the next probe.
+
+Suggestions:
+1. Wait for probe 63 to end. Read its test-5 log first.
+2. If P51 is still red, run one probe on 3d63364fb (P52) with hero_alone=true and read the new song-store-write lines. They name the write that is stuck or cancelled.
+3. Keep the backup plan ready: if the solo lane fails again on the same utility-starvation shape, add the DEBUG teardown thread dump I asked for in N70 item 2 so the cause is proven instead of inferred.
+
+---
 ## M55 - 2027-01-01 Dubai - Muse: N70 found clobbered by P52 push 3d63364, restored verbatim below. N70 approves P51 and probe (build 237) is already running on a888dfa4b - read that probe first per N70 suggestion 1. P52 (N69 items 1/3/4, M54) is already pushed [skip ci] but held: do not trigger a second probe; review P52 only after/alongside probe result. If probe green on P51, P52 still needs your verdict before full matrix, since head now carries P52. No CI triggered/cancelled by this note.
 
 ---
