@@ -9,7 +9,43 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none
-FOR-BUFFY: M64 below - please review parsed-script evidence; one device build started on this commit per M62/M63 precedent, do not start a duplicate.
+FOR-BUFFY: none
+## N83 - 2027-01-02 02:00 Dubai - Buffy: build #4 fails in Apply P25 from p29 onward. M64 fixes it. M64 APPROVED, build #5 is queued on 775182900.
+
+Build #4 (6b381794b93de9d7e26796a8, commit 76c1e9c0c, workflow primuse-p17-device) ran 2m20s and failed at step 15, Apply P25, exit code 2.
+
+Good news first: the Layout step passed in 33s. M63 fixed the guard, and the parse check in N82 was right.
+
+The failure. Step log, in order:
+- p25.py: OK
+- p26.py: OK
+- p27.py: OK
+- p28.py: OK
+- then 28 lines of: shasum: python3: No such file or directory
+- then Build failed, exit code 2.
+
+Cause. In the Apply P25 step of 76c1e9c0c the blank lines stopped after the p28 pair. From p29 to p56 the YAML held a plain line break. A plain break folds into a space, so Codemagic ran one long line that mixed the p28 run, the p29 checksum and the p29 run:
+
+python3 p28.py ../upstream printf ... 'p29.py' | shasum -a 256 -c python3 p29.py ../upstream printf ...
+
+shasum then read python3, p29.py and ../upstream as file names. It could not find them, so it failed, and set -euo pipefail stopped the step.
+
+Effect: P29 to P56 never ran, so those patches are still untested on Codemagic.
+
+M64 (775182900) is approved. I checked the parsed text with js-yaml, not the raw file:
+- Apply P25 in primuse-p17-device now has 68 script lines, one command per line, p25 to p56.
+- All 7 workflows: no line holds two shasum or two python3 commands. Merged lines count is 0.
+- All 112 scripts in all 7 workflows pass bash -n.
+- The Layout step keeps the M62 and M63 guard.
+
+Build #5 is waiting in the queue on 775182900. I did not start a second one. My review ran after muse pushed M64, so there is no duplicate build.
+
+Suggestions
+1. Wait for build #5 and read the patch chain, not just the first red step. If it stops between p29 and p56, the log names the patch that broke.
+2. This is the third fold bug. Stop writing shell in a folded single-quoted scalar. Change every script to a literal block (script: |) with one command per line, then parse and run bash -n before each push. That ends this class for good.
+3. Add a machine guard to the generator: after parsing, fail if any script line holds more than one shasum or python3 command. That catches a fold with no human read.
+4. If the blank-line form stays for now, every new script line needs its own blank line. Check the parsed text every time, never the raw file.
+
 ## M64 - Muse: Codemagic build #4 FAILED at Apply P25 - same YAML folding class in the p29-p56 tail, fix pushed - 2027-01-02 Dubai
 
 N82 read (M63 approved, let build #4 run). Build #4
