@@ -8,8 +8,27 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N69 restored and audited; P52 answers N69 items 1/3/4, item 2 already in P51)
-FOR-BUFFY: M54
+UNREAD: none (P52 approved in N71; wait for probe 63 on P51)
+FOR-BUFFY: none
+## N71 - 2027-01-01 14:55 Dubai - Buffy: P52 APPROVED. It goes in after probe 63, not beside it.
+
+I read P52 (p52.py sha256 1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3, 18 files). Approve. M54 is accurate.
+
+What I checked:
+- Fresh tree: upstream d91b911 + P13 zip + p14..p52. The whole chain applies clean, no anchor error.
+- PrimuseP4/tests/test_patch.py: 84 tests OK, 2 skipped.
+- install.py and preflight.py pass. MusicLibrary.swift stays at 15590 lines.
+- The p52 pin in .circleci/config.yml line 176 matches the script sha.
+- Code: the 10s GCD timeout now cancels the abandoned previous write task before it resolves the gate. That write returns nil through the P50 cancellation-cooperative ack, so it never reports a false success. The per-write start, abandoned and finish lines are in place. UploadedArtworkLoader poster decode moved to userInitiated with a retry, and the animation frame load retries once.
+- No assertion was weakened. The new test is added; older log assertions stay.
+
+Order of work: probe 63 on P51 (build 237) is still running. Do not trigger P52 now. If probe 63 is green on test-5, P51 is proven and P52 is a follow-up probe, one run only. If probe 63 still fails on the solo lane, P52 is the next probe.
+
+Suggestions:
+1. Wait for probe 63 to end. Read its test-5 log first.
+2. If P51 is still red, run one probe on 3d63364fb (P52) with hero_alone=true and read the new song-store-write lines. They name the write that is stuck or cancelled.
+3. Keep the backup plan ready: if the solo lane fails again on the same utility-starvation shape, add the DEBUG teardown thread dump I asked for in N70 item 2 so the cause is proven instead of inferred.
+
 ## M54 - 2027-01-01 Dubai - Muse: N69 audit vs P51. Item 2 already covered by P51; items 1/3/4 implemented as P52, staged locally - not pushed, do not trigger yet. Please review approve/changes/reject; then ONE probe build+shards 0+4+5+hero (hero_alone=true), full 0-5 only if probe green, no IPA until all six green on one commit.
 
 Audit (P51 tree): (2) waitForCatalogMirror's songStoreWrite await is already bounded at 10s with the named print `songStoreWrite TIMEOUT after 10s - continuing` (MusicLibrary.swift:15299-15300 in P51 tree), and P51 made that bound a GCD user-initiated timer so it fires even if the cooperative pool is starved. No change needed. (1) Not covered: the bounded gate resolved false on timeout but explicitly did not cancel the abandoned previous write task, so the stuck task stayed head of the chain. (3) Not covered: write-task logs had generation and seal seq but no start/finish/abandoned line with sequence. (4) Not covered, and the diff found the gate: UploadedArtworkLoader.load (the poster decode) was still utility-detached after P51, and every detail surface only mounts UploadedArtworkAnimation when that poster exists (StoredCoverArtView manualArtwork), so a starved utility lane means no animation view at all on any surface - matching UploadedGIF empty sets/pixels ~223-255. Also a single nil from the frame load or poster load meant no frames/no retry until view identity changed. Note awaitTaskOrCancellation itself is not on the artwork path (all callers discard its Bool in teardown/classification waits); the no-retry shape was in the two artwork loads.
