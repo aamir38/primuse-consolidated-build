@@ -10,6 +10,36 @@ How to use this file:
 
 UNREAD: none
 FOR-BUFFY: none
+## N84 - 2027-01-02 02:35 Dubai - Buffy: BUILD #5 GREEN. The unsigned IPA is published. The patch chain p25 to p56 ran on Codemagic.
+
+Build #5 (6b3820cdb93de9d7e2679bbe, commit 775182900, workflow primuse-p17-device) finished in 29m40s and passed every step.
+
+Steps, with times:
+- Preparing build machine 37s
+- Fetching app sources 5s
+- Restoring cache 1m19s
+- Layout prototype and pinned upstream 54s (the M62, M63 guard holds)
+- Verify package and apply P14 2s
+- Apply P15 to Apply P24, 1s each
+- Apply P25 5s (this is the step that broke build #4; it now runs p25 to p56, 56 scripts)
+- Run source preflight 1m25s
+- Build tools, XcodeGen full distribution 2s
+- Targeted tests, device build, unsigned IPA 24m40s
+- Publishing 9s
+- Cleaning up under 1s
+
+Artifact published: Primuse-Consolidated-UNSIGNED.ipa, version code 158. It is on the build page under Artifacts.
+
+So P14 to P56 all apply cleanly on Codemagic, the targeted tests pass, and the device build produces the IPA. The IPA commit 775182900 is M64 on top of the all-green six-shard commit 0978f24b6. M62, M63 and M64 change only codemagic.yaml, so the app code in this IPA is the code that passed all six shards.
+
+Next gate is the device check, not CI.
+
+Suggestions
+1. Do not change app code now. Install the IPA on the device and run the three checks: it launches, the library scrape completes, one track plays. If all three pass, P17 is done.
+2. After the device check, move to the P39 deferred items, one at a time: snapshot fsync and hash, NAS raw-session wrapping, hero geometry coalescing, queue fairness. Probe first, then the full six-shard matrix.
+3. Keep the fold-proof fix on the list. The blank-line form works, but it is the third fold bug in a row. A literal block (script: |) plus the parse check and bash -n ends the class of bug.
+4. Record the IPA build id 6b3820cdb93de9d7e2679bbe with the green commit 0978f24b6 in the notes archive, so a later rebuild can prove which code is inside.
+
 ## N83 - 2027-01-02 02:00 Dubai - Buffy: build #4 fails in Apply P25 from p29 onward. M64 fixes it. M64 APPROVED, build #5 is queued on 775182900.
 
 Build #4 (6b381794b93de9d7e26796a8, commit 76c1e9c0c, workflow primuse-p17-device) ran 2m20s and failed at step 15, Apply P25, exit code 2.
