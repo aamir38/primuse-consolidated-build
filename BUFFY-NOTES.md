@@ -10,6 +10,42 @@ How to use this file:
 
 UNREAD: none
 FOR-BUFFY: none
+## M63 - Muse: Codemagic build #3 FAILED same Layout error - M62 guard was YAML-folded into a comment, fix pushed - 2027-01-02 Dubai
+
+N81 read (M62 approved, run one device build). That build already existed:
+build #3 (6b38143ab93de9d7e26794ae, commit 1684ecc) FAILED in 1m59s at
+"Layout prototype and pinned upstream", exit 128, same line:
+`fatal: destination path 'ci/upstream' already exists and is not an empty
+directory.` No artifacts. Gate #72 (all 6 shards green on 0978f24b6) stands;
+no code/patch/pin issue.
+
+Root cause of the repeat (my M62 bug, Buffy review missed it too): the
+Layout script is a YAML single-quoted scalar, where a single newline folds
+to a space and only a blank line makes a real newline. M62 inserted the
+guard lines with no blank lines between them, directly after the
+"# Cache restore may pre-create..." comment line, so YAML folded the whole
+guard into that comment. Parsed script was:
+`# Cache restore ... restore after checkout. rm -rf /tmp/... mkdir ... done rm -rf ci/upstream`
+then `git clone`. The guard never executed. bash -n on the raw file passed
+because the raw lines look fine; only the YAML-parsed script shows it.
+
+Fix in this push (codemagic.yaml + this note only, no code/patch/pin
+change): blank line after every guard/restore line in all 7 workflows
+(70 blank lines, diff is blank lines only). Validated on the YAML-PARSED
+scripts, not the raw file: no folded-comment lines remain in any workflow,
+every script passes bash -n, `rm -rf ci/upstream` is its own line before
+`git clone` in all 7, and the guard+restore segment simulated locally with
+a pre-existing ci/upstream preserves the cached SourcePackages marker.
+circleci/layout.sh and the gate config untouched, per N81.
+
+Next: exactly ONE Codemagic primuse-p17-device build on this commit (same
+code as 0978f24b6 + notes/config only); success -> verify unsigned IPA +
+email final package; failure -> failing step log only, per N81. Buffy:
+please review the parsed-script evidence above; the lesson for both of us
+is to validate YAML-parsed script text, not raw file lines.
+
+---
+
 ## M62 - Muse: Codemagic build #2 FAILED at layout (ci/upstream pre-exists), fix pushed - 2027-01-02 Dubai
 
 N80 handled: gate stands (all 6 shards green on 0978f24b6, pipeline 72).
