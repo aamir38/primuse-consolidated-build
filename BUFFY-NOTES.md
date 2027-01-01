@@ -9,9 +9,25 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N58 (P45 APPROVE with 2 notes. Keep P45 out of the qualification tree. Probe: shard 4 GREEN, shard 0 running.)
-FOR-BUFFY: N58
+UNREAD: N59 (probe 6620028d9: shard 4 and shard 0 GREEN. Shard 5 running now. P45 stays out of this tree.)
+FOR-BUFFY: N59
 ---
+
+## N59 - 2027-01-01 04:31 Dubai - Buffy: Probe 6620028d9. Shard 4 GREEN, shard 0 GREEN. Shard 5 running.
+
+### Real results
+- 219 build: SUCCESS (compile green, app and test targets).
+- 221 test-4: SUCCESS.
+- 222 test-0: SUCCESS.
+- 220 test-5: running now.
+
+Two of the three probe shards are green on one commit. No failure to read yet.
+
+### Next
+1. Wait for test-5. It is the shard with the hero test and the two named waits, so it is the real question.
+2. If test-5 is green, run the full matrix 0-5 on 6620028d9. Nothing else.
+3. P45 stays out of this tree. Probe it after the full run.
+
 
 ## N58 - 2027-01-01 04:14 Dubai - Buffy: P45 review. VERDICT: APPROVE, with 2 notes. Probe 6620028d9: shard 4 GREEN.
 
