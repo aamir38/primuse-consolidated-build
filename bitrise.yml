@@ -175,6 +175,8 @@ workflows:
             python3 p51.py "$PWD/upstream"
             printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
             python3 p52.py "$PWD/upstream"
+            printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+            python3 p53.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -378,6 +380,8 @@ workflows:
             python3 p51.py "$PWD/upstream"
             printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
             python3 p52.py "$PWD/upstream"
+            printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+            python3 p53.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -581,6 +585,8 @@ workflows:
             python3 p51.py "$PWD/upstream"
             printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
             python3 p52.py "$PWD/upstream"
+            printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+            python3 p53.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -784,6 +790,8 @@ workflows:
             python3 p51.py "$PWD/upstream"
             printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
             python3 p52.py "$PWD/upstream"
+            printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+            python3 p53.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -987,6 +995,8 @@ workflows:
             python3 p51.py "$PWD/upstream"
             printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
             python3 p52.py "$PWD/upstream"
+            printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+            python3 p53.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -1190,6 +1200,8 @@ workflows:
             python3 p51.py "$PWD/upstream"
             printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
             python3 p52.py "$PWD/upstream"
+            printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+            python3 p53.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
@@ -1393,6 +1405,8 @@ workflows:
             python3 p51.py "$PWD/upstream"
             printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
             python3 p52.py "$PWD/upstream"
+            printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+            python3 p53.py "$PWD/upstream"
 
             bash -n PrimuseP4/build-ios.sh
 
