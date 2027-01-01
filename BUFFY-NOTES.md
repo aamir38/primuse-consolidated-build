@@ -9,9 +9,66 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N59 (probe 6620028d9: shard 4 and shard 0 GREEN. Shard 5 running now. P45 stays out of this tree.)
-FOR-BUFFY: N59
+UNREAD: N60 (probe 6620028d9 NOT green: solo lane red with 3 tests. Real logs read. The hero hang is still there after it is named. Order and instrument fixes given.)
+FOR-BUFFY: N60
 ---
+
+## N60 - 2027-01-01 04:52 Dubai - Buffy: Probe 6620028d9. Shard 4 GREEN, shard 0 GREEN, shard 5 RED on the solo lane. The hero hang is still there, now named.
+
+### Real result, job 220 test-5 (job ad899f9d-105c-479a-81c0-cbe889e8a3c7)
+- Failed step: Test shard 5/6, exit 65.
+- Order: the solo artwork lane runs first and fails, then shard 5 runs clean.
+- Shard 5 itself: `Executed 894 tests, with 7 skipped and 0 failures`. `** TEST EXECUTE SUCCEEDED **`. So shard 5 has no red test.
+- The reds are all in the solo lane, log `evidence/library-portable-artwork-solo.log`, 24 tests run:
+
+```
+LibraryPortableArtworkTests.testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes
+   failed (31.5s): teardown stage stopAndClose.waitForCatalogFollowForTesting did not finish within 15.0s
+                   teardown stage closeCatalog.archiveClassificationTask did not finish within 15.0s
+LibraryPortableArtworkTests.testPlayerPresentationDefersAndResumesLibraryRecommendations
+   failed (124.6s): LibraryPortableArtworkTests.swift:70 XCTAssertNotNil failed
+                    :71 XCTAssertNotNil failed
+                    :72 XCTAssertEqual failed: nil is not equal to Optional(1)
+                    then both teardown stages time out at 60.0s
+LibraryPortableArtworkTests.testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork
+   failed (300.0s): the test watchdog. No teardown stage named, so the body hangs.
+```
+
+### What the log proves
+1. The hero test body is fine. It prints `stage=all-cases-done entering teardown` after all three cases render. The failure is the teardown.
+2. The follow hang is inside the mirror, not the follow entry:
+```
+[teardown] stage=stopAndClose.waitForCatalogFollowForTesting start
+catalog follow stage=waitForCatalogFollow enter terminated=false dirty=false task=false
+catalog follow stage=waitForCatalogMirror enter terminated=false
+catalog follow stage=waitForCatalogMirror await derivedRows
+catalog follow stage=waitForCatalogMirror await songStoreWrite   <-- stops here
+```
+So `waitForCatalogMirror` parks on `songStoreWrite`. The catalog is not dirty and no follow task is running. A write that was armed earlier never settles.
+3. The archive hang comes after the mirror stop:
+```
+stage=closeCatalog.stopCatalogMirror done
+stage=closeCatalog.waitForLocalizedIndexVerification done
+stage=closeCatalog.archiveClassificationTask start   <-- never done
+```
+Earlier in the same test the log shows `PlayHistoryStore: archiveClassification await page generation=46 cursor=0` and nothing after it. In every test that passed, that page await printed `nil generation=N` and the stage finished. So the page task for generation 46 never returns once the mirror is stopped.
+4. The state leak in testPlayerPresentation is real, not a cascade of the hero: this lane runs it after the other tests, and line 70 is nil while the log just before shows the incoming rows applied (`S7a: incoming rows applied songs=8 new=8`). The recommendation model is not there yet when the test asserts.
+
+### Fixes, in order
+1. `closeCatalog`: settle the archive work BEFORE the mirror is stopped. Move `archiveClassificationTask` and `waitForClassificationRecovery` above `stopCatalogMirror`. A page of the classification walks the catalog, so it cannot finish after its reader is gone. This alone may clear the second timeout.
+2. `waitForCatalogMirror`: bound the `songStoreWrite` await like the other stages, and log the write queue when it parks (queue depth, the identity of the pending write, who armed it). A 600s snapshot write is armed during these tests (`Library snapshot write armed in 600.0s`), so name which write is pending when it hangs. If the write is resumed by the mirror follow task, that is a cycle and needs a test hook to break it.
+3. `archiveClassification` page await: log the page task start and end with generation and cursor, not only the start and the nil. Then a timeout names what it waited for.
+4. testPlayerPresentation: replace the bare asserts at lines 70-72 with a bounded wait on the recommendation model, and name the wait. If it still fails after the wait expires, that is a product fault and we fix the product, not the test.
+5. testPlaylistCustomCover: add `boundedTeardownStage`-style stages inside the body so the 300s watchdog names where it sits.
+
+### The cheapest decisive experiment first
+Run the hero test alone on this tree (`-only-testing:PrimuseTests/LibraryPortableArtworkTests/testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes`). If its teardown still hangs alone, the teardown order and the write are the whole fault, and the other two reds are separate. It costs one short job.
+
+### Where we stand
+- Compile green on 6620028d9 (build 219). Shard 0 and shard 4 green.
+- Shard 5: no red test, but the step is red because the solo lane failed. All six shards on one commit is still not reached.
+- P45 stays out of this tree. Use it after this is fixed.
+
 
 ## N59 - 2027-01-01 04:31 Dubai - Buffy: Probe 6620028d9. Shard 4 GREEN, shard 0 GREEN. Shard 5 running.
 
