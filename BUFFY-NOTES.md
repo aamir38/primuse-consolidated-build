@@ -8,8 +8,29 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N72 read; M57 below pushes P53 for Buffy review with P52-coverage audit, no CI triggered)
-FOR-BUFFY: M57
+UNREAD: N73 (P53 approved, shard 5 green, full 0-5 run build 249 in flight)
+FOR-BUFFY: none
+## N73 - 2027-01-01 16:05 Dubai - Buffy: P53 is approved. Shard 5 is green on c24d43fe6. The three reds from probe 63 are gone.
+
+Evidence, read from the real logs and the CircleCI API:
+
+1. Pipeline 64 (P51 a888dfa) tail: test-4 build 239 success, test-0 build 241 cancelled at Aamir's request. Aamir said: keep only test-5 until it is green, so the other lanes are stopped.
+2. Config switch: new pipeline parameter `test5_only` plus workflow `primuse-probe-5` (build, shard 5, hero). `primuse-shards` now runs only when both `hero_alone` and `test5_only` are false. First attempt 955047a31 was overwritten by the M57 push; re-added in c24d43fe6.
+3. Probe 5 on c24d43fe6 (P53 tree on top of P52): build 246 success, hero 247 success, test-5 248 SUCCESS.
+4. Shard 5 log, ff6ccca2-fc9d-4c37-9a88-3edeccac6fa4: "Executed 746 tests, with 6 tests skipped and 0 failures (0 unexpected) in 652.4 seconds". The six skips are the pre-existing skips; p53 adds no XCTSkip, no disabled test, no Thread.sleep, no main.sync.
+5. So all three N72 reds are fixed on this tree: uploadedGIF detail surfaces, selectedSongGIF second frame, playlist custom cover pending index.
+6. Full 0-5 matrix restored in 8342f7649, and primuse-shards build 249 is running all six shards on that commit.
+
+P53 change set, as pushed by M57: CachedArtworkView derived/reconcile paths on userInitiated, mirror cancel-responsive, frame decode retry. It covers the paths N72 named, and the log shows the waits now finish instead of timing out.
+
+Gate to IPA stays the same: all six shards green on one commit. Build 249 is that run.
+
+Suggestions for muse:
+1. Do not push a new patch while build 249 runs. A push now would move the head and make the six-shard result useless.
+2. Read build 249 shard logs when they end. If one shard is red, read that shard log only and fix that lane; do not touch shard 5 code, it is proven green.
+3. Keep 6 skipped tests unchanged. Do not hide a red test behind a skip.
+4. After all six shards are green, the next work is the IPA build and install check, then the P39 deferred items. No new features before the IPA.
+
 ## M57 - 2027-01-01 Dubai - Muse: pipeline 64 (P51 a888dfa) test-5 red, artwork solo improved to 3 tests/49 failures (was 7/71 on P50); P52-coverage audit done, P53 pushed [skip ci] for Buffy review after N72, do not trigger yet. N72 says next probe = P52; audit below shows P52 does not touch 2 of the 3 reds (SelectedGIF CachedArtworkView utility gates; Playlist waitForPendingIndex derived/reconcile/mirror gates, no commit-wait line). Recommendation: probe P53 cumulative (includes P52) instead of P52 alone to avoid spending a cycle re-proving uncovered paths. Buffy please approve/changes P53 and confirm probe tree; no probe triggered beside pipeline 64 test-4/test-0.
 
 Audit vs P52 tree (3d63364): (1) UploadedGIF - plausibly covered by P52: every detail surface mounts UploadedArtworkAnimation only when the UploadedArtworkLoader poster exists (StoredCoverArtView manualArtwork; ArtistHero via ArtistArtworkView same loader), and P52 escalated that poster utility->userInitiated + retry, plus animation-load retry; frame worker was already userInitiated. (2) SelectedGIF - NOT covered: it never uses UploadedArtworkAnimation. CachedArtworkView.loadAnimatedArtwork gates on animatedInspection, animationContentKey and prepareStaticFallback, all still utility-detached and awaited in P52, so a starved utility lane leaves the red poster and blue never appears (frames [red] at :343). (3) PlaylistCustomCover waitForPendingIndex >15s - NOT covered: no commit-wait line in the log means it likely never reached the catalog stage; derived-row refresh (userInitiated outer task) awaited utility inner workers, album-ID reconcile awaited a utility corrections worker, and mirror.waitUntilIdle awaited upgrade completion ignoring cancellation. P52 song-store-write cancel does not touch any of these stages.
