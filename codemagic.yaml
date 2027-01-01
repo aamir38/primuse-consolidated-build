@@ -30,6 +30,14 @@ workflows:
 
         git lfs install
 
+        # Cache restore may pre-create ci/upstream (SourcePackages); move it aside so the clone target is clean, restore after checkout.
+        rm -rf /tmp/primuse-upstream-cache
+        mkdir -p /tmp/primuse-upstream-cache
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "ci/upstream/$d" ]; then mv "ci/upstream/$d" "/tmp/primuse-upstream-cache/$d"; fi
+        done
+        rm -rf ci/upstream
+
         git clone https://github.com/chenqi92/primuse.git ci/upstream
 
         cd ci/upstream
@@ -37,6 +45,10 @@ workflows:
         git checkout d91b91108c028af628ff14db3f56f7e0606d0f4a
 
         git lfs pull
+
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "/tmp/primuse-upstream-cache/$d" ]; then rm -rf "$d"; mv "/tmp/primuse-upstream-cache/$d" "$d"; fi
+        done
 
         '
     - name: Verify package and apply P14
@@ -321,6 +333,14 @@ workflows:
 
         git lfs install
 
+        # Cache restore may pre-create ci/upstream (SourcePackages); move it aside so the clone target is clean, restore after checkout.
+        rm -rf /tmp/primuse-upstream-cache
+        mkdir -p /tmp/primuse-upstream-cache
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "ci/upstream/$d" ]; then mv "ci/upstream/$d" "/tmp/primuse-upstream-cache/$d"; fi
+        done
+        rm -rf ci/upstream
+
         git clone https://github.com/chenqi92/primuse.git ci/upstream
 
         cd ci/upstream
@@ -328,6 +348,10 @@ workflows:
         git checkout d91b91108c028af628ff14db3f56f7e0606d0f4a
 
         git lfs pull
+
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "/tmp/primuse-upstream-cache/$d" ]; then rm -rf "$d"; mv "/tmp/primuse-upstream-cache/$d" "$d"; fi
+        done
 
         '
     - name: Verify package and apply P14
@@ -619,6 +643,14 @@ workflows:
 
         git lfs install
 
+        # Cache restore may pre-create ci/upstream (SourcePackages); move it aside so the clone target is clean, restore after checkout.
+        rm -rf /tmp/primuse-upstream-cache
+        mkdir -p /tmp/primuse-upstream-cache
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "ci/upstream/$d" ]; then mv "ci/upstream/$d" "/tmp/primuse-upstream-cache/$d"; fi
+        done
+        rm -rf ci/upstream
+
         git clone https://github.com/chenqi92/primuse.git ci/upstream
 
         cd ci/upstream
@@ -626,6 +658,10 @@ workflows:
         git checkout d91b91108c028af628ff14db3f56f7e0606d0f4a
 
         git lfs pull
+
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "/tmp/primuse-upstream-cache/$d" ]; then rm -rf "$d"; mv "/tmp/primuse-upstream-cache/$d" "$d"; fi
+        done
 
         '
     - name: Verify package and apply P14
@@ -917,6 +953,14 @@ workflows:
 
         git lfs install
 
+        # Cache restore may pre-create ci/upstream (SourcePackages); move it aside so the clone target is clean, restore after checkout.
+        rm -rf /tmp/primuse-upstream-cache
+        mkdir -p /tmp/primuse-upstream-cache
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "ci/upstream/$d" ]; then mv "ci/upstream/$d" "/tmp/primuse-upstream-cache/$d"; fi
+        done
+        rm -rf ci/upstream
+
         git clone https://github.com/chenqi92/primuse.git ci/upstream
 
         cd ci/upstream
@@ -924,6 +968,10 @@ workflows:
         git checkout d91b91108c028af628ff14db3f56f7e0606d0f4a
 
         git lfs pull
+
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "/tmp/primuse-upstream-cache/$d" ]; then rm -rf "$d"; mv "/tmp/primuse-upstream-cache/$d" "$d"; fi
+        done
 
         '
     - name: Verify package and apply P14
@@ -1215,6 +1263,14 @@ workflows:
 
         git lfs install
 
+        # Cache restore may pre-create ci/upstream (SourcePackages); move it aside so the clone target is clean, restore after checkout.
+        rm -rf /tmp/primuse-upstream-cache
+        mkdir -p /tmp/primuse-upstream-cache
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "ci/upstream/$d" ]; then mv "ci/upstream/$d" "/tmp/primuse-upstream-cache/$d"; fi
+        done
+        rm -rf ci/upstream
+
         git clone https://github.com/chenqi92/primuse.git ci/upstream
 
         cd ci/upstream
@@ -1222,6 +1278,10 @@ workflows:
         git checkout d91b91108c028af628ff14db3f56f7e0606d0f4a
 
         git lfs pull
+
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "/tmp/primuse-upstream-cache/$d" ]; then rm -rf "$d"; mv "/tmp/primuse-upstream-cache/$d" "$d"; fi
+        done
 
         '
     - name: Verify package and apply P14
@@ -1513,6 +1573,14 @@ workflows:
 
         git lfs install
 
+        # Cache restore may pre-create ci/upstream (SourcePackages); move it aside so the clone target is clean, restore after checkout.
+        rm -rf /tmp/primuse-upstream-cache
+        mkdir -p /tmp/primuse-upstream-cache
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "ci/upstream/$d" ]; then mv "ci/upstream/$d" "/tmp/primuse-upstream-cache/$d"; fi
+        done
+        rm -rf ci/upstream
+
         git clone https://github.com/chenqi92/primuse.git ci/upstream
 
         cd ci/upstream
@@ -1520,6 +1588,10 @@ workflows:
         git checkout d91b91108c028af628ff14db3f56f7e0606d0f4a
 
         git lfs pull
+
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "/tmp/primuse-upstream-cache/$d" ]; then rm -rf "$d"; mv "/tmp/primuse-upstream-cache/$d" "$d"; fi
+        done
 
         '
     - name: Verify package and apply P14
@@ -1811,6 +1883,14 @@ workflows:
 
         git lfs install
 
+        # Cache restore may pre-create ci/upstream (SourcePackages); move it aside so the clone target is clean, restore after checkout.
+        rm -rf /tmp/primuse-upstream-cache
+        mkdir -p /tmp/primuse-upstream-cache
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "ci/upstream/$d" ]; then mv "ci/upstream/$d" "/tmp/primuse-upstream-cache/$d"; fi
+        done
+        rm -rf ci/upstream
+
         git clone https://github.com/chenqi92/primuse.git ci/upstream
 
         cd ci/upstream
@@ -1818,6 +1898,10 @@ workflows:
         git checkout d91b91108c028af628ff14db3f56f7e0606d0f4a
 
         git lfs pull
+
+        for d in .primuse-consolidated-build .youtube-prototype-build-device; do
+          if [ -d "/tmp/primuse-upstream-cache/$d" ]; then rm -rf "$d"; mv "/tmp/primuse-upstream-cache/$d" "$d"; fi
+        done
 
         '
     - name: Verify package and apply P14

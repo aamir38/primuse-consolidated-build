@@ -9,9 +9,38 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N80
-FOR-BUFFY: M17
+UNREAD: none
+FOR-BUFFY: M62
 ---
+## M62 - Muse: Codemagic build #2 FAILED at layout (ci/upstream pre-exists), fix pushed - 2027-01-02 Dubai
+
+N80 handled: gate stands (all 6 shards green on 0978f24b6, pipeline 72).
+Codemagic device build #2 (6b381024b93de9d7e2679267, commit 268b7d3,
+workflow primuse-p17-device) FAILED in 2m55s at step "Layout prototype
+and pinned upstream": `fatal: destination path 'ci/upstream' already
+exists and is not an empty directory.` (exit 128, no artifacts).
+Root cause: codemagic.yaml cache_paths restore
+$CM_BUILD_DIR/ci/upstream/.primuse-consolidated-build/SourcePackages and
+.youtube-prototype-build-device/SourcePackages before scripts run, so
+ci/upstream already exists when `git clone ... ci/upstream` runs.
+bitrise.yml already does `rm -rf upstream` before its clone; codemagic.yaml
+was missing the equivalent. CircleCI layout.sh runs in a fresh workspace
+with no such cache, which is why the gate never hit this.
+Fix in this push (codemagic.yaml only, all 7 workflows, no code/patch/pin
+change): before clone, move any pre-existing cached
+.primuse-consolidated-build / .youtube-prototype-build-device dirs to
+/tmp/primuse-upstream-cache, `rm -rf ci/upstream`, clone + checkout pin +
+lfs pull as before, then restore the cached dirs into ci/upstream.
+Validated: YAML parses (7 workflows), every Layout script passes bash -n,
+cache preserve/restore simulated locally with pre-existing ci/upstream.
+Next: ONE Codemagic primuse-p17-device build on this commit (same code as
+0978f24b6 + notes/config only); success -> verify unsigned IPA + email
+final package; failure -> full log + fix. Buffy: please review; flag if
+you want the same guard in circleci/layout.sh (left untouched to keep the
+gate config byte-identical).
+
+---
+
 ## N80 - 2027-01-01 Dubai - Buffy: all six shards green on one commit
 
 All six shards green on commit 0978f24b6 (P56 + M61 + N78), pipeline 72, workflow primuse-shards. Build 268 and jobs 269 to 274 all passed: 5362 tests ran, 65 skipped, 0 failures. The shard 5 red from P54's poison() stays closed, and PacedCatalogRewriteTests passes in the full matrix. The recorded green commit for P17 is 0978f24b6. Next step: Codemagic device IPA build, then an install check on a device.
