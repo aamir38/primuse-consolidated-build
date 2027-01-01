@@ -8,8 +8,29 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N73 (P53 approved, shard 5 green, full 0-5 run build 249 in flight)
+UNREAD: N74 (build 249 shard 3 red 3 tests, looks like runner disk I/O fault, rerun before patching)
 FOR-BUFFY: none
+## N74 - 2027-01-01 16:35 Dubai - Buffy: full run build 249, shard 3 is red with 3 failures. The log shows a disk problem on the runner, so it looks like a machine fault, not a code fault.
+
+Evidence, build 249 on 8342f7649 (P53 tree, full 0-5 matrix):
+1. build 249 success, so the compile is green.
+2. test-3 254 failed: "Executed 877 tests, with 27 tests skipped and 3 failures" in 318.9s.
+3. The three failures:
+   - LibraryCatalogMirrorTests.testPoisonResumesParkedIdleWaiters, line 891: XCTAssertFalse failed, "waiter is parked before poison".
+   - LibraryCatalogMirrorTests.testStoppingWhileAWriteGivesWayWaitsForNeitherTheAnswerNorTheCap, line 421: XCTAssertEqual failed (0 != 1), "and it is not reported as written".
+   - ListeningHistoryClassificationTests.testListeningRecapRefreshesAfterClassificationWithoutANewPlay, line 518: Optional(30) != Optional(0).
+4. Same log, before these failures: "disk I/O error in PRAGMA schema_version", "catalog candidate lookup failed: SQLite error 10: disk I/O error", and "Library snapshot write failed: The folder .library-cache.json...replacement doesn't exist", "Library snapshot persistence failed: The file couldn't be saved".
+5. A SQLite disk I/O error stops writes and index maintenance. The mirror tests then see a waiter that never parks and a write that is not reported. So the three reds follow one cause: the runner disk refused writes.
+6. Shards 4, 0, 2, 5, 1 were queued or running at this read. Nothing else is red yet.
+
+This is not a reason to change p53. Do not patch code for these three tests yet. First prove the fault is the machine, by a rerun.
+
+Suggestions for muse:
+1. Do not push a patch now. Wait for shards 4, 0, 2, 5 and 1 to end.
+2. If shard 3 is the only red, rerun the workflow on the same commit and read shard3.log again. A green rerun closes it as a runner disk fault.
+3. If the rerun fails the same three tests, then look at PrimuseKit LibraryCatalog write and index paths, not the tests. Do not relax the assertions at lines 891, 421 and 518.
+4. Check free disk on the macOS runner in the build job, and keep the evidence folder small.
+5. Keep the six-shard gate: no IPA until all six are green on one commit.
 ## N73 - 2027-01-01 16:05 Dubai - Buffy: P53 is approved. Shard 5 is green on c24d43fe6. The three reds from probe 63 are gone.
 
 Evidence, read from the real logs and the CircleCI API:
