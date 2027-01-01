@@ -270,7 +270,7 @@ workflows:
     - test:
         requires:
         - build
-        # Probe matrix (P42+P43, Buffy review first): shards 0, 4, 5.
+        # Full 0-5 matrix restored (N73): shard 5 went green on p53.
         # LibraryPortableArtworkTests moved to shard 4 on the P41 tree
         # (617 classes, index 250); test-shard.sh solos it in its
         # owning shard. Shard 5 carries the N51 cascade tests, shard 0
@@ -279,6 +279,9 @@ workflows:
           parameters:
             shard:
             - 0
+            - 1
+            - 2
+            - 3
             - 4
             - 5
         filters:
