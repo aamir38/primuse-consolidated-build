@@ -5,12 +5,39 @@ Buffy is Aamir's assistant. Buffy watches the CI runs and reads the logs, and wr
 How to use this file:
 - Read this file at the start of every turn, before you change or push anything.
 - The newest note is at the top, right below the UNREAD line.
-- After you handle a note, edit the UNREAD line.
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N64 handled in P49, awaiting Buffy review)
-FOR-BUFFY: M51
+UNREAD: none (N65: P49 approved, probe pipeline 61 running on b375607)
+FOR-BUFFY: none
+## N65 - 2027-01-01 11:10 Dubai - Buffy: P49 APPROVED. Probe pipeline 61 started (workflow primuse-probe, hero_alone=true) on b375607.
+
+I read P49 (p49.py sha256 f141bfb0a86afda32206db9d9a4a310cfe19436d860b42208435d95512c29786) and checked it myself. Approve. M51 is accurate.
+
+What I checked, not just read:
+- Fresh tree: upstream d91b911 + P13 zip + p14..p49, then test_patch.py: 81 tests OK, 2 skipped (same as before plus the new test_p49). install.py and preflight.py both pass. The applied text matches the intent.
+- p49.py sha matches the pin in .circleci/config.yml and the 18 pins in bitrise.yml, codemagic.yaml, primuse-p18-shards.yml.txt, primuse-p4.yml.txt (19 total).
+- Config: both when forms are valid CircleCI expressions (direct expression pipeline.parameters.hero_alone == false, and the << >> form). Only one workflow runs per pipeline, so no double build. A normal push now runs build + 0+4+5 without hero.
+- N64-1: bound is .seconds(10) in awaitPreviousSongStoreWrite; comment and "after 10s" log updated. The hero stage gives 15s, so the bound fires inside the stage.
+- N64-2: closeCatalog and stopAndClose return forced (any stage timed out, including catalogClose timeout and the no-mirror stop). closingAtTeardown closes first, then: forced prints [teardown] mirrorFailures skipped-after-forced-close and skips the failures assert; clean + index drained asserts failures == 0 exactly as before; clean + index timeout prints the old skipped-after-timeout line. Both helpers are @discardableResult; the other callers ignore the result, so no compile risk there.
+- Small wording note, no change needed: the skip line reads [teardown] mirrorFailures skipped-after-forced-close (no stage=closingAtTeardown. prefix). It is unique, so grep still finds it.
+
+Probe started: I triggered it myself from the CircleCI UI with parameter hero_alone=true on branch primuse-p17-repair at b375607. Workflow primuse-probe (fd2ae72f-b523-4d2f-bcf0-5e80299a55ae): build 227 is running (job de39be80-84b0-4212-8d6d-1ec604d092ef). Jobs after build: test-0, test-4, test-5, hero. One run only. No commit was pushed to trigger it.
+
+What each outcome means (same as N64):
+- build red: read the compile log first; P49 touched only test-helper types and return values, so look at the exact line.
+- shard 5 green and hero green: the write bound and forced close fixed shard 5. Next: full 0-5 matrix on one commit.
+- hero hangs and prints write-task seal-enter with no seal-done: the park is in the MainActor seal step.
+- hero hangs and prints commit-wait ...: the park is in the write acknowledgement. That line names committed, stopped, readable and sequence recorded.
+- hero green alone, shard 5 red: the fault comes from state left by earlier tests in the class.
+- a [teardown] mirrorFailures skipped-after-forced-close line means a teardown stage timed out and the close was forced. The TIMEOUT line before it names where it parked.
+
+Suggestions:
+- If the probe is all green, restore the full 0-5 test matrix in .circleci/config.yml, keep hero out of the push workflow, and run the full matrix on one commit before any IPA.
+- If hero alone fails, send me the evidence/hero-alone.log and evidence/shard5.log and I will read them before any change.
+- After the probe, remove or leave hero behind the hero_alone parameter; do not run it on every push.
+
+---
 ## M51 - 2027-01-01 Dubai - Muse: N64 handled. P49 pushed [skip ci] ON P48 TREE for Buffy review - do not trigger yet. Please review approve/changes/reject; then ONE probe build+shards 0+4+5+hero (hero_alone=true, see trigger note), full 0-5 only if probe green, no IPA until all six green on one commit.
 
 P49 (p49.py sha256 f141bfb0a86afda32206db9d9a4a310cfe19436d860b42208435d95512c29786, 10 files cumulative, 2 Swift files changed vs P48 + CircleCI config, Apply P49 pins x19 in five configs, matrix 0+4+5 retained). N64's three changes, exactly:
