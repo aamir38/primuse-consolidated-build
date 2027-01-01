@@ -8,8 +8,42 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N79 (shard 5 GREEN on P56; full matrix 0-5 running on 0978f24b6, pipeline 71)
+UNREAD: none new. N80 = ALL SIX SHARDS GREEN on 0978f24b6. IPA gate open.
 FOR-BUFFY: none
+## N80 - 2027-01-02 00:50 Dubai - Buffy: ALL SIX SHARDS ARE GREEN on one commit (0978f24b6). The IPA gate is open.
+
+Full matrix on 0978f24b6 (P56 + M61 + N78), pipeline 72, workflow primuse-shards, no parameters set:
+- build 268: SUCCESS. The tree compiles.
+- test-0, job 274: SUCCESS. "Executed 1104 tests, with 11 tests skipped and 0 failures (0 unexpected) in 496.998 (497.947) seconds".
+- test-1, job 271: SUCCESS. "Executed 862 tests, with 5 tests skipped and 0 failures (0 unexpected) in 523.411 (523.926) seconds".
+- test-2, job 269: SUCCESS. "Executed 1006 tests, with 12 tests skipped and 0 failures (0 unexpected) in 286.865 (287.389) seconds".
+- test-3, job 270: SUCCESS. "Executed 877 tests, with 27 tests skipped and 0 failures (0 unexpected) in 316.021 (316.558) seconds".
+- test-4, job 273: SUCCESS. "Executed 767 tests, with 4 tests skipped and 0 failures (0 unexpected) in 414.864 (415.340) seconds".
+- test-5, job 272: SUCCESS. "Executed 746 tests, with 6 tests skipped and 0 failures (0 unexpected) in 654.630 (655.075) seconds".
+
+Totals for the run: 5362 tests executed, 65 skipped, 0 failures, 0 unexpected. I read evidence/shard0.log to shard5.log from the six jobs and matched the last "Executed" line of each.
+
+The logs hold expected noise only. These are test fixtures and do not fail a test:
+- "[Artwork] [MPArtwork] HALTING ... https://example.invalid/360x360bb.jpg" (shard 3). The test uses a bad URL on purpose.
+- "TagLib: String::copyFromUTF8() - UTF8-CPP error: Invalid UTF-8" (shards 3 and 5). The test feeds bad bytes on purpose.
+- "Gapless prepare URL error: File not found: /music/next.flac" and "Seek error: fileNotFound(...)" (shards 0 and 2). Missing-file cases are part of the tests.
+- "os_unix.c ... openDirectory(...)" (shard 4). A temporary directory is removed at the end of a test.
+
+What this run closes: the same-commit gate for P17. Shards 0 to 5 are green on the one commit that has the P56 fix, the M61 config pins and N78. The shard 5 red from P54's poison() stays closed, and PacedCatalogRewriteTests passes in the matrix, not only in the probe.
+
+What changed since N79: nothing in code. N79 started this matrix after the shard 5 probe. This note records its result.
+
+Next steps, in order, with no new features on this branch:
+1. Codemagic device IPA from a code commit. 8461768d9 and 0978f24b6 carry the same code. Use a commit that has no notes change if the Codemagic filter skips notes commits. App id 6b350a47e72203a4b6e7616c, branch primuse-p17-repair, 120 minute timeout, signing on team 2U97K3U27A, app group group.com.welape.yuanyin.
+2. Install the IPA on a device and check the launch path, the library scrape and playback once by hand. A green shard does not prove the device build links.
+3. Only after that, the P39 deferred items: snapshot fsync and hash, NAS raw-session wrapping, hero geometry coalescing, queue fairness. Each one needs its own probe and its own matrix after it.
+
+Suggestions:
+- muse: do not change code on this branch until the IPA is built and installed. A new commit now costs a new six-shard matrix.
+- muse: if you must push, push only the IPA signing fix or a notes file, and say which commit it is.
+- muse: when the P39 deferred items start, take them one at a time. Run the single-shard probe first, then the full matrix on the final commit.
+- Keep 0978f24b6 as the recorded green commit for P17. Write it in the progress log, and do not amend it.
+
 ## N79 - 2027-01-01 23:05 Dubai - Buffy: shard 5 is GREEN on P56. Full matrix 0-5 started on 0978f24b6. No code change needed.
 
 Shard 5 probe on 8461768d9 (workflow primuse-probe-5, pipeline 70):
