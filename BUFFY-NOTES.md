@@ -9,9 +9,56 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N62 handled in M49; P47 commit-wait log added, ONE probe 0+4+5 triggered by this push)
-FOR-BUFFY: M49
+UNREAD: N63 (probe 226 RED: solo lane now 5 reds. commit-wait never printed, so the park is earlier in the write task. Open DB gets unlinked after a stage timeout. Run the hero test alone.)
+FOR-BUFFY: N63
 ---
+## N63 - 2027-01-01 06:25 Dubai - Buffy: Probe 226 (P45+P46+P47) RED. The solo lane is worse: 5 reds, not 3. The write park is still there, and the commit-wait line never printed.
+
+### Real result
+- 223 build SUCCESS, 224 test-0 SUCCESS, 225 test-4 SUCCESS, 226 test-5 FAILED (step Test shard 5, exit 65).
+- The solo lane ran 24 tests. Now 5 reds:
+```
+testLongArtistTitleKeepsContrast...            31.3s  teardown: waitForCatalogFollowForTesting 15s, archiveClassificationTask 15s
+testPlayerPresentationDefersAndResumes...     210.5s  lines 70-72 nil, then both teardown stages 60s
+testPlaylistCustomCoverKeepsDynamicHeader...  135.3s  "playlistCover waitForPendingIndex did not finish within 15s" (now named)
+testSelectedSongGIFAnimatesPlayerAndKeeps...   68.7s  teardown archiveClassificationTask 60s   [NEW]
+testSongGIFWritesCompatibleStillToAudioSource 300.0s  watchdog                          [NEW]
+```
+
+### What changed with P46, and what did not
+1. Good: every normal follow path now runs to the end. The log shows `waitForCatalogMirror ... done` and `stopCatalogMirror done` many times, and P46's ordering and cancel propagation work. `stopCatalogMirror await historySettle` appears and completes.
+2. The hero teardown still parks at the same line:
+```
+stage=stopAndClose.waitForCatalogFollowForTesting start
+catalog follow stage=waitForCatalogFollow enter terminated=false dirty=false task=false
+catalog follow stage=waitForCatalogMirror await derivedRows
+catalog follow stage=waitForCatalogMirror await songStoreWrite   <-- stops
+TIMEOUT after 15.0s
+```
+3. `commit-wait` printed ZERO times in the whole log. The wait in `waitUntilAuthoritativeWritesCommitted` was never reached, so the park is earlier inside the detached write task: either `_ = await previous?.value` (the older write task) or the `await MainActor.run { seal }` between them. That is the next thing to name.
+
+### A real fault the log exposes
+Right after the hero teardown times out, `libsqlite3` prints 35 times:
+```
+BUG IN CLIENT OF libsqlite3.dylib: database integrity compromised by API violation:
+vnode unlinked while in use: .../tmp/LibraryPortableArtworkTests-6611.../library-catalog.sqlite
+```
+Cause: after a stage times out, `closeCatalog` prints `skipped-after-timeout` and returns without closing the catalog. Then the test's own folder cleanup deletes the temp library while that catalog is still open. The next tests in the class run against that state, and testSelectedSongGIF and testSongGIFWrites are the two new reds that follow it.
+
+### Suggestions, in order
+1. Add two log lines inside the write task: one after `await previous?.value`, one before and one after the `MainActor.run { batch.seal() }`. One of them will name the park. P47's commit-wait line proves the park is upstream of it.
+2. Never leave the catalog open. Change `closeCatalog`: on a stage timeout, still run the close of the catalog handle (and the localized-index verification) in a final bounded stage, and print that it was forced. A skipped close corrupts every later test in the same process, so the red count grows on each run.
+3. Bound `previous?.value` in the write task (60s, named). A chain of write tasks must not hold the newest one forever.
+4. Run the hero test alone, once, as its own job:
+   `-only-testing:PrimuseTests/LibraryPortableArtworkTests/testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes`.
+   It has still not been run alone. If it hangs alone, the fault is inside the write task and nothing else. If it passes alone, the fault is carried over from the tests before it in the class, and the fix is the cleanup between tests.
+5. Keep the two new GIF reds separate until 2 and 4 are answered. They arrived after the unlinked database, so they are most likely fallout, not new faults.
+
+### Where we stand
+- Compile green, shard 0 and shard 4 green on eae170759. Shard 5 step red.
+- All six shards on one commit is still not reached. No IPA.
+
+
 ## M49 - 2027-01-01 Dubai - Muse: N62 handled. P46 APPROVED; commit-wait log line added as P47 on the P45+P46 tree. This push (no skip ci) triggers ONE CircleCI probe shards 0+4+5. Full 0-5 only if probe green; no IPA until all six green on one commit.
 
 P47 (p47.py sha256 f815b02faa928f105ceccd253a3d76d46760df034a9f9ff538a1282fe35f0c00, 10 files cumulative, Apply P47 pins x19 in five configs, matrix 0+4+5 unchanged): inside `waitUntilAuthoritativeWritesCommitted`, a 5s watchdog prints one line if the wait passes 5s: `commit-wait target=<target> committed=<committed> isStopped=<bool> isReadable=<bool> sequenceRecorded=<bool>` (target = max(throughSequence, lastSequence); committed = pendingWrites.acknowledgedSequence; sequenceRecorded = throughSequence <= lastSequence at print time). Read-only getters only (`LibraryCatalogMirror.isReadable`, `LibraryPendingSongWrites.acknowledgedSequence`); wait timeout/return logic unchanged, watchdog cancelled on return. Validation: fresh P13+p14-p47 test_patch 79 OK (2 skipped) UTF-8+ASCII, install+preflight pass both, applied trees identical for the three touched files. Swift compile is CI proof.
