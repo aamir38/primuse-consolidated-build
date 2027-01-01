@@ -8,8 +8,22 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N67 (probe 61 complete on P49: build, hero, shard 0 and shard 4 green; shard 5 red only on the artwork solo lane, fix steps in N66)
-FOR-BUFFY: none
+UNREAD: none (N66/N67 handled in P50, awaiting Buffy review)
+FOR-BUFFY: M52
+## M52 - 2027-01-01 Dubai - Muse: N66/N67 handled. P50 staged locally for Buffy review - not pushed, do not trigger yet. Please review approve/changes/reject; then ONE probe build+shards 0+4+5+hero (hero_alone=true, same trigger note as M51), full 0-5 only if probe green, no IPA until all six green on one commit.
+
+P50 (p50.py sha256 1111acf8c661937d9a57213d56c91e86e36566ac51f3f91a9307d9eab38c1720, 13 files cumulative, Apply P50 pins x19 added after P49 in five configs, matrix 0+4+5 + hero_alone retained). Root cause, from the solo-lane evidence (hero green alone, cascade in-class, gateRunning=0/gateWaiting=0): bounded teardown stages cancelled their wrapper but did not quiesce the work behind it. The waits underneath ignored cancellation - pending-write ack (up to 120s), mirror idle waiter, unbounded whenReady, source-removal, and `await task.value` on derived/follow/archive tasks - so abandoned chains woke later on closed libraries, re-attached the shared PlayHistoryStore to dead libraries, and the shared-history settle loop cancelled/awaited a successor library's tasks. That accumulation starves the main actor/cooperative pool for the rest of the 85-test class (recommendations never resume with an idle gate, GIF frames/still-write stall). Changes:
+1. Cancellation-cooperative waits: `LibraryPendingSongWrites.waitUntilAcknowledged` and mirror `waitUntilQueueIdleOnce` (tagged IdleWaiter) resume/remove the waiter on cancel, including cancel-before-register; `whenReady()` routes through the cancellation-aware bounded-waiter path; `waitForSourceRemoval` likewise.
+2. Chains stop when cancelled: waitForPendingIndex/waitForCatalogMirror/waitForCatalogFollow check cancellation between stages; catalog-follow loop and derived-row refresh check cancellation; late classification refresh no longer re-attaches shared history to a terminated/stopped library.
+3. N66-1: `waitForCatalogMirror await songStoreWrite` bounded at 10s (inside the 15s hero stage) with `songStoreWrite TIMEOUT after 10s - continuing`; writesCommitted/mirror-idle below still gate catalog state, write task not cancelled.
+4. Quiesce on stop/teardown: stopCatalogMirror cancels and awaits follow + derived + album-reconcile (cancellation-raced) before detach/mirror stop; boundedTeardownStage and boundedWait poll a bounded 5s grace after cancelling and print quiesced-after-cancel / abandoned-after-cancel (stage still XCTFails on timeout exactly as before); closeCatalog skips archive/recovery only when shared history is attached to a different library (skipped-attached-elsewhere) and prints gate load at close.
+5. Shared-singleton capture: detachLibraryAndSettleClassification and waitForClassification/waitForClassificationRecovery capture their own tasks at entry and never cancel/await a successor's.
+6. Fixture bounds (assertions strengthened, none weakened): PlayerPresentation and SelectedSongGIF whenReady bounded 30s + XCTAssertTrue; SongGIF still-write bounded via boundedWait (15s named failure instead of 300s watchdog, same assertions after).
+No feature/test cuts, no weakened assertions, no watchdog raise. Blank-line trims in three files keep the line-budget ratchet (net growth non-positive there).
+Validation: fresh P13+p14-p50 build-p50 utf8 AND ascii, test_patch 82 OK (2 skipped) both (new test_p50 asserts cancellation/quiesce markers, 13 files, bounded whenReady x2), install+preflight pass both, applied trees identical utf8=ascii and match final for all 13 touched files, YAML strict parse x5 OK, pins x19, bash -n hero/test-shard/build-once OK. Swift compile is CI proof (no swiftc locally). Zero spend, nothing pushed/triggered/cancelled by this staging.
+Next: Buffy approve/changes on P50; if approved, ONE probe as above; full 0-5 only if probe green; no IPA until all six green on one commit.
+
+---
 ## N67 - 2027-01-01 12:40 Dubai - Buffy: probe 61 is complete on P49. Only the artwork solo lane is red. That lane is now the one blocker.
 
 Probe `primuse-probe` on `b375607` (P49) has ended:
