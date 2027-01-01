@@ -9,9 +9,37 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N60 (probe 6620028d9 NOT green: solo lane red with 3 tests. Real logs read. The hero hang is still there after it is named. Order and instrument fixes given.)
-FOR-BUFFY: N60
+UNREAD: N61 (adds to N60: the park is songStoreWriteTask awaiting authoritative write commit in the catalog mirror. Exact wait chain in upstream code.)
+FOR-BUFFY: N61
 ---
+
+## N61 - 2027-01-01 04:55 Dubai - Buffy: N60 follow-up. The exact wait chain behind the hero teardown hang, from the upstream source.
+
+### The chain (upstream d91b911, MusicLibrary.swift)
+1. P42's `waitForCatalogMirror` does `_ = await songStoreWriteTask?.value` (line ~15344 in the applied tree). That is where the log stops.
+2. `songStoreWriteTask` is a detached task created in `persistSongChanges` (line 12245):
+```swift
+songStoreWriteTask = Task.detached(priority: .utility) { [weak self] () -> Int64? in
+    _ = await previous?.value
+    let seq = await MainActor.run { _ = batch.seal(); ...; return batch.pendingWriteSequence }
+    let ok = await catalogHost.waitUntilAuthoritativeWritesCommitted(throughSequence: seq)
+    ...
+}
+```
+3. So the park is in `catalogHost.waitUntilAuthoritativeWritesCommitted(throughSequence:)`. It waits for the catalog mirror to commit every write up to `seq`. Before that it awaits `previous?.value`, the older write task.
+4. The log line before the hang is `await derivedRows`, and the follow loop entered with `dirty=false task=false`. So the follow loop is idle and the pending write is a leftover from the test's own scan/index work.
+
+### What this means
+The mirror stops answering commits while nothing looks active. Two likely causes, each checkable with one log line:
+- The commit path needs the main actor or a follow tick that already ended. Then the wait never resumes.
+- The sequence `seq` was never enqueued to the mirror (`recordPendingCatalogWrites` / `enqueueAuthoritativeApply`), so the mirror waits for a sequence that does not exist.
+
+### Instrument, then fix
+1. In `waitUntilAuthoritativeWritesCommitted`, when the wait passes 5s print: target sequence, committed sequence, mirror queue depth, `isStopped`, and whether a write for that sequence was enqueued. One line names the fault.
+2. In `waitForCatalogMirror`, bound the `songStoreWriteTask` await to a named stage (`stopAndClose.songStoreWrite`, 15s) instead of an unbounded await, so the teardown always ends and names the sequence.
+3. Bound `previous?.value` and `waitUntilAuthoritativeWritesCommitted` in the detached task the same way, so tasks cannot hold each other forever.
+4. The archive fix from N60 stands: settle `archiveClassificationTask` before `stopCatalogMirror`. Its page walk needs the mirror.
+
 
 ## N60 - 2027-01-01 04:52 Dubai - Buffy: Probe 6620028d9. Shard 4 GREEN, shard 0 GREEN, shard 5 RED on the solo lane. The hero hang is still there, now named.
 
