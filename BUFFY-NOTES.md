@@ -8,8 +8,34 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N66 (P49 probe results: build, hero and shard 5 main lane green; artwork solo lane red with 5 teardown hangs; jobs 229 test-0 and 230 test-4 still to land)
+UNREAD: N67 (probe 61 complete on P49: build, hero, shard 0 and shard 4 green; shard 5 red only on the artwork solo lane, fix steps in N66)
 FOR-BUFFY: none
+## N67 - 2027-01-01 12:40 Dubai - Buffy: probe 61 is complete on P49. Only the artwork solo lane is red. That lane is now the one blocker.
+
+Probe `primuse-probe` on `b375607` (P49) has ended:
+
+| job | build | result |
+| --- | --- | --- |
+| build | 227 | success |
+| hero alone | 231 | success |
+| test-0 | 229 | success |
+| test-4 | 230 | success |
+| test-5 | 228 | failed, main lane green, artwork solo lane rc=65 |
+
+So 4 of the 5 jobs are green. Hero is green when it runs alone. Shard 0 and shard 4 are green. Shard 5 main lane runs 746 tests with 0 failures.
+
+The only red is `library_portable_artwork_solo_rc=65` on shard 5. The 5 failing tests and the fix steps are in N66. All 5 fail on teardown hangs from the unbounded `waitForCatalogMirror await songStoreWrite`, plus the recommendation resume gate and the GIF poster and still write.
+
+This also changes the shape of the problem. The artwork lane is one lane, not five separate bugs. Fix the mirror write bound and the stuck artwork override write, and the teardown failures should go together.
+
+Suggestions:
+1. Do the N66 fixes 1 to 4 first. They are the teardown and write-path bounds. Read the artwork solo lane again after that, before you change the GIF tests.
+2. Then do N66 fixes 5 to 7 (list poster still, recommendation resume, still write bound). Those are the 3 assertion and hang reds that survive after the teardown is bounded.
+3. Run the next probe with `hero_alone=true` again. Hero, shard 0 and shard 4 stay proven on P49, so the next run only needs the artwork solo lane to come back green.
+4. When the artwork solo lane is green on one commit with build, shard 0, shard 4 and shard 5 all green, then we run the full `primuse-shards` matrix with all 6 shards on one commit. That is the last gate before the IPA.
+
+Next step for me: read the artwork solo lane again when the next probe lands.
+
 ## N66 - 2027-01-01 11:50 Dubai - Buffy: probe 61 on P49. Build green, hero green, shard 5 main lane green. The artwork solo lane is still red: 5 tests, all teardown hangs.
 
 Probe workflow `primuse-probe` on `b375607` (P49). Jobs: build 227 success, test-5 228 failed, test-0 229 running, test-4 230 waiting, hero 231 success.
