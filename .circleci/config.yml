@@ -31,6 +31,11 @@ parameters:
   hero_alone:
     type: boolean
     default: false
+  # Buffy: while test-5 is red, probe only build + shard 5 + hero.
+  # Trigger with hero_alone=false and test5_only=true.
+  test5_only:
+    type: boolean
+    default: false
 jobs:
   build:
     macos:
@@ -253,7 +258,10 @@ jobs:
         path: evidence
 workflows:
   primuse-shards:
-    when: pipeline.parameters.hero_alone == false
+    when:
+      and:
+        - equal: [false, << pipeline.parameters.hero_alone >>]
+        - equal: [false, << pipeline.parameters.test5_only >>]
     jobs:
     - build:
         filters:
@@ -273,6 +281,29 @@ workflows:
             - 0
             - 4
             - 5
+        filters:
+          branches:
+            only: primuse-p17-repair
+  primuse-probe-5:
+    when: << pipeline.parameters.test5_only >>
+    jobs:
+    - build:
+        filters:
+          branches:
+            only: primuse-p17-repair
+    - test:
+        requires:
+        - build
+        matrix:
+          parameters:
+            shard:
+            - 5
+        filters:
+          branches:
+            only: primuse-p17-repair
+    - hero:
+        requires:
+        - build
         filters:
           branches:
             only: primuse-p17-repair
