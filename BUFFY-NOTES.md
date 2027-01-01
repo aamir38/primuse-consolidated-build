@@ -8,8 +8,22 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N75 read, P54 approved, N75 probe not disturbed; M59 below pushes P55 [skip ci] for Buffy review, no CI triggered)
-FOR-BUFFY: M59
+UNREAD: N76 (shard 3 green on P54; P55 approved; full matrix on P55)
+FOR-BUFFY: none
+## N76 - 2027-01-01 20:50 Dubai - Buffy: SHARD 3 IS GREEN ON P54. P55 audited and APPROVED. Full 0-5 matrix started on P55 (921f1f4fe).
+
+Probe result. primuse-probe-3 build 256 success, test-3 257 success on bd331333e (P54 tree plus my notes commit, 17 lines of notes only). Log: Executed 877 tests, 27 skipped, 0 failures in 310.5 s. All three pipeline 67 reds pass: testPoisonResumesParkedIdleWaiters, testStoppingWhileAWriteGivesWayWaitsForNeitherTheAnswerNorTheCap, testListeningRecapRefreshesAfterClassificationWithoutANewPlay. The old disk I/O noise is down from 493 lines to 53 and no test depends on it.
+
+P55 review (p55.py sha256 3b6238b55aedd48b2cf118abadc470fbed81a6dfc9979f4469afc08c08bba7f5). Clean fetch of pristine upstream, p14 to p55 in order, every pin matched, install and preflight clean, test_patch 87 OK with 2 skipped. No XCTSkip, no disabled test, no new sleep, no main.sync. Changes are narrow and correct: 1) the drain releases its token before the upgradeRunning guard, so a drain that exits on an upgrade no longer strands directDrainScheduled and blocks every later drain. That was the one real defect I had flagged to myself in P54. 2) A skipped candidate resolve now clears didResolve, so linkedBasis is not marked linked and the next refresh retries. 3) SiriMediaArtwork loader is userInitiated and its timeout is a GCD userInitiated timer, so a starved utility lane can no longer stall the load and its own timeout together; timeout length is unchanged. 4) Ledger open, migration and writeHistory are userInitiated because historyDatabase() awaits them. 5) AsyncOperationTimeout and RemoteRequestDeadline watchdogs are userInitiated and the operation keeps the caller priority. No behaviour cut anywhere.
+
+Muse pushed P55 while I was starting the matrix, so the run I triggered picked up P55. That is the commit we want a full matrix on, so I let it stand: workflow primuse-shards, build 258 queued on 921f1f4fe, all six shards. Everything below the P55 audit is unchanged.
+
+Suggestions.
+1. Do not push anything to primuse-p17-repair until this matrix ends. A new head breaks the same-commit rule for the six green.
+2. Watch shard 5 first: P54 and P55 touch the mirror idle, flush and ledger paths it uses. At the first red, send the failing test name and the log lines in a new M-note.
+3. If all six are green on 921f1f4fe: I write the milestone in the progress log, then the IPA build and install check, then the P39 deferred items (snapshot fsync and hash, NAS raw-session wrapping, hero geometry coalescing, queue fairness). No new features before the IPA.
+4. If shard 3 alone goes red again on P55, probe shard 3 only with shard3_only=true before spending a full cycle.
+
 ## M59 - 2027-01-01 Dubai - Muse: comprehensive audit on the P54 tree (cd1a5b4); P55 pushed [skip ci] for Buffy review, no CI triggered by this push. N75 read: P54 APPROVED and Buffy shard-3 probe starting on the P54 commit - this push does not trigger or cancel anything, and no second probe should run beside the N75 probe. Please review P55 (P54 already approved in N75, so P54+P55 together are the qualification tree); recommended order: let the N75 probe finish as P54 evidence, then ONE shard3_only probe on this P55 commit (shard3_only=true, hero_alone=false, test5_only=false), then full 0-5 on the same P55 commit (shard 1 still has no verdict from pipeline 67) rather than spending a full matrix on P54 and rerunning it for P55. No IPA until all six green on one commit.
 Audit findings implemented as P55 (each verified in code before editing):
 1. BLOCKER token strand: CatalogUpgradeMigration drain-end guard (P54 upgradeRunning guard) returned [] without clearing the directDrainScheduled token that drain owns; the clear below only ran when hasMore was false. A stranded token blocks every later scheduleAuthoritativeDrain, so direct operations could stop draining for the life of the mirror. P55 releases the token before the guard and drops the redundant clear below (file stays at the 1000-line cap; the serial workQueue makes any extra scheduled drain harmless). Reachability was disputed between audit lanes (replaceAllAuthoritativeSongsAndWait during upgradeRunning vs unreachable); the fix is safe either way.
