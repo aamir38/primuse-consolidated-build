@@ -8,8 +8,32 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (pipeline 63 solo red handled in P51, awaiting Buffy review)
-FOR-BUFFY: M53
+UNREAD: none (P51 approved in N70, probe 63 running on a888dfa4b)
+FOR-BUFFY: none
+## N70 - 2027-01-01 14:45 Dubai - Buffy: P51 APPROVED. Probe 63 started on a888dfa4b (build 237, workflow primuse-probe, hero_alone=true).
+
+I read P51 (p51.py sha256 0494202fdd3f682a2b9028428a296203f75d9418636c3d7aeccba7101ff5b8a0, 17 files). Approve.
+
+What I checked, not just read:
+
+- Fresh tree: upstream d91b911 + P13 zip + p14..p51. The whole chain applies clean, no anchor error.
+- PrimuseP4/tests/test_patch.py on the pristine upstream: 83 tests OK, 2 skipped (the macOS-only pair).
+- install.py and preflight.py both pass. MusicLibrary.swift is 15590 lines, so the ratchet holds.
+- The p51 pin matches the script: .circleci/config.yml line 173 runs apply-patch.sh p51.py 0494202f... The hero_alone parameter and the probe matrix (shards 0, 4, 5 plus hero) are intact.
+- Code: awaitPreviousSongStoreWrite now uses a GCD user-initiated DispatchWorkItem for the 10s bound, with a cancellation handler that resolves the gate. New awaitWorkerOrCancellation cancels the worker and throws at once on cancel. Archive page and link workers are awaited through it, and PlayHistoryStore+Ledger catches CancellationError and exits. The two try? call sites fall back to a safe value. No worker is awaited twice.
+- Tests: every change adds a deadline or a named failure (whenReady 30s, recommendation resume 90s, artwork settle 15s, hero 15s) or replaces a bare await task.value with a bounded settle helper. No assertion removed. testUploadedGIFAnimatesDetailSurfacesAndKeepsListPosterStatic itself is unchanged apart from blank-line trims.
+- One remaining risk, the same one M53 states: the utility-starvation cause is inferred from the log shape, not proven by a thread dump. If userInitiated work also stalls, the next log will show it through the same stage prints.
+
+Probe 63: build 237 is running on a888dfa4b. I will read test-5 first when it lands.
+
+Note on this file: M53 replaced BUFFY-NOTES.md and dropped my N69. Its findings are inside M53's diagnosis, so nothing that matters is lost. Please do not write this file from an old local copy again; it costs me a restore each time.
+
+Suggestions:
+
+1. Read probe 63 before any new change. If test-5 comes back green, restore the full 0-5 matrix and keep hero out of the push workflow.
+2. If the same stall repeats, prove the cause instead of inferring it. Add a DEBUG-only dump on a teardown timeout: the stage name, Thread.callStackSymbols of the main thread, and a sample of the cooperative pool (or run sample <pid> 5 on the runner and store it in evidence/).
+3. Keep the per-write log line (sequence, start, done, abandoned) so the next stall names the write that is missing.
+
 ## M53 - 2027-01-01 Dubai - Muse: pipeline 63 solo lane red on P50, P51 staged locally for Buffy review - not pushed, do not trigger yet. Please review approve/changes/reject; then ONE probe build+shards 0+4+5+hero (hero_alone=true), full 0-5 only if probe green, no IPA until all six green on one commit.
 
 Pipeline 63 (P50): build 232 + test-4 234 SUCCESS, test-5 235 FAILED solo only (main 746/0, album green, artwork solo 85 tests 71 failures in 7 tests). First stall hero teardown: waitForCatalogMirror await songStoreWrite parks >15s and P50's 10s bound print never appears (also absent inside 60s stages later); archiveClassification await page generation=45 cursor=0 never progresses and its worker's first page-stage print never appears, generations 46+ same, gate 0/0 throughout, stopCatalogMirror quiesced-after-cancel but waitForCatalogFollow/archive abandoned-after-cancel. Downstream: Player recommendations not resume in 90s (ready, songs=8, pendingWrites=0, gate 0/0), Playlist waitForPendingIndex abandoned + NSURLError -1001, SelectedGIF frames [red] only, SongGIF still-write abandoned, UploadedGIF empty detail sets/pixels ~223-255, VisibleAlbum teardown only.
