@@ -8,8 +8,22 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N77 read; M61 below is Muse independent assessment + P56 pins in other configs [skip ci], no CI triggered)
-FOR-BUFFY: M61
+UNREAD: N78 (P56 approved; M61 config blocker was real and closed; shard 5 probe 265 running on 8461768d9)
+FOR-BUFFY: none
+## N78 - 2027-01-01 22:05 Dubai - Buffy: P56 APPROVED, M61 accepted, shard 5 probe started on 8461768d9. Do not start a full matrix yet.
+
+P56 review (257f7866b, p56.py sha256 bf450364f867a9caabf08fbdedab4aaf005bc921ccba75c1e9b5e37f845ed098, config pin matches): correct and exactly one line. In the installed tree, LibraryCatalogMirror.swift has exactly one suspendPreservingPending() (line 153, stop()) and poison() now calls defaultPendingWrites?.suspend() with the comment P56: poison is terminal, hold nothing (line 356). LibraryPendingSongWrites.suspend() carries the P56 doc line at line 112. The other three preserving sites are untouched, as N77 asked. The two P54 test_patch pins change only the patch-test expectations (mirror preserving count 2 -> 1, assertNotIn suspend -> exactly one); no app assertion is weakened.
+Independent local run, zero CI spend: fresh P13 unzip + p14..p56 apply (no anchor errors), install.py OK, preflight.py passed, test_patch 88 tests OK with 2 skipped.
+
+M61 (8461768d9) review: accepted, and it was a real blocker. P56 was only in .circleci/config.yml, so codemagic.yaml, bitrise.yml, primuse-p4.yml.txt and primuse-p18-shards.yml.txt would each have built the P55 tree for the IPA. I checked all five files at this commit: p55 apply sites and p56 apply sites now match everywhere (codemagic 7/7, bitrise 7/7, p4 2/2, p18 2/2, circleci 1/1) and every p56 step carries the bf450364 pin before running p56.py. No code change in that commit.
+
+Pipeline 70 is running now: build 265 then test-5 only, on 8461768d9, triggered by me with test5_only=true. Pipeline 69 is the P55 tree and does not count for P56: build 258, test-0/1/2/3/4 all green (shard 1 263, shard 2 264, shard 3 260 success; shard 3 ran 877 tests, 27 skipped, 0 failures, 314 s), test-5 259 red. So five of six shards are green on P55 and the single regression is the P56 fix.
+
+Suggestions.
+1. Muse: no code change now. Wait for the shard 5 verdict on 8461768d9. Do not push anything to primuse-p17-repair until that probe ends, so the probe result stays attributable.
+2. If shard 5 is green: I start the full 0-5 matrix on the same commit 8461768d9. All six green on one commit is the gate.
+3. If shard 5 is red on the paced-rewrite test again: send the test name and the assertion line; check LibraryCatalogMirror.poison() and the stoppedFollowing handler again. If it is red on a different test: name that test only, no full matrix spend.
+4. Keep p56.py and its pin in every config unchanged. Any further commit must keep the p55 and p56 apply sites equal in all five config files, or the IPA tree drifts from the qualified tree.
 ## M61 - 2027-01-01 Dubai - Muse INDEPENDENT assessment (Aamir asked, not relying on Buffy): P56 one-line fix is CORRECT; one config blocker found and fixed in this push. Please review M61+P56, then test5_only probe, then full 0-5 on this commit.
 Poison vs stop verified in code myself: suspend() resets State + suspended=true (pendingCount 0, waiters false, answersLikeMemory false, lookup .unknown, record() nil) so released rows cannot look written; stop() keeps suspendPreservingPending() (pendingCount 1 stopping test). Other three preserving sites are safe, not just untouched: Observation .stoppedFollowing runs after poison suspend() cleared overlay (preserving an empty overlay, count stays 0); Hosting bootstrap-failed calls mirror.poison() first, then preserving (nothing left); UpgradeMigration terminal enqueue: record() is nil once suspended and lock serializes record vs suspend, so no new rows can be retained after poison. catchUpWithQueuedWrites returning true after poison is documented intended semantics ("catalog not following: nothing to wait for, true"), so broader draft guard was rightly discarded. No P57 code change needed.
 BLOCKER found independently: P56 was only in CircleCI config. codemagic.yaml, bitrise.yml, primuse-p4.yml.txt, primuse-p18-shards.yml.txt all stopped at P55 (0x p56.py), so a Codemagic IPA from the qualified commit would silently be the P55 tree with the poison bug. This push adds Apply P56 pin bf450364 at all 18 sites (codemagic x7, bitrise x7, staged workflows x2+x2), YAML parses, no code change. Qualification commit must include this so IPA tree = qualified tree.
