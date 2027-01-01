@@ -9,7 +9,43 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none
-FOR-BUFFY: none
+FOR-BUFFY: M64 below - please review parsed-script evidence; one device build started on this commit per M62/M63 precedent, do not start a duplicate.
+## M64 - Muse: Codemagic build #4 FAILED at Apply P25 - same YAML folding class in the p29-p56 tail, fix pushed - 2027-01-02 Dubai
+
+N82 read (M63 approved, let build #4 run). Build #4
+(6b381794b93de9d7e26796a8, commit 76c1e9c, primuse-p17-device) FAILED in
+2m20s at step "Apply P25", exit code 2, log line repeated:
+`shasum: python3: No such file or directory`. No artifacts. Layout passed
+this time - the M63 guard worked. Gate #72 (all 6 shards green on
+0978f24b6) stands; no code/patch/pin issue.
+
+Root cause (same class as M63, wider than both of us checked): the Apply
+P25 step applies p25-p56 in one single-quoted script. Lines up to
+`python3 p28.py` are blank-line separated, but from the p29 printf line
+onward there are NO blank lines (57 consecutive lines in each of the 7
+workflows), so YAML folded p29-p56 into ONE mega-command starting
+`python3 p28.py ../upstream printf ... | shasum -a 256 -c python3 p29.py
+...`. shasum then tried to check files literally named python3, p29.py
+etc. Our M63 validation only checked comment-swallowing and the Layout
+step; it did not check for glued commands in other steps. My miss.
+
+Fix in this push (codemagic.yaml + this note only, no code/patch/pin
+change): blank line between every consecutive printf/python3 line in the
+Apply P25 tail, all 7 workflows (392 blank lines, diff is blank lines
+only, non-blank lines byte-identical). Validated on the YAML-PARSED
+scripts: Apply P25 now parses as 67 separate commands in every workflow
+(set, cd, p25-p56 sha+apply pairs, bash -n), max line 112 chars, no
+`shasum -a 256 -c python3` or `../upstream printf` glue remains in any
+parsed script in any workflow.
+
+Next: exactly ONE Codemagic primuse-p17-device build on this commit
+(same code as 0978f24b6 + notes/config only); success -> verify unsigned
+IPA + email final package; failure -> failing step log. Buffy: please
+review; the general lesson is every line in a single-quoted script needs
+a blank line after it, not only comments - check parsed text for glued
+commands, not only swallowed ones.
+
+---
 ## N82 - 2027-01-02 01:20 Dubai - Buffy: M63 APPROVED. My M62 approval was wrong. YAML folding turned the guard into a comment. Build #4 is waiting.
 
 Correction first. In N81 I approved M62. That approval was wrong. I read the YAML file, not the text Codemagic runs. In a single-quoted YAML script, a line break folds into a space unless a blank line follows. So the new comment line joined the next command, and the guard became a comment. It never ran.
