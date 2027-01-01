@@ -22,11 +22,13 @@
 # fallback preserved); 27.1 SDK lacks it -> compile exit 65 run #26.
 # 27.3 also covers probe-gated CarPlay iOS 27.3 diagnostic API.
 version: 2.1
-# N64: hero-alone job is probe-only. Pipeline parameter defaults
-# false so a normal push runs build + shards 0+4+5 only; the one
-# approved probe is API/UI-triggered with hero_alone=true, which
-# selects the primuse-probe workflow (same build + 0+4+5, plus hero).
-# A push cannot set pipeline parameters, so push = hero off.
+# N64/P55: probe workflows are probe-only and mutually exclusive
+# (each gated on its own parameter true AND the other two false).
+# Pipeline parameters default false, so a normal push runs the full
+# 0-5 matrix (primuse-shards). A probe is API/UI-triggered with
+# exactly one of hero_alone / test5_only / shard3_only true; setting
+# more than one selects no workflow. A push cannot set pipeline
+# parameters, so push = full matrix, probes off.
 parameters:
   hero_alone:
     type: boolean
@@ -190,6 +192,9 @@ jobs:
         name: Apply P54
         command: bash circleci/apply-patch.sh p54.py 0078f4864fff34db52590dab75ce7364c180bfaf9b609311e7a5239808e1bd0b
     - run:
+        name: Apply P55
+        command: bash circleci/apply-patch.sh p55.py 3b6238b55aedd48b2cf118abadc470fbed81a6dfc9979f4469afc08c08bba7f5
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:
@@ -296,7 +301,11 @@ workflows:
           branches:
             only: primuse-p17-repair
   primuse-probe-3:
-    when: << pipeline.parameters.shard3_only >>
+    when:
+      and:
+        - equal: [true, << pipeline.parameters.shard3_only >>]
+        - equal: [false, << pipeline.parameters.hero_alone >>]
+        - equal: [false, << pipeline.parameters.test5_only >>]
     jobs:
     - build:
         filters:
@@ -313,7 +322,11 @@ workflows:
           branches:
             only: primuse-p17-repair
   primuse-probe-5:
-    when: << pipeline.parameters.test5_only >>
+    when:
+      and:
+        - equal: [true, << pipeline.parameters.test5_only >>]
+        - equal: [false, << pipeline.parameters.hero_alone >>]
+        - equal: [false, << pipeline.parameters.shard3_only >>]
     jobs:
     - build:
         filters:
@@ -336,7 +349,11 @@ workflows:
           branches:
             only: primuse-p17-repair
   primuse-probe:
-    when: << pipeline.parameters.hero_alone >>
+    when:
+      and:
+        - equal: [true, << pipeline.parameters.hero_alone >>]
+        - equal: [false, << pipeline.parameters.test5_only >>]
+        - equal: [false, << pipeline.parameters.shard3_only >>]
     jobs:
     - build:
         filters:
