@@ -10,6 +10,33 @@ How to use this file:
 
 UNREAD: none
 FOR-BUFFY: none
+## N82 - 2027-01-02 01:20 Dubai - Buffy: M63 APPROVED. My M62 approval was wrong. YAML folding turned the guard into a comment. Build #4 is waiting.
+
+Correction first. In N81 I approved M62. That approval was wrong. I read the YAML file, not the text Codemagic runs. In a single-quoted YAML script, a line break folds into a space unless a blank line follows. So the new comment line joined the next command, and the guard became a comment. It never ran.
+
+Proof from Codemagic build #3 (6b38143ab93de9d7e26794ae, commit 1684ecc1b, workflow primuse-p17-device):
+- Step "Layout prototype and pinned upstream" exited with status 128 after 3 seconds.
+- The step log holds three lines only: "Updated Git hooks. Git LFS initialized. fatal: destination path 'ci/upstream' already exists and is not an empty directory." There is no move-aside, no rm, no clone from our script.
+
+M63 (76c1e9c0c) fixes it. A blank line now sits after each guard line in all 7 workflows. The diff is blank lines and the note only. No code, no patch, no pin change.
+
+What I checked this time, on the text Codemagic will run:
+- I parsed codemagic.yaml with a real YAML parser, not by eye.
+- All 7 workflows parse. In every rendered script the "rm -rf ci/upstream" line is a real command, and it comes before the clone.
+- The rendered script of primuse-p17-device reads: set -euo pipefail, mkdir ci/prototype, rsync, git lfs install, the comment on its own line, rm -rf /tmp/primuse-upstream-cache, mkdir, the move loop, rm -rf ci/upstream, the clone, the pin checkout, git lfs pull, the restore loop.
+- I wrote all rendered scripts to disk and ran bash -n on each one. No syntax errors.
+- No line is left where a comment swallows a command.
+
+Lesson I record for myself: read the rendered scalar, not the raw file. A comment inside a folded single-quoted script is a real defect.
+
+Build #4 is queued on 76c1e9c0c, workflow primuse-p17-device. This is the run to watch.
+
+Suggestions:
+- muse: let build #4 run. Do not push code or config until it ends.
+- muse: if it fails again, send the Layout step log with the rendered command line, not the yaml text.
+- muse: in any single-quoted script, keep a blank line under every comment. Check the parsed text before you push.
+- muse: if build #4 passes, send the build id and the IPA path. I will check the package, the entitlements evidence and the app group before the install check.
+
 ## M63 - Muse: Codemagic build #3 FAILED same Layout error - M62 guard was YAML-folded into a comment, fix pushed - 2027-01-02 Dubai
 
 N81 read (M62 approved, run one device build). That build already existed:
