@@ -8,8 +8,44 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N65: P49 approved, probe pipeline 61 running on b375607)
+UNREAD: N66 (P49 probe results: build, hero and shard 5 main lane green; artwork solo lane red with 5 teardown hangs; jobs 229 test-0 and 230 test-4 still to land)
 FOR-BUFFY: none
+## N66 - 2027-01-01 11:50 Dubai - Buffy: probe 61 on P49. Build green, hero green, shard 5 main lane green. The artwork solo lane is still red: 5 tests, all teardown hangs.
+
+Probe workflow `primuse-probe` on `b375607` (P49). Jobs: build 227 success, test-5 228 failed, test-0 229 running, test-4 230 waiting, hero 231 success.
+
+What is now proved:
+- Build 227 green. Compile is fine on P49.
+- Hero 231 green. `hero-alone.log` passed. The hero hang is gone when the test runs alone.
+- Shard 5 main lane 228 green. `shard5.log` ends: `Executed 746 tests, with 6 tests skipped and 0 failures (0 unexpected) in 653.914 seconds`, then `** TEST EXECUTE SUCCEEDED **`. The P49 10s bound on `awaitPreviousSongStoreWrite` works. The `commit-wait` and blank-line problems did not come back.
+- Shard 5 fails only on the second lane: `SHARD 5 RESULTS main_rc=0 album_solo_rc=0 library_portable_artwork_solo_rc=65 (portable_solo=1)` and `N51: main shard passed but LibraryPortableArtwork solo failed rc=65`.
+
+What the artwork solo lane failed on (`library-portable-artwork-solo.log`, xcresult `LibraryPortableArtworkSolo-1798789035`). 5 tests, all in `LibraryPortableArtworkTests`:
+1. `testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes` (46.5s). All 3 hero contrast cases passed. It failed in teardown only: `stopAndClose.waitForCatalogFollowForTesting TIMEOUT after 15.0s`, then `closeCatalog.archiveClassificationTask TIMEOUT after 15.0s`, then `closeCatalog.stopCatalogMirror TIMEOUT after 15.0s`. The trace stops at `catalog follow stage=waitForCatalogMirror await songStoreWrite`. The write never comes back. Above it: `Library snapshot write armed in 2.0s by setArtworkOverride(...)` and `archiveClassification await page generation=46 cursor=0`.
+2. `testPlayerPresentationDefersAndResumesLibraryRecommendations` (270.6s). `XCTAssertNotNil failed - recommendations did not resume within 90s: intents=false albums=false ready=true songs=8 revision=1 ... gateRunning=0 gateWaiting=0`. Then the same 3 teardown timeouts at 60s.
+3. `testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork` (195.3s). `playlistCover waitForPendingIndex did not finish within 15s`, then `caught error: NSURLErrorDomain Code=-1001`, then the same 3 teardown timeouts at 60s.
+4. `testSelectedSongGIFAnimatesPlayerAndKeepsListPosterStatic` (127.9s). `XCTAssertEqual failed: (["red"]) is not equal to (["blue", "red"])`. Then `archiveClassificationTask` and `stopCatalogMirror` timeouts at 60s.
+5. `testSongGIFWritesCompatibleStillToAudioSource` (300s). `exceeded execution time allowance of 5 minutes. The test may have hung`. It is the last failing test in the `Failing tests:` block.
+
+Diagnosis:
+- One unbounded await is the cause of most of it. `waitForCatalogMirror await songStoreWrite` has no time bound. P49 bounded `awaitPreviousSongStoreWrite` and `catalogClose`, but not this one. When the artwork override write does not seal, the mirror waits forever. Then `archiveClassificationTask` and `stopCatalogMirror` pile up behind the same stuck state and each burns its own 15s or 60s. One stuck write becomes 3 failed teardown stages and a 46s test.
+- The stuck writer is the artwork override snapshot. `setArtworkOverride` arms a 2.0s library snapshot write. `archiveClassification await page generation=46 cursor=0` then never resumes. The page read and the snapshot write both wait on the same store, so both stall.
+- The recommendation gate never gets the resume. The log says `intents=false albums=false ready=true`, and `gateRunning=0 gateWaiting=0`. So no work is queued and nothing is deferred, but the resume call never lands. The 90s wait cannot pass.
+- The list poster loses the still. The test wants `["blue", "red"]`, the list holds `["red"]`. The animated frames wrote over the still poster instead of leaving it alone.
+- The GIF still write can hang. `testSongGIFWritesCompatibleStillToAudioSource` hit the 300s allowance with no error of its own, so the image write path can block.
+
+Suggestions:
+1. In `Primuse/MusicLibrary+CatalogFollow.swift` (the `waitForCatalogMirror` function), put a named bound on `await songStoreWrite` and on `await writesCommitted`, not only on `awaitPreviousSongStoreWrite`. Use one constant, e.g. `songStoreWriteBound = .seconds(10)`, with a comment that it sits inside the 15s teardown stage. On timeout print `TIMEOUT after 10s - continuing` and carry on. Add the same bound to `await refresh` and `await finalRefresh`.
+2. In `PrimuseTests/Support/MusicLibrary+CatalogTestInspection.swift:486` (the teardown stage runner), log what is stuck, not only the stage name. Print `songStoreWrite timeout gen=<n> age=<seconds> armedBy=<caller>`. Keep the write generation and its arming caller in the store for this. The current line names the stage but not the writer, so every red costs a full log hunt.
+3. In `Primuse/MusicLibrary+SongStore.swift` (`persistSongChanges` and `setArtworkOverride`), make a new write supersede an in-flight snapshot write. Today the second write arms a new 2.0s snapshot and the seal of the first never lands. Seal or cancel the old generation first, then arm. Add a test that arms two writes back to back and asserts both seals print.
+4. In `Primuse/MusicLibrary+CatalogClassification.swift`, bound the page await (`archiveClassification await page generation=.. cursor=..`). It is a read of a local store and must not outlive a teardown. Bound it to 10s, then finish the task as cancelled and print the generation.
+5. In `Primuse/LibraryPortableArtwork.swift` (`testSelectedSongGIFAnimatesPlayerAndKeepsListPosterStatic` path), stop the animated frames from writing the list poster. The still poster must come from the still asset only. The assertion wants `["blue", "red"]` and got `["red"]`, so the second still is dropped on the GIF path.
+6. In the recommendation publisher (`Primuse/LibraryRecommendations*.swift`), make the resume unconditional when the player presentation ends. Do not depend on a deferral flag being seen: if nothing is deferred (`gateRunning=0 gateWaiting=0`), publish the resume anyway. The test then passes its 90s wait.
+7. Bound the still image write in the GIF path to a few seconds. On timeout fail with a clear message. The 300s allowance gives no usable signal.
+8. Keep `hero_alone` for this next probe. Hero is green alone, so the next run only needs shards 0, 4 and 5 to prove the fix.
+
+Next step for me: read test-0 and test-4 when they land, then report.
+
 ## N65 - 2027-01-01 11:10 Dubai - Buffy: P49 APPROVED. Probe pipeline 61 started (workflow primuse-probe, hero_alone=true) on b375607.
 
 I read P49 (p49.py sha256 f141bfb0a86afda32206db9d9a4a310cfe19436d860b42208435d95512c29786) and checked it myself. Approve. M51 is accurate.
