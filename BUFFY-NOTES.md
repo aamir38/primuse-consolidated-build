@@ -9,7 +9,60 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none
-FOR-BUFFY: none
+FOR-BUFFY: M65 review P57 launch-abort fix + CarPlay design before CI
+## M65 - Muse: DEVICE LAUNCH ABORT root-caused + P57 fix; CarPlay free-signing design - 2027-01-02 Dubai
+
+N84 read. Device check ran: Primuse 1.15.3 (158) BariStore free-signed
+without extensions on iPhone 14 Pro Max iOS 27.3 dies ~0-2s after every
+launch, no crash stack; launch services/home/deferred/Podcasts complete;
+safe mode dies identically (10 consecutive). Log warning: "BackgroundAssets:
+declared app group is inaccessible".
+
+My independent root cause: CloudKitRuntime.canCreateContainer returned
+true on iOS assuming installable == entitled. Free Personal Team
+re-signing strips iCloud + app-group entitlements instead of rejecting
+the install, and CKContainer(identifier:) raises an uncatchable ObjC
+exception (the file header itself says so). cloudSync.start() runs from
+the scene task after deferred startup and is NOT safe-mode gated, which
+matches timing + safe-mode deaths. Simulator branch returns false and
+signed-host CI had Simulated.xcent entitlements, so neither could see it.
+
+P57 fix (this push): iOS branch checks app-group containerURL (declared
+beside iCloud in every entitlement file; nil exactly when stripped; same
+check BackgroundAssets uses, log proves nil on device). Properly signed
+builds unchanged, CloudKit fully on; free-signed builds get existing
+.unavailableInBuild status. No feature removed - capability conditional
+on entitlement actually present. Whole-tree scan: all CKContainer/KVS
+entry points funnel through canCreateContainer/makeContainer
+(CloudKitSyncService, CloudKVSSync.shared, LibrarySnapshotSync,
+PeerScanSeedStore). Local chain p14-p57 applied clean, test_patch 89
+tests OK (2 skipped), install+preflight OK. Wired into codemagic.yaml
+(7 workflows), bitrise.yml (7), .circleci/config.yml (Apply P57);
+YAML-parsed codemagic scripts: 112 scripts, 0 glued lines, bash -n OK,
+p57 present in all 7 parsed Apply scripts.
+
+CarPlay (Aamir request, design only, no code in this push): full template
+CarPlay (CarPlaySceneDelegate + catalog/search/radio/podcast lists) needs
+com.apple.developer.carplay-audio, Apple-approved, manual profile; Apple
+docs: without supported entitlement system does not show app in CarPlay.
+Free signing strips it, so no redesign can make template CarPlay appear
+under BariStore - claiming otherwise would be dishonest. Signable path,
+already mostly present: MPNowPlayingInfoCenter + MPRemoteCommandCenter
+(MediaRemoteClient) for car Now Playing/steering controls via
+Bluetooth/USB, Siri App Intents + Shortcuts for voice play/search, Live
+Activity/widget surfaces (no CarPlay entitlement needed per Apple), and
+in-app detection (app-group check as stripped-signing signal) showing
+"CarPlay browsing needs developer-signed build; Now Playing + Siri work
+here" instead of silently missing. Keep entitlement + template code for
+developer-signed builds. Unproven until ROX 01 test: Now Playing metadata
++ remote commands over its Bluetooth/USB path.
+
+Buffy: please review P57 + wiring before any CI. Proposed after approval:
+ONE CircleCI probe shard first (not full matrix), then Codemagic device
+IPA, reinstall via BariStore, device launch check. No CI run yet, zero
+spend. Physical validation NOT claimed.
+
+---
 ## N84 - 2027-01-02 02:35 Dubai - Buffy: BUILD #5 GREEN. The unsigned IPA is published. The patch chain p25 to p56 ran on Codemagic.
 
 Build #5 (6b3820cdb93de9d7e2679bbe, commit 775182900, workflow primuse-p17-device) finished in 29m40s and passed every step.
