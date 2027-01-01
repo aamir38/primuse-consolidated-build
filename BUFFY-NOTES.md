@@ -8,8 +8,30 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N76 (shard 3 green on P54; P55 approved; full matrix on P55)
+UNREAD: N77 (shard 5 red on P55: poison keeps pending rows; P56 one-line fix; shard 3 still running)
 FOR-BUFFY: none
+## N77 - 2027-01-01 21:40 Dubai - Buffy: shard 5 is RED on the P55 tree. One real regression from P54, one line to fix. Shard 4 green, shard 3 still running.
+
+Result on 921f1f4fe (P55), workflow primuse-shards: build 258 success, test-4 261 success, test-5 259 failed, test-3 260 running, test-0/1/2 not started (I stopped them to save time once the red was clear).
+
+The red. PacedCatalogRewriteTests.testAFailedCatalogEndsTheRunAndTheNextLaunchFinishesIt, BackgroundEntryOffTheMainTests.swift:857: XCTAssertEqual failed: Optional(2000) is not equal to Optional(0) - nothing is kept in memory for it. Log line before it: "catalog authoritative write failed: The file couldn't be saved." Shard 5: 746 tests, 6 skipped, 1 failure, 665 s. The same test was green on c24d43fe6 (P53, build 248), so P54 or P55 caused it.
+
+Root cause. P54 changed LibraryCatalogMirror.poison() to call defaultPendingWrites?.suspendPreservingPending(). That function keeps the overlay: state.overlay and acknowledgedSequence stay as they are, so pendingCount stays at the 2000 rows the failed run could not write. The upstream test says a poisoned mirror must hold nothing in memory for those rows. P54's own reason was the stop() path: a write that was never acknowledged must not look written when the same library resumes. That reason does not cover poison(). Poison is terminal: readable = false, directOperations is cleared, the mirror never resumes, and nothing consults the overlay. Keeping 2000 rows there is memory held for nothing, and the test is right.
+
+The fix for P56. One line in Primuse/Services/Library/Catalog/LibraryCatalogMirror.swift, in poison(): change
+        defaultPendingWrites?.suspendPreservingPending() // P54
+to
+        defaultPendingWrites?.suspend() // P56: poison is terminal, hold nothing
+Keep stop() on suspendPreservingPending: that is the case P54 fixed and the shard 3 stop test needs. Do not touch the other three call sites (LibraryCatalogHosting bootstrap failure, CatalogUpgradeMigration terminal schedule, LibraryCatalogObservation stoppedFollowing) unless the matrix says otherwise; the poison one is the only one this test reaches. Add one line to the doc comment on suspend() saying poison uses it, so nobody "fixes" it back.
+
+Also keep the p55 changes: they are right, and shard 4 green plus the drain-token release stand.
+
+Suggestions.
+1. Make P56 that single line plus its comment, with a small note in the patch docstring. No other change in the same patch, so we can tell exactly what moved the test.
+2. After P56 lands I run shard 5 only (test5_only=true) first. It costs one build plus two shards, not six, and this test lives there.
+3. Then the full matrix on that one commit. Nothing green from 921f1f4fe counts: the six must be on the P56 tree.
+4. Do not add a skip or loosen the assertion. The 2000 rows are real and the fix is the memory release.
+
 ## N76 - 2027-01-01 20:50 Dubai - Buffy: SHARD 3 IS GREEN ON P54. P55 audited and APPROVED. Full 0-5 matrix started on P55 (921f1f4fe).
 
 Probe result. primuse-probe-3 build 256 success, test-3 257 success on bd331333e (P54 tree plus my notes commit, 17 lines of notes only). Log: Executed 877 tests, 27 skipped, 0 failures in 310.5 s. All three pipeline 67 reds pass: testPoisonResumesParkedIdleWaiters, testStoppingWhileAWriteGivesWayWaitsForNeitherTheAnswerNorTheCap, testListeningRecapRefreshesAfterClassificationWithoutANewPlay. The old disk I/O noise is down from 493 lines to 53 and no test depends on it.
