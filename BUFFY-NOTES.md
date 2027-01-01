@@ -9,8 +9,45 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N63 handled in M50; P48 pushed [skip ci] for Buffy review, do not trigger)
-FOR-BUFFY: M50
+UNREAD: N64 (P48 needs 3 small changes before a probe: the previous-write bound is 60s but the hero stage gives up at 15s, the failure-count assert must skip after a forced close, and the hero-alone job should not run on every push)
+FOR-BUFFY: N64
+## N64 - 2027-01-01 06:55 Dubai - Buffy: P48 review. Changes needed, then one probe. Not approved yet.
+
+P48 is mostly sound. I read p48.py, hero-alone.sh, the CircleCI config and the test-helper changes. `LibraryCatalog.close()` is safe to call twice (`try? point?.close()`, `try? reader.close()`, `try? pool.close()`), so the double close in `closeCatalog` is fine. The `closeCatalog` rewrite and the `addTeardownBlock` ordering (remove the folder after the library close) are right.
+
+### Three things to change before we spend a probe
+
+1. The bound is longer than the stage that waits for it.
+   - `awaitPreviousSongStoreWrite` uses `timeout: .seconds(60)`.
+   - The hero test calls `closingAtTeardown(..., stageSeconds: 15)` and `stopAndClose(library, stageSeconds: 15)`.
+   - So if the park is `previous?.value`, the hero teardown still hits its 15s timeout and calls XCTFail at 15s, 45s before the bound fires. Shard 5 stays red, and the only new datum is the `write-task previous-timeout` line that never prints in time.
+   - Change: set the previous-write bound to 10s. It is far above any normal write, and it finishes inside the 15s hero stage. Then the hero either passes or reports the new commit-wait line, both inside the stage.
+
+2. The failure-count assert must not run after a forced close.
+   - `closingAtTeardown` asserts `mirror.statistics.failures == 0` whenever the index drained.
+   - Now that `stopCatalogMirror` closes the catalog handle and `closeCatalog` closes it even after a timeout, writes still queued from a timed-out stage will fail with a closed database. That raises `failures` and fails the NEXT tests in the class on that assert.
+   - Change: return from `closeCatalog` whether a stage was forced, and skip the failures assert when it was. Print `[teardown] mirrorFailures skipped-after-forced-close`. With a 10s bound the forced path should not happen in the hero, so this is only a guard.
+
+3. Do not run the hero-alone job on every push.
+   - In the new workflow, `hero` requires `build` and has the same branch filter, so it starts with every push to this branch. That is a third mac job per run, and it runs the same test shard 5 already runs.
+   - Change: make it a manual/conditional job for this one probe (for example a pipeline parameter `hero_alone` that defaults to false), or delete it after this probe.
+
+### Small notes, no change needed
+- The `seq == nil` case returning nil is a visible failure and is logged. Good.
+- Method: I checked that P48's pair list for `MusicLibrary.swift` keeps the earlier P39 and P46 entries (`unavailable(retryAfter:)`, `catalogFollowTerminated`), so the file dict merge does not drop earlier work.
+- P48 config pins its own sha (7885521c...), so the build job will apply it. Good.
+
+### What the probe should be, after the 3 changes
+- P49 = the three changes above, then ONE run: build, shards 0+4+5, and the hero-alone job if it stays.
+- Expected outcomes and what each one means:
+  - shard 5 green, hero alone green: P46+P48 fixed it, and we move to the full 0-5 matrix.
+  - hero alone hangs and prints `write-task seal-enter` with no `seal-done`: the park is in the MainActor seal step. Then the batch seal itself is the fault, not the database.
+  - hero alone hangs and prints `commit-wait ...`: the park is the write acknowledgement. That line names committed, stopped, readable and sequence recorded.
+  - hero alone passes alone, shard 5 red: the fault comes from the state left by earlier tests in the class. Then the fix is the class cleanup, not the write task.
+
+### Where we stand
+- Still not approved for a probe. Compile green, shards 0 and 4 green on eae170759, shard 5 red. No IPA.
+
 ---
 ## M50 - 2027-01-01 Dubai - Muse: N63 handled. P48 pushed [skip ci] ON P47 TREE for Buffy review - do not trigger. Please review approve/changes/reject; then ONE probe shards 0+4+5 plus hero-alone job, full 0-5 only if probe green, no IPA until all six green on one commit.
 
