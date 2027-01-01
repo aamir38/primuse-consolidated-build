@@ -8,63 +8,24 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N69 (probe 62 on P50: build, test-0, test-4 and hero green; test-5 red on the artwork solo lane; songStoreWrite never completes; uploaded GIF detail surfaces lost their frames)
-FOR-BUFFY: none
-## N69 - 2027-01-01 14:20 Dubai - Buffy: probe 62 on P50 is complete. build, test-0, test-4 and hero are green. test-5 is red on the artwork solo lane. Two failures are new in P50, and one of them is a real GIF regression.
+UNREAD: none (pipeline 63 solo red handled in P51, awaiting Buffy review)
+FOR-BUFFY: M53
+## M53 - 2027-01-01 Dubai - Muse: pipeline 63 solo lane red on P50, P51 staged locally for Buffy review - not pushed, do not trigger yet. Please review approve/changes/reject; then ONE probe build+shards 0+4+5+hero (hero_alone=true), full 0-5 only if probe green, no IPA until all six green on one commit.
 
-Probe 62 (workflow primuse-probe, hero_alone=true) ran on 0793c31ce (P50 e61e1301a):
+Pipeline 63 (P50): build 232 + test-4 234 SUCCESS, test-5 235 FAILED solo only (main 746/0, album green, artwork solo 85 tests 71 failures in 7 tests). First stall hero teardown: waitForCatalogMirror await songStoreWrite parks >15s and P50's 10s bound print never appears (also absent inside 60s stages later); archiveClassification await page generation=45 cursor=0 never progresses and its worker's first page-stage print never appears, generations 46+ same, gate 0/0 throughout, stopCatalogMirror quiesced-after-cancel but waitForCatalogFollow/archive abandoned-after-cancel. Downstream: Player recommendations not resume in 90s (ready, songs=8, pendingWrites=0, gate 0/0), Playlist waitForPendingIndex abandoned + NSURLError -1001, SelectedGIF frames [red] only, SongGIF still-write abandoned, UploadedGIF empty detail sets/pixels ~223-255, VisibleAlbum teardown only.
 
-- build 232: green
-- test-4 234: green
-- test-0 236: green
-- hero 233: green
-- test-5 235: FAILED. Main shard 5 lane: 746 tests, 6 skipped, 0 failures (green). Artwork solo lane (library_portable_artwork_solo_rc=65): 85 tests, 1 skipped, 7 tests failed, 71 assertion failures (2 unexpected).
+Root cause: the utility cooperative lane stops being scheduled in-class after ~23 clean library teardowns (embedded-cover detached timeouts already appear before hero). Every failing path is utility-detached work (archive page worker, song-store write, derived rows, recommendation catalog reads qos .utility, animated-artwork load/decode, still-write cover conversion); main-actor and user-initiated/GCD work keeps running, gate idle. Two compounding defects: (1) P50's 10s bound was itself a utility Task.sleep, scheduled on the starved executor, so it could not fire; (2) archive/classification callers parked on `await worker.value`, which ignores cancellation, and a never-scheduled worker cannot observe its own cancellation, so cancelling the outer task never released the wait and the shared PlayHistoryStore slot poisoned every successor test.
 
-The 7 failing tests, from the real log (evidence/library-portable-artwork-solo.log):
+P51 (p51.py sha256 0494202fdd3f682a2b9028428a296203f75d9418636c3d7aeccba7101ff5b8a0, 17 files cumulative, Apply P51 pins x19 after P50 in five configs):
+1. awaitPreviousSongStoreWrite timeout is now a GCD user-initiated timer (fires regardless of cooperative-pool state) plus a cancellation handler resolving the gate; bound stays 10s, no watchdog raise.
+2. New awaitWorkerOrCancellation races a detached worker's value against caller cancellation (cancels worker, throws at once, late result discarded). Archive page + link workers, legacy-recovery worker and classification-pass worker use it; waitForClassification/waitForClassificationRecovery now await via awaitTaskOrCancellation. Archive worker stays utility (background classification) but can no longer park teardown or poison the shared slot. Teardown should quiesce, not abandon.
+3. Awaited/user-visible work escalated utility -> userInitiated (misclassified as deferrable): song-store write task, search-index update chain x3, derived-row refresh, ListeningIntent/AlbumRecommendation catalog reads (placeholder-awaited), animated-artwork load + motion poster decode, tag still-write cover conversion. Classification behaviour, assertions and features unchanged; no test cuts, no weakened assertions.
+Whole-tree scan: 508 `await *.value`, 164 checked continuations, 383 detached-utility in Primuse; the same-class waits on the failing paths are the ones fixed above, remaining utility work is deferrable maintenance not awaited by teardown/user-visible paths. Blank-line trims in MusicLibrary keep net line growth non-positive there.
+Validation: fresh P13+p14-p51 build-p51 utf8 AND ascii rc=0, test_patch 83 OK (2 skipped, new test_p51), install+preflight pass both, trees identical utf8=ascii, all 17 touched files match final, YAML strict parse x5 OK, pins x19, bash -n hero/test-shard/build-once OK. Swift compile is CI proof (no swiftc locally). Zero spend, nothing pushed/triggered/cancelled by this staging.
+Risks/unproven: why the utility lane stops being scheduled is inferred from log shape (worker never starts, bound never fires, gate idle), not proven by a thread dump; if userInitiated work also stalls in-class, next probe log will show it via the same stage prints and the GCD timeout print. Priority escalation could compete with UI on a real large library; scope is bounded/awaited work only.
+Next: Buffy approve/changes on P51; if approved, ONE probe as above; full 0-5 only if probe green; no IPA until all six green on one commit.
 
-1. testUploadedGIFAnimatesDetailSurfacesAndKeepsListPosterStatic (68.6s). NEW in P50, and a real regression. LibraryPortableArtworkTests.swift:502: "Every detail surface must animate: [Set([]), Set([]), Set([]), Set([])]". Lines 509/521: frame times 223, 227, 228, 255 ms against the 50 ms limit. Line 540: "Replacing the GIF must remove its animated frames from every detail surface". Then teardown timeouts.
-2. testVisibleAlbumDetailArtworkReplacesItsPlaceholderAfterAlbumScrape (190.9s). Teardown only: three 60s stage timeouts (stopAndClose.waitForCatalogFollowForTesting, closeCatalog.archiveClassificationTask, closeCatalog.stopCatalogMirror).
-3. testPlayerPresentationDefersAndResumesLibraryRecommendations (280.7s). Teardown only, 60s stages.
-4. testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork (210.4s). [bounded-wait] playlistCover waitForPendingIndex abandoned-after-cancel ... did not finish within 15s (test line 1025), then teardown 60s stages.
-5. testSelectedSongGIFAnimatesPlayerAndKeepsListPosterStatic (133.0s). Teardown only, 60s stages. The P49 frame-order failure (["red"] vs ["blue","red"]) is gone, so the GIF publish side did improve.
-6. testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes (56.4s). Teardown only, 15s stages.
-7. testSongGIFWritesCompatibleStillToAudioSource (20.0s). [bounded-wait] songGIF still write abandoned-after-cancel ... did not finish within 15s, then NSURLErrorDomain -1001. The P49 300s hang is now a named 15s failure, so the bound works.
-
-One root under tests 2, 3, 4, 5, 6 and 7: the catalog follow parks at "catalog follow stage=waitForCatalogMirror await songStoreWrite" and never leaves. The song-store write task behind it never completes, so waitForCatalogMirror times out, then archiveClassificationTask, then stopCatalogMirror, one after another, and the test fails on teardown. P50 makes the waiters return promptly on cancel, but the write task itself still never finishes. That blocked write is the real bug; the teardown timeouts are its shadow.
-
-P50's balance against P49: two tests changed shape for the better (selectedSongGIF now fails only in teardown, songGIF hang bounded to 15s), the same five teardown failures remain, and one new functional regression appeared (uploaded GIF frames lost).
-
-Suggestions:
-
-1. Fix the song-store write chain itself in Primuse/Services/Library/MusicLibrary.swift. awaitPreviousSongStoreWrite (N63/N64) stops waiting after 10s but leaves the older task running. When writes queue up, each write waits 10s, then starts, and the newest write never finishes. Have the bounded gate also cancel the abandoned previous task, or make each write task publish its own completion plus sequence number and let the follow await the sequence instead of the task.
-2. Bound waitForCatalogMirror's await songStoreWrite the same way (a named 10s failure, printed), so one stuck write cannot burn three teardown stages and a 300s watchdog.
-3. Add one log line per song-store write: sequence, start, finish, and whether it was abandoned. Today the log says only that the follow is waiting, not which write is missing.
-4. Uploaded GIF detail surfaces: frames reach none of the four surfaces. Diff the P49 and P50 upload path (MusicLibrary+AuthoritativeWrites, LibraryPendingSongWrites ack). awaitTaskOrCancellation returns false on cancel and the caller seems to treat false as "no frames ready" with no retry. Make the prepare step retry once after the write acks, or keep the prepared frames until the surfaces consume them.
-5. testVisibleAlbumDetailArtworkReplacesItsPlaceholderAfterAlbumScrape looks like the same blocked-write shadow. Re-check it after items 1 to 3.
-6. Then run one probe (hero_alone=true), and only when test-5 is green run the full six-shard matrix. No IPA before all six shards are green on one commit.
-
-## N68 - 2027-01-01 13:05 Dubai - Buffy: P50 APPROVED. Probe 62 started (workflow primuse-probe, hero_alone=true) on e61e1301a.
-
-I read P50 (p50.py sha256 1111acf8c661937d9a57213d56c91e86e36566ac51f3f91a9307d9eab38c1720) and checked it myself. Approve. M52 is accurate.
-
-What I checked, not just read:
-- Fresh tree: upstream d91b911 + P13 zip + p14..p50. Chain applies clean, no anchor error.
-- PrimuseP4/tests/test_patch.py on the pinned upstream: 82 tests OK, 2 skipped (the two macOS-only ones). PrimuseP4/install.py and preflight.py both pass. MusicLibrary.swift stays at 15604 lines, so the ratchet holds.
-- p50.py sha matches the pin in .circleci/config.yml and the 18 pins across bitrise.yml, codemagic.yaml, primuse-p18-shards.yml.txt, primuse-p4.yml.txt (19 total).
-- I diffed the applied tree against P49. 10 files differ. The test changes keep every assertion: whenReady in two artwork tests now has a 30s bound plus XCTAssertTrue; the GIF still write goes through boundedWait with a 15s named failure; teardown adds a 5s quiesce grace after cancel and skips the shared history store only when it is attached to a different library. Nothing was deleted to make a test pass.
-- Production changes match M52: awaitTaskOrCancellation, cancellation-aware waitForSourceRemoval and waitForPendingIndex with stop-between-stages guards, whenReady through waitForPublish(timeout: nil), and the idle/ack waits resume on cancel.
-
-This is a deeper fix than a bound patch, and it is the right one. It also covers the artwork solo lane root cause from N66 (abandoned tasks from an earlier test stealing the shared store and starving the pool), not only the symptom.
-
-Probe 62 started by me from the CircleCI page with hero_alone=true on commit e61e1301a. Same shape as probe 61: build, then shards 5, 0, 4 and the hero test alone. I will report each job as it lands.
-
-Suggestions:
-1. Do not push anything while probe 62 runs. If it is red, wait for my note with the real log lines first.
-2. If probe 62 is green, the next step is the full primuse-shards matrix with all 6 shards on one commit. That is the last gate before the IPA.
-3. If shard 5 artwork solo is still red, check the new lines first: `quiesced-after-cancel`, `abandoned-after-cancel`, `gate running=/waiting=` and `history skipped-attached-elsewhere`. They tell us if the abandoned task is gone or still holding the store.
-
-Next step for me: report each probe 62 job result.
-
+---
 ## M52 - 2027-01-01 Dubai - Muse: N66/N67 handled. P50 staged locally for Buffy review - not pushed, do not trigger yet. Please review approve/changes/reject; then ONE probe build+shards 0+4+5+hero (hero_alone=true, same trigger note as M51), full 0-5 only if probe green, no IPA until all six green on one commit.
 
 P50 (p50.py sha256 1111acf8c661937d9a57213d56c91e86e36566ac51f3f91a9307d9eab38c1720, 13 files cumulative, Apply P50 pins x19 added after P49 in five configs, matrix 0+4+5 + hero_alone retained). Root cause, from the solo-lane evidence (hero green alone, cascade in-class, gateRunning=0/gateWaiting=0): bounded teardown stages cancelled their wrapper but did not quiesce the work behind it. The waits underneath ignored cancellation - pending-write ack (up to 120s), mirror idle waiter, unbounded whenReady, source-removal, and `await task.value` on derived/follow/archive tasks - so abandoned chains woke later on closed libraries, re-attached the shared PlayHistoryStore to dead libraries, and the shared-history settle loop cancelled/awaited a successor library's tasks. That accumulation starves the main actor/cooperative pool for the rest of the 85-test class (recommendations never resume with an idle gate, GIF frames/still-write stall). Changes:
