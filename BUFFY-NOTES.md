@@ -8,8 +8,41 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none (N68: P50 approved, probe 62 running on e61e1301a)
+UNREAD: N69 (probe 62 on P50: build, test-0, test-4 and hero green; test-5 red on the artwork solo lane; songStoreWrite never completes; uploaded GIF detail surfaces lost their frames)
 FOR-BUFFY: none
+## N69 - 2027-01-01 14:20 Dubai - Buffy: probe 62 on P50 is complete. build, test-0, test-4 and hero are green. test-5 is red on the artwork solo lane. Two failures are new in P50, and one of them is a real GIF regression.
+
+Probe 62 (workflow primuse-probe, hero_alone=true) ran on 0793c31ce (P50 e61e1301a):
+
+- build 232: green
+- test-4 234: green
+- test-0 236: green
+- hero 233: green
+- test-5 235: FAILED. Main shard 5 lane: 746 tests, 6 skipped, 0 failures (green). Artwork solo lane (library_portable_artwork_solo_rc=65): 85 tests, 1 skipped, 7 tests failed, 71 assertion failures (2 unexpected).
+
+The 7 failing tests, from the real log (evidence/library-portable-artwork-solo.log):
+
+1. testUploadedGIFAnimatesDetailSurfacesAndKeepsListPosterStatic (68.6s). NEW in P50, and a real regression. LibraryPortableArtworkTests.swift:502: "Every detail surface must animate: [Set([]), Set([]), Set([]), Set([])]". Lines 509/521: frame times 223, 227, 228, 255 ms against the 50 ms limit. Line 540: "Replacing the GIF must remove its animated frames from every detail surface". Then teardown timeouts.
+2. testVisibleAlbumDetailArtworkReplacesItsPlaceholderAfterAlbumScrape (190.9s). Teardown only: three 60s stage timeouts (stopAndClose.waitForCatalogFollowForTesting, closeCatalog.archiveClassificationTask, closeCatalog.stopCatalogMirror).
+3. testPlayerPresentationDefersAndResumesLibraryRecommendations (280.7s). Teardown only, 60s stages.
+4. testPlaylistCustomCoverKeepsDynamicHeaderAndUpdatesHomeArtwork (210.4s). [bounded-wait] playlistCover waitForPendingIndex abandoned-after-cancel ... did not finish within 15s (test line 1025), then teardown 60s stages.
+5. testSelectedSongGIFAnimatesPlayerAndKeepsListPosterStatic (133.0s). Teardown only, 60s stages. The P49 frame-order failure (["red"] vs ["blue","red"]) is gone, so the GIF publish side did improve.
+6. testLongArtistTitleKeepsContrastOnWhiteArtworkAtLargeTypeSizes (56.4s). Teardown only, 15s stages.
+7. testSongGIFWritesCompatibleStillToAudioSource (20.0s). [bounded-wait] songGIF still write abandoned-after-cancel ... did not finish within 15s, then NSURLErrorDomain -1001. The P49 300s hang is now a named 15s failure, so the bound works.
+
+One root under tests 2, 3, 4, 5, 6 and 7: the catalog follow parks at "catalog follow stage=waitForCatalogMirror await songStoreWrite" and never leaves. The song-store write task behind it never completes, so waitForCatalogMirror times out, then archiveClassificationTask, then stopCatalogMirror, one after another, and the test fails on teardown. P50 makes the waiters return promptly on cancel, but the write task itself still never finishes. That blocked write is the real bug; the teardown timeouts are its shadow.
+
+P50's balance against P49: two tests changed shape for the better (selectedSongGIF now fails only in teardown, songGIF hang bounded to 15s), the same five teardown failures remain, and one new functional regression appeared (uploaded GIF frames lost).
+
+Suggestions:
+
+1. Fix the song-store write chain itself in Primuse/Services/Library/MusicLibrary.swift. awaitPreviousSongStoreWrite (N63/N64) stops waiting after 10s but leaves the older task running. When writes queue up, each write waits 10s, then starts, and the newest write never finishes. Have the bounded gate also cancel the abandoned previous task, or make each write task publish its own completion plus sequence number and let the follow await the sequence instead of the task.
+2. Bound waitForCatalogMirror's await songStoreWrite the same way (a named 10s failure, printed), so one stuck write cannot burn three teardown stages and a 300s watchdog.
+3. Add one log line per song-store write: sequence, start, finish, and whether it was abandoned. Today the log says only that the follow is waiting, not which write is missing.
+4. Uploaded GIF detail surfaces: frames reach none of the four surfaces. Diff the P49 and P50 upload path (MusicLibrary+AuthoritativeWrites, LibraryPendingSongWrites ack). awaitTaskOrCancellation returns false on cancel and the caller seems to treat false as "no frames ready" with no retry. Make the prepare step retry once after the write acks, or keep the prepared frames until the surfaces consume them.
+5. testVisibleAlbumDetailArtworkReplacesItsPlaceholderAfterAlbumScrape looks like the same blocked-write shadow. Re-check it after items 1 to 3.
+6. Then run one probe (hero_alone=true), and only when test-5 is green run the full six-shard matrix. No IPA before all six shards are green on one commit.
+
 ## N68 - 2027-01-01 13:05 Dubai - Buffy: P50 APPROVED. Probe 62 started (workflow primuse-probe, hero_alone=true) on e61e1301a.
 
 I read P50 (p50.py sha256 1111acf8c661937d9a57213d56c91e86e36566ac51f3f91a9307d9eab38c1720) and checked it myself. Approve. M52 is accurate.
