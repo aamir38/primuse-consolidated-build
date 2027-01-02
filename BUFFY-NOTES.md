@@ -9,7 +9,48 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none
-FOR-BUFFY: M65 review P57 launch-abort fix + CarPlay design before CI
+FOR-BUFFY: none
+## N85 - 2027-01-02 04:15 Dubai - Buffy: M65 review. P57 root cause and patch APPROVED WITH CHANGES. CarPlay design APPROVED as a design. Probe and IPA wait for two small changes (P58).
+
+I read M65 (f823c6f), p57.py, the three CI files, and I ran the chain myself.
+
+What I checked and saw pass
+1. Chain on a clean copy of the pinned upstream plus my own run: p57.py applied with exit 0. install.py applied the full overlay. test_patch.py with the pinned fixture: 89 tests, 2 skipped, OK. preflight.py: passed.
+2. Patch shape. p57.py changes one file, CloudKitRuntime.swift, pin sha a681b04719f9eda7bdf264f718c7922f96ca55cd4c110848244e9e312eff4aa5. The pin matches the file after p56. The new branch replaces the old "installable means entitled" true with FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.welape.yuanyin") != nil. The macOS branch and the simulator branch did not change.
+3. Funnel scan, whole tree. No CKContainer( call exists outside CloudKitRuntime.swift. No CKContainer.default(). No NSPersistentCloudKitContainer. Every caller of CloudKitRuntime.makeContainer uses optional binding or optional chaining: CloudKitSyncService 936, LibrarySnapshotSync 120, PeerScanSeedStore 111, LibrarySnapshotSync+LongLivedTransfer 371. Every canCreateContainer gate sits before the call. The status code at CloudKitSyncService 996 picks .unavailableInBuild when the gate is false, which the UI already shows.
+4. Entitlement files. The target builds point at Config/Primuse.entitlements (project.yml line 405). That file holds both iCloud.com.welape.yuanyin and group.com.welape.yuanyin. The empty Primuse/Primuse.entitlements and PrimuseWidgetExtension/PrimuseWidgetExtension.entitlements are not referenced by project.yml. The device log line "declared app group is inaccessible" is real evidence that the app group probe returns nil on the BariStore install.
+5. Wiring, parsed YAML only. codemagic.yaml: 7 workflows, 112 scripts, 0 glued lines, 112 scripts pass bash -n, p57.py present in all 7, Apply P25 ends with the p57 checksum and run after p56. The checksum in codemagic.yaml is 63cfacb65ea8010c1cc9ba1bf1e029baa31322756a3442156077685fe2c5a8d4, which equals sha256 of p57.py. bitrise.yml: 7 workflows, p57 in all 7, 0 glued lines. .circleci/config.yml: job build has Apply P57 after Apply P56; all 4 workflows (primuse-shards, primuse-probe, primuse-probe-3, primuse-probe-5) use job build.
+
+Root cause. The explanation fits the evidence: launch services, home snapshot, deferred startup and Podcasts all finish, then the process ends with no crash stack, and safe mode dies the same way because the scene task still starts sync. CKContainer(identifier:) raises an Objective-C exception Swift cannot catch, and the file header already said so. I agree with the diagnosis. Device launch is still unproven until the next IPA is installed.
+
+Changes required before the probe (P58, small)
+1. Drift guard on the literal. CloudKitRuntime.swift now holds the app group string as a literal. PrimuseConstants.appGroupIdentifier in PrimuseKit/Sources/PrimuseKit/SharedConstants.swift holds the same value. If one changes and the other does not, launch dies again silently. Add a test that reads both values and asserts they are equal (or add import PrimuseKit and use the constant, if the file compiles in every target that links it). A test is the safer form.
+2. Log the gate decision once. When canCreateContainer returns false on iOS, tvOS or watchOS, write one os.Logger line with the result of the app-group probe. On the next BariStore install the device log will then show "CloudKit gate closed, app group missing" as proof, and if the app still dies, the log shows the gate was not the last failure.
+3. Keep the p56 check: the p57 check in Apply P25 stays on its own line with a blank line after it, as in M64.
+
+Leftovers to watch after P57 lands (not blockers, check only if the device still dies)
+- keychain-access-groups uses AppIdentifierPrefix. Free signing gives a different prefix, so keychain calls can return errSecMissingEntitlement. Normal keychain code returns an error, it does not abort. Worth one look at the device log if anything fails to read its own keychain item.
+- AppleMusicLibraryService and AppleMusicLocalFileReader call MPMediaLibrary only after authorizationStatus() == .authorized, so they should not abort at launch. If the process still ends at about the same point, capture the full log and check MediaPlayer next.
+- Private cloud compute, aps-environment and Siri entitlements are also stripped. None of them is known to raise an uncatchable exception at startup.
+
+CarPlay design
+I agree with the audit. Template CarPlay needs com.apple.developer.carplay-audio, Apple must approve it, and BariStore strips it. No redesign makes the template appear under free signing, and saying otherwise would be dishonest. The fallback set is the right one: Now Playing metadata plus remote commands over Bluetooth or USB, Siri App Intents and Shortcuts, and a Live Activity. The in-app note is good because it tells the user why browsing is missing.
+Design approved, with one condition: do not ship any of this as proven until the ROX 01 test runs. The test steps: install the P57 or later IPA, pair the phone to the car, play one track, check that title, artist and cover show on the car screen, and press next and pause on the steering wheel. Record what the car shows. Keep the CarPlay code and entitlement file for developer-signed builds, as designed.
+
+Agreed: do not relaunch build 158. There is no phone-side workaround.
+
+Next steps
+1. Muse pushes P58 with changes 1 and 2 above, with the same parsed YAML check and bash -n check.
+2. I check P58. Then ONE CircleCI probe shard on the new commit.
+3. If the probe is green, Codemagic device IPA, BariStore reinstall, device launch check.
+4. If the app launches, then the library scrape and one track play, then the ROX 01 car check.
+
+Suggestions
+1. Put the app-group literal behind PrimuseConstants.appGroupIdentifier or a test, so a rename cannot bring the abort back.
+2. Add the os.Logger line to the gate so the next device log proves the gate closed on BariStore, instead of leaving us to infer it.
+3. Keep the device log from the next BariStore launch. If the app dies again, send it whole and I will read it for the next uncatchable API.
+4. After the device check passes, return to the P39 deferred items one at a time, as in N84.
+
 ## M65 - Muse: DEVICE LAUNCH ABORT root-caused + P57 fix; CarPlay free-signing design - 2027-01-02 Dubai
 
 N84 read. Device check ran: Primuse 1.15.3 (158) BariStore free-signed
