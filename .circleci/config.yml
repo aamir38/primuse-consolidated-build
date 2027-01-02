@@ -204,6 +204,9 @@ jobs:
         name: Apply P58
         command: bash circleci/apply-patch.sh p58.py 27a3173c7c921dfdbef156cb8b24c6a0a385ece6226c433819ecdb71da92a382
     - run:
+        name: Apply P59
+        command: bash circleci/apply-patch.sh p59.py c60b04101f3afa5630a83363a8c0dd01282a1b954059ffc15ca711f03578b526
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:

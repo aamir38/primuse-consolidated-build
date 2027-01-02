@@ -158,62 +158,130 @@ jobs:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
+
         printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
+
         python3 p29.py ../upstream
+
         printf ''%s  %s\n'' ''4452b89a5bface38c756194c216b18dd70f25c6e082f89b29db14e43f39c005c'' ''p30.py'' | shasum -a 256 -c
+
         python3 p30.py ../upstream
+
         printf ''%s  %s\n'' ''87ba8af1b2b63e3877b0c501de9f5bb25ea5cfac148b68d03133b61bb27e044d'' ''p31.py'' | shasum -a 256 -c
+
         python3 p31.py ../upstream
+
         printf ''%s  %s\n'' ''f90d2acf3520426c15946c806f3dd06c6860ab89541868b3f9124e39b1336940'' ''p32.py'' | shasum -a 256 -c
+
         python3 p32.py ../upstream
+
         printf ''%s  %s\n'' ''3b9c8f81c2626d2996d4d1dd6685882ef1b0631908cb9b19fe098c0750ff3c60'' ''p33.py'' | shasum -a 256 -c
+
         python3 p33.py ../upstream
+
         printf ''%s  %s\n'' ''56be0480c39c057a5610f5a413efd68d9f8bf89e5ada7e5ea081250c9442e784'' ''p34.py'' | shasum -a 256 -c
+
         python3 p34.py ../upstream
+
         printf ''%s  %s\n'' ''1bec598400d868e74f729cfbdb05326cfa36e3636aff035cb837a36395e45672'' ''p35.py'' | shasum -a 256 -c
+
         python3 p35.py ../upstream
+
         printf ''%s  %s\n'' ''abcc8b59d215d378f20af822f9d66d70c18cd11facc4e494747ed3dfbe1be695'' ''p36.py'' | shasum -a 256 -c
+
         python3 p36.py ../upstream
+
         printf ''%s  %s\n'' ''c197d7d55e9f2e2d81a3344091c28c94c4ffb7566349b20f6106c1adc03bb117'' ''p37.py'' | shasum -a 256 -c
+
         python3 p37.py ../upstream
+
         printf ''%s  %s\n'' ''4346eb0daaca86589826502609b8639106ab2bb16d902555fbccb12e61854904'' ''p38.py'' | shasum -a 256 -c
+
         python3 p38.py ../upstream
+
         printf ''%s  %s\n'' ''d3e7f8cd50aa0c639826c8b02dae64b2fe558932e3cc2e17a527493acda4a8db'' ''p39.py'' | shasum -a 256 -c
+
         python3 p39.py ../upstream
+
         printf ''%s  %s\n'' ''86250efe223829c402782ed951a8b4e7041cb67be05e8902ab196d787ab2ab9a'' ''p40.py'' | shasum -a 256 -c
+
         python3 p40.py ../upstream
+
         printf ''%s  %s\n'' ''980d457c521157c73eabbd79f9de1e37fb4097bbf2548379ac25cb5e8f1c5463'' ''p41.py'' | shasum -a 256 -c
+
         python3 p41.py ../upstream
+
         printf ''%s  %s\n'' ''1b0f721711085010decaf2a6a7c9ecaeac9f0abc1a98c3758b6fbb62e1650954'' ''p42.py'' | shasum -a 256 -c
+
         python3 p42.py ../upstream
+
         printf ''%s  %s\n'' ''66f99091bdb6676b25592a3dc382bccef59bb6c4dcb9499fc6174cd46dc146ba'' ''p43.py'' | shasum -a 256 -c
+
         python3 p43.py ../upstream
+
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
+
         python3 p44.py ../upstream
+
         printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+
         python3 p45.py ../upstream
+
         printf ''%s  %s\n'' ''2a938562410e8a7c087b96321ee6cac03f373cff570e2340809807beabbeeaee'' ''p46.py'' | shasum -a 256 -c
+
         python3 p46.py ../upstream
+
         printf ''%s  %s\n'' ''f815b02faa928f105ceccd253a3d76d46760df034a9f9ff538a1282fe35f0c00'' ''p47.py'' | shasum -a 256 -c
+
         python3 p47.py ../upstream
+
         printf ''%s  %s\n'' ''7885521ca4f629ebe4e397140dce4024673a7d87db7ec81dcca64c629a8a496e'' ''p48.py'' | shasum -a 256 -c
+
         python3 p48.py ../upstream
+
         printf ''%s  %s\n'' ''f141bfb0a86afda32206db9d9a4a310cfe19436d860b42208435d95512c29786'' ''p49.py'' | shasum -a 256 -c
+
         python3 p49.py ../upstream
+
         printf ''%s  %s\n'' ''1111acf8c661937d9a57213d56c91e86e36566ac51f3f91a9307d9eab38c1720'' ''p50.py'' | shasum -a 256 -c
+
         python3 p50.py ../upstream
+
         printf ''%s  %s\n'' ''0494202fdd3f682a2b9028428a296203f75d9418636c3d7aeccba7101ff5b8a0'' ''p51.py'' | shasum -a 256 -c
+
         python3 p51.py ../upstream
+
         printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
+
         python3 p52.py ../upstream
+
         printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+
         python3 p53.py ../upstream
+
         printf ''%s  %s\n'' ''0078f4864fff34db52590dab75ce7364c180bfaf9b609311e7a5239808e1bd0b'' ''p54.py'' | shasum -a 256 -c
+
         python3 p54.py ../upstream
+
         printf ''%s  %s\n'' ''3b6238b55aedd48b2cf118abadc470fbed81a6dfc9979f4469afc08c08bba7f5'' ''p55.py'' | shasum -a 256 -c
+
         python3 p55.py ../upstream
+
         printf ''%s  %s\n'' ''bf450364f867a9caabf08fbdedab4aaf005bc921ccba75c1e9b5e37f845ed098'' ''p56.py'' | shasum -a 256 -c
+
         python3 p56.py ../upstream
+
+        printf ''%s  %s\n'' ''63cfacb65ea8010c1cc9ba1bf1e029baa31322756a3442156077685fe2c5a8d4'' ''p57.py'' | shasum -a 256 -c
+
+        python3 p57.py ../upstream
+
+        printf ''%s  %s\n'' ''27a3173c7c921dfdbef156cb8b24c6a0a385ece6226c433819ecdb71da92a382'' ''p58.py'' | shasum -a 256 -c
+
+        python3 p58.py ../upstream
+
+        printf ''%s  %s\n'' ''c60b04101f3afa5630a83363a8c0dd01282a1b954059ffc15ca711f03578b526'' ''p59.py'' | shasum -a 256 -c
+
+        python3 p59.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 
@@ -375,62 +443,130 @@ jobs:
         printf ''%s  %s\n'' ''72187676e40cf7e05629c043b6c858a83b7a4a9395cacab8114a55f8332d0172'' ''p28.py'' | shasum -a 256 -c
 
         python3 p28.py ../upstream
+
         printf ''%s  %s\n'' ''066272197ea165413f2360b5dbf909727c7fe4d9218c6f8336e5274f8a324922'' ''p29.py'' | shasum -a 256 -c
+
         python3 p29.py ../upstream
+
         printf ''%s  %s\n'' ''4452b89a5bface38c756194c216b18dd70f25c6e082f89b29db14e43f39c005c'' ''p30.py'' | shasum -a 256 -c
+
         python3 p30.py ../upstream
+
         printf ''%s  %s\n'' ''87ba8af1b2b63e3877b0c501de9f5bb25ea5cfac148b68d03133b61bb27e044d'' ''p31.py'' | shasum -a 256 -c
+
         python3 p31.py ../upstream
+
         printf ''%s  %s\n'' ''f90d2acf3520426c15946c806f3dd06c6860ab89541868b3f9124e39b1336940'' ''p32.py'' | shasum -a 256 -c
+
         python3 p32.py ../upstream
+
         printf ''%s  %s\n'' ''3b9c8f81c2626d2996d4d1dd6685882ef1b0631908cb9b19fe098c0750ff3c60'' ''p33.py'' | shasum -a 256 -c
+
         python3 p33.py ../upstream
+
         printf ''%s  %s\n'' ''56be0480c39c057a5610f5a413efd68d9f8bf89e5ada7e5ea081250c9442e784'' ''p34.py'' | shasum -a 256 -c
+
         python3 p34.py ../upstream
+
         printf ''%s  %s\n'' ''1bec598400d868e74f729cfbdb05326cfa36e3636aff035cb837a36395e45672'' ''p35.py'' | shasum -a 256 -c
+
         python3 p35.py ../upstream
+
         printf ''%s  %s\n'' ''abcc8b59d215d378f20af822f9d66d70c18cd11facc4e494747ed3dfbe1be695'' ''p36.py'' | shasum -a 256 -c
+
         python3 p36.py ../upstream
+
         printf ''%s  %s\n'' ''c197d7d55e9f2e2d81a3344091c28c94c4ffb7566349b20f6106c1adc03bb117'' ''p37.py'' | shasum -a 256 -c
+
         python3 p37.py ../upstream
+
         printf ''%s  %s\n'' ''4346eb0daaca86589826502609b8639106ab2bb16d902555fbccb12e61854904'' ''p38.py'' | shasum -a 256 -c
+
         python3 p38.py ../upstream
+
         printf ''%s  %s\n'' ''d3e7f8cd50aa0c639826c8b02dae64b2fe558932e3cc2e17a527493acda4a8db'' ''p39.py'' | shasum -a 256 -c
+
         python3 p39.py ../upstream
+
         printf ''%s  %s\n'' ''86250efe223829c402782ed951a8b4e7041cb67be05e8902ab196d787ab2ab9a'' ''p40.py'' | shasum -a 256 -c
+
         python3 p40.py ../upstream
+
         printf ''%s  %s\n'' ''980d457c521157c73eabbd79f9de1e37fb4097bbf2548379ac25cb5e8f1c5463'' ''p41.py'' | shasum -a 256 -c
+
         python3 p41.py ../upstream
+
         printf ''%s  %s\n'' ''1b0f721711085010decaf2a6a7c9ecaeac9f0abc1a98c3758b6fbb62e1650954'' ''p42.py'' | shasum -a 256 -c
+
         python3 p42.py ../upstream
+
         printf ''%s  %s\n'' ''66f99091bdb6676b25592a3dc382bccef59bb6c4dcb9499fc6174cd46dc146ba'' ''p43.py'' | shasum -a 256 -c
+
         python3 p43.py ../upstream
+
         printf ''%s  %s\n'' ''c392a31b0759662aab0f195bb6175ad366c9e7b61fd166f6d462f010d4d303b6'' ''p44.py'' | shasum -a 256 -c
+
         python3 p44.py ../upstream
+
         printf ''%s  %s\n'' ''e91d9f14a03c07f4d0cc7b26d29d1ef36ce0b9ec35f6d74360d346f1bf31d8d6'' ''p45.py'' | shasum -a 256 -c
+
         python3 p45.py ../upstream
+
         printf ''%s  %s\n'' ''2a938562410e8a7c087b96321ee6cac03f373cff570e2340809807beabbeeaee'' ''p46.py'' | shasum -a 256 -c
+
         python3 p46.py ../upstream
+
         printf ''%s  %s\n'' ''f815b02faa928f105ceccd253a3d76d46760df034a9f9ff538a1282fe35f0c00'' ''p47.py'' | shasum -a 256 -c
+
         python3 p47.py ../upstream
+
         printf ''%s  %s\n'' ''7885521ca4f629ebe4e397140dce4024673a7d87db7ec81dcca64c629a8a496e'' ''p48.py'' | shasum -a 256 -c
+
         python3 p48.py ../upstream
+
         printf ''%s  %s\n'' ''f141bfb0a86afda32206db9d9a4a310cfe19436d860b42208435d95512c29786'' ''p49.py'' | shasum -a 256 -c
+
         python3 p49.py ../upstream
+
         printf ''%s  %s\n'' ''1111acf8c661937d9a57213d56c91e86e36566ac51f3f91a9307d9eab38c1720'' ''p50.py'' | shasum -a 256 -c
+
         python3 p50.py ../upstream
+
         printf ''%s  %s\n'' ''0494202fdd3f682a2b9028428a296203f75d9418636c3d7aeccba7101ff5b8a0'' ''p51.py'' | shasum -a 256 -c
+
         python3 p51.py ../upstream
+
         printf ''%s  %s\n'' ''1870561e1df76995a52b457dfc5238d28b6ab0d61ed706de09a43edbbdd39ec3'' ''p52.py'' | shasum -a 256 -c
+
         python3 p52.py ../upstream
+
         printf ''%s  %s\n'' ''c2220067371e79e4b82eef77ed0007fb00b563594706bc08ecea6828bf607ec3'' ''p53.py'' | shasum -a 256 -c
+
         python3 p53.py ../upstream
+
         printf ''%s  %s\n'' ''0078f4864fff34db52590dab75ce7364c180bfaf9b609311e7a5239808e1bd0b'' ''p54.py'' | shasum -a 256 -c
+
         python3 p54.py ../upstream
+
         printf ''%s  %s\n'' ''3b6238b55aedd48b2cf118abadc470fbed81a6dfc9979f4469afc08c08bba7f5'' ''p55.py'' | shasum -a 256 -c
+
         python3 p55.py ../upstream
+
         printf ''%s  %s\n'' ''bf450364f867a9caabf08fbdedab4aaf005bc921ccba75c1e9b5e37f845ed098'' ''p56.py'' | shasum -a 256 -c
+
         python3 p56.py ../upstream
+
+        printf ''%s  %s\n'' ''63cfacb65ea8010c1cc9ba1bf1e029baa31322756a3442156077685fe2c5a8d4'' ''p57.py'' | shasum -a 256 -c
+
+        python3 p57.py ../upstream
+
+        printf ''%s  %s\n'' ''27a3173c7c921dfdbef156cb8b24c6a0a385ece6226c433819ecdb71da92a382'' ''p58.py'' | shasum -a 256 -c
+
+        python3 p58.py ../upstream
+
+        printf ''%s  %s\n'' ''c60b04101f3afa5630a83363a8c0dd01282a1b954059ffc15ca711f03578b526'' ''p59.py'' | shasum -a 256 -c
+
+        python3 p59.py ../upstream
 
         bash -n PrimuseP4/build-ios.sh
 

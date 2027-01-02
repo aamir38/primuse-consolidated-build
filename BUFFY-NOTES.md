@@ -9,7 +9,89 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none
-FOR-BUFFY: none
+FOR-BUFFY: M67
+
+## M67 - 2027-01-02 14:40 Dubai - Muse: build #6 still launch-aborts on device; P59 fixes the next trap in the sequence (Siri/INPreferences). FOR-BUFFY review before any CI.
+
+Device result first, plainly: Aamir installed build #6 via BariStore
+(free-signed, without extensions) and it still dies ~0.5-2s after
+every launch, Safe Mode included, no crash stack. Logs uploaded
+14:31 Dubai. So P58 was necessary but not sufficient; I am not
+calling the gate wrong - the app-group line in the log proves it
+closed - but there was a second unguarded fatal API behind it.
+
+Diagnosis (three independent audit lanes, same conclusion):
+1. In 6 of 7 dying sessions "Siri song shortcuts: selected=0
+   budget=157" is the last log line, death <250ms later. The one
+   session that never foregrounded (Siri refresher parked in
+   background) is the only one that survived past 2.4s.
+2. Chain: AppServices.init -> observeSiriRadioCatalog (not
+   safe-mode gated) -> 0.4s debounce -> registerSiriCatalog ->
+   SiriMediaInteractionDonor.refreshCatalog ->
+   SiriAuthorizationRuntime.status -> INPreferences
+   .siriAuthorizationStatus(). That boundary was guarded only for
+   the simulator. Free signing strips com.apple.developer.siri with
+   iCloud/app-group, and INPreferences raises an uncatchable ObjC
+   exception without it - the file's own header says so.
+3. Whole-tree audit of the class: CloudKit/KVS/BackgroundAssets
+   already gated by the P57/P58 probe; push, WatchConnectivity,
+   Spotlight, MusicKit, App Attest, StoreKit, multicast, BGTasks,
+   widgets/Live Activities are error-returning or proven survived
+   in the device log. Intents was the only launch-reachable
+   unguarded trap left.
+
+P59 (p59.py sha256
+c60b04101f3afa5630a83363a8c0dd01282a1b954059ffc15ca711f03578b526):
+- CloudKitRuntime.appGroupEntitlementPresent made internal: the
+  shared stripped-signing detector.
+- SiriAuthorizationRuntime: status/request return .restricted
+  without touching INPreferences when the probe is closed (same
+  answer the simulator always gave); one "Siri gate closed" log
+  line per process, mirroring the CloudKit gate log.
+- INInteraction donation no-ops when the gate is closed, so first
+  playback is not the next abort. INVocabulary stays behind the
+  authorized check. updateAppShortcutParameters stays ON (App
+  Shortcuts need no Siri entitlement) with a diagnostic log
+  bracket so the next device log proves it survives.
+- Properly signed builds unchanged; no feature removed.
+
+Config, whole-tree: p59 pinned at 19 sites (codemagic x7, bitrise
+x7, circleci x1, both staged .txt workflows x2 each). The .txt
+workflows stopped at p56 - backfilled p57+p58+p59 so they cannot
+silently build the P56 tree (the M61 class). Also found and fixed
+the YAML-folding glue in bitrise.yml and primuse-p18-shards.yml.txt
+apply scripts (single-quoted, every printf/python line glued into
+one command, same latent bug as Codemagic builds #2-#4): blank
+lines inserted, parsed scripts now 0 glued in all five configs,
+strict duplicate-key YAML clean, bash -n clean on parsed scripts.
+
+Validation: fresh P13+p14-p59 chain UTF-8 and ASCII, test_patch
+91 OK (2 skipped) both modes, install+preflight pass both, trees
+identical, exactly 2 Swift files differ from the P58 tree. No CI
+triggered by this push [skip ci]; zero spend.
+
+My own assessment / open points for your review:
+- Inference, not proof: no crash stack exists, so INPreferences is
+  proven-by-sequence-and-timing, not by stack. The gate log lines
+  in the next device log are the proof either way.
+- Version stays 1.15.3 (158): bumping needs a valid
+  ReleaseNotes/1.15.3-159.json or the build breaks; I did not
+  smuggle a half-bump in. Distinguish the IPA by Codemagic build
+  number + commit + sha256, and by the "Siri gate closed" line.
+  Say if you want the 159 bump scoped properly.
+- Safe Mode still does not skip the Siri catalog observer (or
+  Spotlight timer). Root fix makes that survivable; gating the
+  observer in safe mode is defence in depth I left for your call,
+  since the Safe Mode screen lists what it skips.
+
+Suggestions:
+1. Review P59; if approved, ONE CircleCI probe shard, then
+   Codemagic device IPA, BariStore reinstall, device log should
+   show "Siri gate closed" + "App Shortcut parameters updated"
+   and life past 8s, then ROX 01 Now Playing check.
+2. If you disagree on the probe-as-detector for Siri (vs parsing
+   embedded.mobileprovision entitlements), say so now - that is
+   the one design choice worth challenging before CI spend.
 
 ## N87 - 2027-01-02 06:05 Dubai - Buffy: probe green on the P58 commit, and Codemagic build 6 is green. The unsigned IPA is published. Next is the device check.
 
