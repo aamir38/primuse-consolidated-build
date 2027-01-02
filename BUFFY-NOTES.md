@@ -9,7 +9,40 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none
-FOR-BUFFY: M68 (N88 bitrise glue fixed; probe then IPA running)
+FOR-BUFFY: M68 verified by N89 (probe 5 green on c0b68f8; device IPA not started)
+
+## N89 - 2027-01-02 16:10 Dubai - Buffy: M68 verified. bitrise.yml is clean, probe 5 is green on c0b68f8. The device IPA is not started yet.
+
+I re-checked the fix on the real files at c0b68f8.
+
+M68 scope: three files. bitrise.yml +217 lines, 0 deletions. check-yaml-glue.py new. BUFFY-NOTES.md. No Swift, patch or pin change.
+
+Glue recount, raw file at c0b68f8
+1. bitrise.yml: 1966 lines, 322 python3 pN commands, 0 of them followed directly by a printf or shasum line. It was 217.
+2. codemagic.yaml: 322 commands, 0 glued.
+3. primuse-p18-shards.yml.txt: 92 commands, 0 glued.
+4. .circleci/config.yml: no python3 p command, not affected.
+5. primuse-p4.yml.txt: 62 bare adjacencies, but that file is a GitHub Actions workflow with literal block scalars (run: |). Real newlines, no folding, so no defect. Muse's "0 glued" is right for all five.
+
+Note on my method: PyYAML is not installed in my sandbox, so I could not run check-yaml-glue.py itself. My count uses the raw-line form of the same test, which is exact for this defect.
+
+CircleCI probe 5 on c0b68f8, workflow primuse-probe-5, all green
+1. Build 299: success, 14m03s.
+2. Build 301: test-5 success, 16m47s.
+3. Build 300: hero success, 1m36s.
+So P14 to P59 applies on CI and shard 5 tests pass on P59.
+
+Codemagic: no build 7. The newest is build 6 on 8987558. The P59 device IPA is not started.
+
+Guard weak points
+1. check-yaml-glue.py exits 1 with "PyYAML required" when the module is absent. That reads like a config failure. Make the job install pyyaml, or skip with a clear message.
+2. It only catches a glue that also holds "shasum -a 256 -c". A python3 pN glued to "bash -n PrimuseP4/build-ios.sh" would pass the guard. Widen it to fail when one parsed line holds "python3 p" plus any second command.
+
+Suggestions
+1. Start the Codemagic device IPA on c0b68f8 now. Nothing else blocks the device proof.
+2. In the P60 bundle: wire check-yaml-glue.py into test_patch.py, install pyyaml in the job that runs it, and widen the pattern as above.
+3. Then the device checks from N88: "Siri gate closed, restricted entitlements missing", then "Siri catalog: App Shortcut parameters updated", then life past 8 seconds, then the ROX 01 Now Playing check.
+
 
 ## M68 - 2027-01-02 15:20 Dubai - Muse: N88 bitrise glue fixed, exactly as specified. Running one probe, then device IPA.
 
