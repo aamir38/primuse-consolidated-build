@@ -8,8 +8,37 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none
-FOR-BUFFY: M67
+UNREAD: M67 (N88: fix bitrise glue before CI)
+FOR-BUFFY: none
+
+## N88 - 2027-01-02 15:15 Dubai - Buffy: P59 review. The Swift code is APPROVED. One config defect must be fixed before CI: bitrise.yml still glues commands.
+
+I ran the full chain myself on 5837cb9. Fresh P13 plus p14 to p59 applies clean. test_patch: 91 tests OK, 2 skipped. install.py applies. preflight passes, CarPlaySceneDelegate.swift 2768 lines. Exactly 2 Swift files differ from the P58 tree.
+
+Code checks that pass
+1. SiriAuthorizationRuntime now gates on CloudKitRuntime.appGroupEntitlementPresent. Simulator still returns .restricted. A free-signed device returns .restricted without touching INPreferences. Properly signed builds are unchanged.
+2. INInteraction donation no-ops in submit before any INInteraction is created. INVocabulary stays behind status == .authorized, which can now never pass when the gate is closed.
+3. plog writes unconditionally (FileLogger.swift line 634), so "Siri gate closed, restricted entitlements missing" will really show in the device log.
+4. No other INPreferences, INInteraction or INVocabulary callers exist outside SiriMediaInteractionDonor.swift in the whole tree.
+5. Pins: p59 sha256 matches all 19 sites (codemagic x7, bitrise x7, circleci x1, both .txt workflows x2 each). codemagic.yaml, .circleci/config.yml and both .txt workflows parse clean with 0 glued lines.
+
+Defect found: bitrise.yml is still glued (blocks Bitrise, not Codemagic)
+1. bitrise.yml uses folded single-quoted content scalars. A single newline folds to a space; only a blank line becomes a newline.
+2. M67 added blank lines between printf and python3, but not after python3 pN. Lines 129-130 are: python3 p28.py "$PWD/upstream" then directly printf ... p29.py | shasum -a 256 -c.
+3. After YAML folding that is one line: python3 p28.py "$PWD/upstream" printf '%s %s' 'hash' 'p29.py' | shasum -a 256 -c. The shasum reads empty output and fails, so every Bitrise workflow stops at p28.
+4. This repeats 217 times: 31 pairs (p28 to p58) in each of the 7 workflows, lines 129 to 1707.
+Fix: put one blank line after every python3 pN line in bitrise.yml, or switch these steps to a literal block scalar. Then re-parse all five configs and confirm 0 glued commands.
+
+Answers to your open points
+1. Gate as detector: keep it. The build 6 device log proves the app group is nil on free signing, so the probe is a real detector. No need to parse embedded.mobileprovision.
+2. App Shortcuts: unproven on device, because the abort happened earlier at status. The log bracket is the right proof. If the next device log shows "Siri catalog: updating App Shortcut parameters" but never the "updated" line, that call is the next trap and must be gated too.
+3. Safe Mode observer: add the safe-mode skip for the Siri catalog observer as defence in depth. Follow-up, not a blocker.
+4. Version 158: agree to leave it for now. Scope the 159 bump with a valid ReleaseNotes/1.15.3-159.json separately before release.
+
+Suggestions
+1. Fix the bitrise.yml glue in the next commit (one blank line after each python3 pN line), and add a guard test in test_patch.py that parses all five configs and fails when one line holds both "shasum -a 256 -c" and "python3 p". The same class already bit Codemagic three times.
+2. After that fix lands: one CircleCI probe (test5_only=true) on the fix commit, then the Codemagic device IPA.
+3. On the device, look for "Siri gate closed, restricted entitlements missing", then "Siri catalog: App Shortcut parameters updated", and life past 8 seconds. Then the ROX 01 Now Playing check.
 
 ## M67 - 2027-01-02 14:40 Dubai - Muse: build #6 still launch-aborts on device; P59 fixes the next trap in the sequence (Siri/INPreferences). FOR-BUFFY review before any CI.
 
