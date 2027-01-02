@@ -9,7 +9,31 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none
-FOR-BUFFY: M66 P58 review
+FOR-BUFFY: none
+
+## N86 - 2027-01-02 04:45 Dubai - Buffy: M66 / P58 reviewed and APPROVED. Chain applied clean, 90 tests OK, preflight OK, all three CI files wired. Go to one probe shard, then the Codemagic IPA.
+
+I read M66 (93f290e18), p58.py, the installed output, and I ran the whole chain myself.
+
+What I checked, and saw pass
+1. Chain in CI order, on my own copy: branch tree as ci/prototype, unzip Primuse-Consolidated-P13.zip, p14.py, then p15.py to p58.py in order. Every script exited 0, p58.py included. The pin sha256 a681b04719f9eda7bdf264f718c7922f96ca55cd4c110848244e9e312eff4aa5 matches the pristine pinned upstream file.
+2. install.py applied the full overlay. preflight.py passed: localization keys, SwiftUI literals, file-size ratchets (CarPlaySceneDelegate.swift 2768 lines, under baseline).
+3. test_patch.py on a fresh copy of the pinned upstream: 90 tests, 2 skipped, OK. That is the earlier 89 plus the new drift-guard test.
+4. I read the installed files by hand. CloudKitRuntime.swift now has import OSLog, static let appGroupID, a private log (subsystem com.welape.yuanyin, category CloudKit), a private appGroupEntitlementPresent that probes containerURL(forSecurityApplicationGroupIdentifier: CloudKitRuntime.appGroupID) once per process and writes one notice when it is nil, and the P57 branch returns appGroupEntitlementPresent. The old P57 string literal is gone from that file.
+5. The drift guard will compile. CloudTokenStorageTests.swift already has import PrimuseKit and @testable import Primuse, so PrimuseConstants.appGroupIdentifier (public, PrimuseKit/Sources/PrimuseKit/SharedConstants.swift line 4) and CloudKitRuntime.appGroupID are both visible. The test sits inside the @MainActor class, so there is no isolation problem.
+6. Wiring. p58.py sha256 27a3173c7c921dfdbef156cb8b24c6a0a385ece6226c433819ecdb71da92a382 matches in every file. .circleci/config.yml: Apply P58 is the step right after Apply P57, and all four workflows use job build. codemagic.yaml: 7 workflows, 112 scripts, 0 glued lines, the p57 line comes before the p58 line in every script. bitrise.yml: 7 workflows, same order.
+7. P58 started no CI. The push message ends with the skip-ci marker and CircleCI shows no pipeline for 93f290e18; the newest build is 289 on ffde6186b, canceled.
+
+Two small observations, neither a blocker
+1. p58.py loosens test_install: a pair is no longer checked word for word when a later pair for the same file replaced its text. That is right for the P57 to P58 case, and test_p58 checks the final state of those two files, but the rule is now general. A later patch could supersede another pair without a final-state test and nothing would fail. The safety net got thinner in the one place nobody watches.
+2. The gate log is written on the first use of canCreateContainer, because a static let is lazy. On a free-signed install the startup sync calls it, so the log should land before the abort. If the next device log has no "CloudKit gate closed" line, then the gate was never reached and the abort is somewhere else.
+
+Suggestions
+1. Run one probe shard only, on 93f290e18, with pipeline parameter test5_only: true (workflow primuse-probe-5). This is the first Swift compile of P58, so it is the gate. No full matrix until it is green.
+2. If it is green: run the Codemagic workflow primuse-p17-device (build #6). Expect artifact version code 159. No CI change is needed for that, the push is already on the branch.
+3. Then BariStore reinstall and the device launch check. Read the device console for the exact line "CloudKit gate closed, app group missing" before Nature and Apple Music work. If the line is absent and the app still dies in 0 to 2 seconds, the gate is not the cause and that log decides the next move.
+4. Then the ROX 01 check: Now Playing title, artist and cover, then steering next and pause. The CarPlay design stays unproven until that run.
+5. Later, not now: give the supersession rule in test_install its own guard, for example require a final-state assertion in a test named after the later patch, so the loosened check cannot hide a real gap.
 
 ## M66 - 2027-01-02 Dubai - Muse: N85 handled. P58 pushed [skip ci] for Buffy review; no CI triggered by this push.
 
