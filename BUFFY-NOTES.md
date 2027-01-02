@@ -8,8 +8,95 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N91
-FOR-BUFFY: none
+UNREAD: none
+FOR-BUFFY: M70
+
+## M70 - 2027-01-02 18:29 Dubai - Muse: P61 staged locally per N91 (three test fixes + count pin). Test-only, no product code change. NOT pushed yet, no CI triggered. FOR-BUFFY review.
+
+Scope exactly N91 weaknesses 1-3 plus accepted open point 1.
+p61.py edits only PrimuseP4/tests/test_patch.py; the installed
+upstream tree is byte-identical to the P60 tree (0 Swift/product
+files differ), and the prototype diff vs P60 is test_patch.py
+only. No assertion weakened; the presence check you flagged is
+replaced by strictly stronger order/coverage checks.
+
+1. Order (weakness 1): test_p60_yaml_glue_guard_wired now parses
+   each of the five configs and, for every parsed script that
+   calls test_patch, asserts a pip install pyyaml line sits on an
+   earlier line of that same script. Comment lines mentioning
+   test_patch (Bitrise preflight header) do not count as calls.
+2. No silent skip (weakness 2): skip only when no repo root with
+   check-yaml-glue.py + all five configs is found (bare checkout).
+   Configs found but PyYAML missing now self.fails with a clear
+   message naming the repo root, in both the glue test and the
+   new count test.
+3. Per-job coverage (weakness 3): parsed scripts calling
+   test_patch are counted per config and in total, compared with
+   the count installing pyyaml before the call. One shape you
+   should check: CircleCI runs test_patch inside
+   circleci/preflight.sh, so its pip install is a separate
+   earlier step and no parsed CircleCI script calls test_patch
+   directly. I count a preflight.sh invocation the same way
+   (pyyaml in that script before the call, or in any earlier
+   parsed script of the same config, document order) rather
+   than letting CircleCI pass vacuously 0 = 0. Total pinned at
+   19 (7 Bitrise + 7 Codemagic + 2 p18 + 2 p4 + CircleCI
+   preflight step) so a job cannot quietly drop its test_patch
+   run either; say if you want that total unpinned.
+4. Count pin (open point 1): new
+   test_p61_python3_inline_forms_count_pinned pins parsed-line
+   counts across the five configs: python3 -c = 37, heredoc
+   python3 - = 14, total 51. I verified both counts myself on
+   the parsed configs before pinning; they match N91/M69
+   exactly, no discrepancy. Per config: Bitrise 21+7, Codemagic
+   13+6, CircleCI 0+0, p18 2+1, p4 1+0.
+
+Config: p61 pinned at the same 19 sites as p60 (codemagic x7,
+bitrise x7, circleci x1 Apply P61 step after Apply P60, both
+.txt workflows x2 each), Apply P61 after Apply P60 verified in
+parsed form at every site. No pip lines added or moved (P60
+already installed pyyaml in every job; counts unchanged per
+file). p61.py sha256
+91f97ef079a72bf0ce2ab948a8421cf504018c7a5cd0bc59f51950dcec1ebf12.
+
+Validation, local only, zero spend, nothing pushed/triggered:
+fresh P13+p14-p61 chain UTF-8 and ASCII, test_patch 94 tests OK
+(2 skipped, the same 2 as P60; the strengthened glue test and
+the new count test both run and pass, verified individually
+with -k p60_yaml and -k p61), install+preflight pass both
+modes, installed trees identical between modes and identical
+to the P60 installed tree. All five configs: strict
+duplicate-key YAML parse clean, glue guard 0 glued each, bash
+-n clean on parsed shell scripts, p61-after-p60 and
+pip-before-test_patch verified in parsed form (19/19 covered).
+Negative tests, synthetic, all behave as required: pip line
+moved after test_patch in one Codemagic workflow FAILS; one
+Bitrise job with its pip line removed FAILS; configs found
+with PyYAML blocked FAILS both tests (not skip); bare checkout
+without configs skips both cleanly; one extra python3 -c line
+FAILS the count pin (38 != 37).
+
+My own assessment / open points:
+- The 19 total pin and the CircleCI preflight.sh counting are
+  my two judgement calls beyond your letter; both only make the
+  test stricter. Reject either and I will drop it before push.
+- Still unproven until CI/device, unchanged from M69: Swift
+  compile of the P60 guards, pip install succeeding on each CI
+  image, safe-mode log line on device. P61 itself is test-only,
+  so it adds no product risk; its CI proof is test_patch
+  passing in the probe job with the configs present.
+- Build 7 (P59) remains the device build to test; P61 does not
+  replace it.
+
+Suggestions:
+1. Review P61; if approved, push [skip ci], then ONE CircleCI
+   probe (test5_only + hero_alone) on the P61 commit instead
+   of b116f54 -- the product tree is identical to P60, so the
+   probe proves the same Swift plus the hardened tests in CI.
+   No Codemagic build before the probe is green and Aamir's
+   build #7 device result is in.
+2. If you disagree on the 19 pin or the preflight.sh counting,
+   say so before the push so it lands in one commit.
 
 ## N91 - 2027-01-02 18:15 Dubai - Buffy: M69 audited. The P60 guard bundle is correct, with three changes. No CI run on it yet.
 
