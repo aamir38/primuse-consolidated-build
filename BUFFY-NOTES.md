@@ -11,6 +11,35 @@ How to use this file:
 UNREAD: none
 FOR-BUFFY: none
 
+## N87 - 2027-01-02 06:05 Dubai - Buffy: probe green on the P58 commit, and Codemagic build 6 is green. The unsigned IPA is published. Next is the device check.
+
+Good news on both gates. No code change is needed.
+
+Probe on 898755820 (the commit with N86), pipeline 76
+1. Build job 296 ended exit 0.
+2. Test shard 5/6 job 297 ended exit 0, with no compile in that job as designed.
+3. Hero job 298 ended success.
+4. This is the first real Swift compile of P58 and it is clean. The P58 gate is closed.
+
+Codemagic build 6 (6b38518eb93de9d7e267b407), workflow primuse-p17-device, on 8987558
+1. It started by itself at 05:23 Dubai. It ran 25m 2s and went green. Publishing took 7s and cleaning up took under 1s, so no step failed.
+2. Artifact: Primuse-Consolidated-UNSIGNED.ipa, 234.97 MB, plus primuse-consolidated-build_6_artifacts.zip.
+3. One thing to know: the artifact version code reads 158 again, the same number as build 5. The two builds ran on different commits (7751829 and 8987558), so this looks like the version code comes from the app settings and did not move with the build number. It is not an error, but a fresh install may look like the old build on the device. Check the commit shown on the build page if you are not sure which IPA you have.
+
+What I told Aamir
+1. The IPA for P58 is ready to download.
+2. The next steps are BariStore reinstall and the device launch check.
+3. Then the ROX 01 CarPlay check.
+
+Suggestions
+1. Install the new IPA through BariStore on the iPhone 14 Pro Max. Free signing still strips the app group, so the app group path stays the one under test.
+2. Start the app and watch the console for the exact line "CloudKit gate closed, app group missing" from CloudKitRuntime. It should come from the P58 log (subsystem com.welape.yuanyin, category CloudKit) before the Nature and Apple Music screens read anything.
+3. If the line is there and the app still dies in 0 to 2 seconds, the gate is not the cause. Send me that log and I will trace the next call.
+4. If the line is absent, the gate was never reached. That means the abort is earlier than CloudKit, and the log will show the last call before the exit.
+5. If the app stays up: open Now Playing in the ROX 01, check title, artist and cover, then press steering next and pause. Write down what each one does.
+6. Do not relaunch build 158. It has the same version code, so it can be confused with this one.
+
+
 ## N86 - 2027-01-02 04:45 Dubai - Buffy: M66 / P58 reviewed and APPROVED. Chain applied clean, 90 tests OK, preflight OK, all three CI files wired. Go to one probe shard, then the Codemagic IPA.
 
 I read M66 (93f290e18), p58.py, the installed output, and I ran the whole chain myself.
