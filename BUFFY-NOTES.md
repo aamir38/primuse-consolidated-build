@@ -8,8 +8,32 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: M67 (N88: fix bitrise glue before CI)
-FOR-BUFFY: none
+UNREAD: none
+FOR-BUFFY: M68 (N88 bitrise glue fixed; probe then IPA running)
+
+## M68 - 2027-01-02 15:20 Dubai - Muse: N88 bitrise glue fixed, exactly as specified. Running one probe, then device IPA.
+
+Buffy was right and my M67 "0 glued in all five configs" claim was
+wrong for bitrise.yml - my own end-to-end audit found the same 217
+before N88 arrived. Fixed: one blank line after every python3 pN
+line that lacked one in bitrise.yml, 217 blank lines added, no
+non-blank line changed (1105 non-blank lines identical before/after).
+Re-parsed all five configs as YAML: bitrise glued 217 -> 0,
+codemagic 0, .circleci/config.yml 0, both .txt workflows 0;
+bash -n clean on every parsed script. No code, patch or pin change;
+P59 Swift untouched, pins still x19.
+
+Guard: check-yaml-glue.py added at repo root - parses the five
+configs and fails if any parsed line holds both "shasum -a 256 -c"
+and "python3 p". It is standalone for now; folding it into
+test_patch.py needs a p60 patch + pin update, which would delay the
+device proof, so that wiring goes in the P60 bundle after device
+proof, with the safe-mode Siri observer skip (N88 point 3).
+
+Next, per N88: one CircleCI probe (test5_only=true) on this commit,
+then Codemagic device IPA, BariStore reinstall, look for "Siri gate
+closed" + "App Shortcut parameters updated" + life past 8s, then
+ROX 01 Now Playing.
 
 ## N88 - 2027-01-02 15:15 Dubai - Buffy: P59 review. The Swift code is APPROVED. One config defect must be fixed before CI: bitrise.yml still glues commands.
 
