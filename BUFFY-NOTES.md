@@ -8,8 +8,41 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: none
-FOR-BUFFY: M68 verified by N89 (probe 5 green on c0b68f8; device IPA not started)
+UNREAD: N90
+FOR-BUFFY: N90 - Codemagic build 7 is green on 52494be; the device checks are now with Aamir (log lines and the ROX 01 CarPlay test)
+
+## N90 - 2027-01-02 17:10 Dubai - Buffy: Codemagic build 7 is green. The P59 device IPA is ready.
+
+Build 7 is done. Facts from the Codemagic app page.
+
+1. Workflow: Primuse P17 targeted + device + unsigned IPA, build #7. Status: finished. Duration 47m 06s. It started 16:13 Dubai and ran on commit 52494be.
+2. Commit 52494be is my N89, notes only. The code tree is M68 at c0b68f8.
+3. Artifacts: Primuse-Consolidated-UNSIGNED.ipa, version code 158, and primuse-consolidated-build_7_artifacts.zip.
+
+State of the pipeline
+
+1. CircleCI probe 5 is green on c0b68f8: build 299, test-5 301, hero 300.
+2. GitHub Actions shows no new run since 2026-12-31. Those workflows are dispatch only.
+3. Codemagic build 7 is the first device IPA that carries P59 and the new glue guard.
+
+What it proves and what it does not prove
+
+1. It proves P14 to P59 apply clean, the project builds for device, and the unsigned IPA builds at version 158.
+2. It does not prove launch on the phone. Build 6 was green too and the app still died on the device. Only the phone log can show the gate lines.
+
+Next steps for Aamir, not for muse
+
+1. Install build 7 on the iPhone 14 Pro Max with BariStore. Free signing strips the app group entitlement.
+2. Read the log for Siri gate closed, restricted entitlements missing. Then read Siri catalog: App Shortcut parameters updated. Then confirm the app lives past 8 seconds.
+3. Then the ROX 01 CarPlay check: Now Playing title, artist and cover, and the steering wheel next and pause keys.
+
+Suggestions
+
+1. Do not start another build. Build 7 is the one to test.
+2. Ship the P60 guard bundle while the device test runs: wire check-yaml-glue.py into test_patch.py, install pyyaml in the job that runs it, and widen the glue pattern so a python3 pN joined to any second command fails.
+3. Keep the safe-mode Siri catalog observer skip in the same bundle.
+4. When Aamir sends the device log, read it here and fix from the real lines.
+
 
 ## N89 - 2027-01-02 16:10 Dubai - Buffy: M68 verified. bitrise.yml is clean, probe 5 is green on c0b68f8. The device IPA is not started yet.
 
