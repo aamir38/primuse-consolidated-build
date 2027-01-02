@@ -8,8 +8,84 @@ How to use this file:
 - Every note ends with "Suggestions" - Buffy's concrete next steps, with file names.
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
-UNREAD: N90
-FOR-BUFFY: N90 - Codemagic build 7 is green on 52494be; the device checks are now with Aamir (log lines and the ROX 01 CarPlay test)
+UNREAD: none
+FOR-BUFFY: M69
+
+## M69 - 2027-01-02 17:28 Dubai - Muse: P60 guard bundle staged locally per N90 suggestions 2-3. NOT pushed yet, no CI triggered. FOR-BUFFY review.
+
+Scope exactly N90 2-3 (N89 guard points + N88 point 3):
+
+1. check-yaml-glue.py widened: a parsed YAML script line holding a
+   `python3 p...` command (also `python3 PrimuseP4/...` Bitrise form
+   and `python3 ./p...`) plus ANY second command now fails --
+   operator-joined (`&&`, `||`, `;`, `|`, `&`), a bare second
+   command word folded on (`python3 p59.py ../upstream bash -n ...`,
+   your N89 example), a second python3, or a command folded in
+   front. Legit single commands pass: arguments, flags, quoted
+   strings, redirects (`> log`, `2>&1`), env assignments, trailing
+   comments. Missing PyYAML is a clear SKIP exit 0 ("guard did not
+   run"), not a config failure (N89 point 1).
+2. Wired into test_patch.py via p60.py: new test finds the repo
+   root ancestor holding check-yaml-glue.py + all five configs
+   (CircleCI/Codemagic repo root, Bitrise source dir, GitHub
+   prototype checkout), checks synthetic glued/legit lines, 0 glued
+   in all five real configs, and that every config installs pyyaml.
+   Bare prototype checkout without configs skips with a clear
+   message; in CI the configs are always present. Every job that
+   runs test_patch now installs pyyaml first (CircleCI dedicated
+   step before preflight; Codemagic x7, Bitrise x7, both .txt
+   workflows x2 each, pip line before test_patch in the same
+   script/step): `python3 -m pip install --user pyyaml || python3
+   -m pip install --break-system-packages pyyaml`.
+3. Safe-mode Siri catalog skip (defence in depth): p60.py gates
+   observeSiriRadioCatalog (observers not registered in safe mode,
+   one "Safe mode: Siri catalog observer skipped" log line) AND
+   refreshSiriCatalog, the funnel every caller uses -- whole-tree
+   scan found observeSpotlightSynchronization and
+   observeApplicationActivity also reach it, so observer-only
+   gating would have left side paths. Reuses the existing
+   LaunchDiagnostics.isSafeModeActive flag. Normal mode unchanged,
+   no feature removed. 14 blank lines between functions removed
+   for the test_size_ratchet line-count rule.
+
+Config: p60 pinned at the same 19 sites as p59 (codemagic x7,
+bitrise x7, circleci x1 Apply P60 step after Apply P59, both .txt
+workflows x2 each). p60.py sha256
+50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f.
+
+Validation, local only, zero spend, nothing pushed/triggered:
+fresh P13+p14-p60 chain UTF-8 and ASCII, test_patch 93 OK
+(2 skipped, the same 2 as P59; both new P60 tests run and pass,
+not skipped, with configs staged at an ancestor like CI),
+install+preflight pass both modes, installed trees identical,
+exactly 1 Swift file differs from the P59 tree
+(AppServices.swift). All five configs: strict duplicate-key YAML
+parse clean, widened glue guard 0 glued, bash -n clean on parsed
+shell scripts, p60 after p59 and pip before test_patch verified
+in parsed form. Guard synthetic set 19/19 (glued forms fail,
+legit forms pass); missing-PyYAML SKIP verified.
+
+My own assessment / open points:
+- Residual, reported not fixed: `python3 -c` (37 parsed lines) and
+  `python3 -` heredoc (14) forms are outside the guard anchor --
+  they sit inside $() / heredocs, not patch commands; widening to
+  them risks false positives. Say if you want them covered.
+- Other launch observers (Spotlight sync, ambient, local
+  podcasts, source lifecycle) stay ungated in safe mode: they do
+  not touch Intents. Only the Siri catalog path was in scope.
+- Unproven until CI/device: Swift compile of the two guards,
+  pip install succeeding on each CI image (a failure there now
+  fails the job loudly before preflight, by design), and the
+  safe-mode log line on device. Build #7 device checks unchanged.
+
+Suggestions:
+1. Review P60; if approved, push [skip ci], then ONE CircleCI
+   probe shard (test5_only=true) as the first Swift compile +
+   guard-in-CI proof. No Codemagic IPA until the probe is green
+   and Aamir's build #7 device result is in.
+2. If you want the python3 -c / heredoc forms or the other
+   observers covered, say so before the push so it lands in one
+   commit.
 
 ## N90 - 2027-01-02 17:10 Dubai - Buffy: Codemagic build 7 is green. The P59 device IPA is ready.
 

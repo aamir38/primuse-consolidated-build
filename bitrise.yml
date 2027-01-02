@@ -252,6 +252,10 @@ workflows:
 
             python3 p59.py "$PWD/upstream"
 
+            printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+            python3 p60.py "$PWD/upstream"
+
             bash -n PrimuseP4/build-ios.sh
 
             '
@@ -267,6 +271,8 @@ workflows:
             # Pre-install order (Codemagic lesson): test_patch BEFORE install.py overlay;
 
             # do not re-run test_patch after install (setUp SHA checks original files).
+
+            python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
 
             python3 PrimuseP4/tests/test_patch.py upstream
 
@@ -531,6 +537,10 @@ workflows:
 
             python3 p59.py "$PWD/upstream"
 
+            printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+            python3 p60.py "$PWD/upstream"
+
             bash -n PrimuseP4/build-ios.sh
 
             '
@@ -546,6 +556,8 @@ workflows:
             # Pre-install order (Codemagic lesson): test_patch BEFORE install.py overlay;
 
             # do not re-run test_patch after install (setUp SHA checks original files).
+
+            python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
 
             python3 PrimuseP4/tests/test_patch.py upstream
 
@@ -810,6 +822,10 @@ workflows:
 
             python3 p59.py "$PWD/upstream"
 
+            printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+            python3 p60.py "$PWD/upstream"
+
             bash -n PrimuseP4/build-ios.sh
 
             '
@@ -825,6 +841,8 @@ workflows:
             # Pre-install order (Codemagic lesson): test_patch BEFORE install.py overlay;
 
             # do not re-run test_patch after install (setUp SHA checks original files).
+
+            python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
 
             python3 PrimuseP4/tests/test_patch.py upstream
 
@@ -1089,6 +1107,10 @@ workflows:
 
             python3 p59.py "$PWD/upstream"
 
+            printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+            python3 p60.py "$PWD/upstream"
+
             bash -n PrimuseP4/build-ios.sh
 
             '
@@ -1104,6 +1126,8 @@ workflows:
             # Pre-install order (Codemagic lesson): test_patch BEFORE install.py overlay;
 
             # do not re-run test_patch after install (setUp SHA checks original files).
+
+            python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
 
             python3 PrimuseP4/tests/test_patch.py upstream
 
@@ -1368,6 +1392,10 @@ workflows:
 
             python3 p59.py "$PWD/upstream"
 
+            printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+            python3 p60.py "$PWD/upstream"
+
             bash -n PrimuseP4/build-ios.sh
 
             '
@@ -1383,6 +1411,8 @@ workflows:
             # Pre-install order (Codemagic lesson): test_patch BEFORE install.py overlay;
 
             # do not re-run test_patch after install (setUp SHA checks original files).
+
+            python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
 
             python3 PrimuseP4/tests/test_patch.py upstream
 
@@ -1647,6 +1677,10 @@ workflows:
 
             python3 p59.py "$PWD/upstream"
 
+            printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+            python3 p60.py "$PWD/upstream"
+
             bash -n PrimuseP4/build-ios.sh
 
             '
@@ -1662,6 +1696,8 @@ workflows:
             # Pre-install order (Codemagic lesson): test_patch BEFORE install.py overlay;
 
             # do not re-run test_patch after install (setUp SHA checks original files).
+
+            python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
 
             python3 PrimuseP4/tests/test_patch.py upstream
 
@@ -1926,6 +1962,10 @@ workflows:
 
             python3 p59.py "$PWD/upstream"
 
+            printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+            python3 p60.py "$PWD/upstream"
+
             bash -n PrimuseP4/build-ios.sh
 
             '
@@ -1941,6 +1981,8 @@ workflows:
             # Pre-install order (Codemagic lesson): test_patch BEFORE install.py overlay;
 
             # do not re-run test_patch after install (setUp SHA checks original files).
+
+            python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
 
             python3 PrimuseP4/tests/test_patch.py upstream
 

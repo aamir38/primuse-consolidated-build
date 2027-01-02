@@ -207,6 +207,12 @@ jobs:
         name: Apply P59
         command: bash circleci/apply-patch.sh p59.py c60b04101f3afa5630a83363a8c0dd01282a1b954059ffc15ca711f03578b526
     - run:
+        name: Apply P60
+        command: bash circleci/apply-patch.sh p60.py 50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f
+    - run:
+        name: Install PyYAML for YAML glue guard in test_patch
+        command: python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
+    - run:
         name: Run source preflight
         command: mkdir -p evidence && bash -x circleci/preflight.sh 2>&1 | tee evidence/preflight.log
     - run:

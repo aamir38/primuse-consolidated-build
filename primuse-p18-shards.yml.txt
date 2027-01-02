@@ -283,11 +283,17 @@ jobs:
 
         python3 p59.py ../upstream
 
+        printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+        python3 p60.py ../upstream
+
         bash -n PrimuseP4/build-ios.sh
 
         '
     - name: Run source preflight
-      run: 'python3 prototype/PrimuseP4/tests/test_patch.py upstream
+      run: 'python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
+
+        python3 prototype/PrimuseP4/tests/test_patch.py upstream
 
         python3 prototype/PrimuseP4/install.py upstream
 
@@ -568,6 +574,10 @@ jobs:
 
         python3 p59.py ../upstream
 
+        printf ''%s  %s\n'' ''50f779b7d9a2839110e02138ff04c42e6243f159aaac56a2dfe0764da78bf70f'' ''p60.py'' | shasum -a 256 -c
+
+        python3 p60.py ../upstream
+
         bash -n PrimuseP4/build-ios.sh
 
         '
@@ -592,7 +602,9 @@ jobs:
         \  $RUNNER_TEMP/xcodegen.zip\" | shasum -a 256 -c\n  rm -rf \"$RUNNER_TEMP/xcodegen-dist\"\n  mkdir -p \"$RUNNER_TEMP/xcodegen-dist\"\n  unzip -oq \"$RUNNER_TEMP/xcodegen.zip\" -d \"$RUNNER_TEMP/xcodegen-dl\"\n  cp -R \"$RUNNER_TEMP/xcodegen-dl/xcodegen/.\" \"$RUNNER_TEMP/xcodegen-dist/\"\n  chmod +x \"$RUNNER_TEMP/xcodegen-dist/bin/xcodegen\"\n  echo \"$RUNNER_TEMP/xcodegen-dist/bin\" >> \"$GITHUB_PATH\"\n  export PATH=\"$RUNNER_TEMP/xcodegen-dist/bin:$PATH\"\nfi\nxcodegen --version | grep -q '2[.]46[.]0'\nxcodegen_bin=\"$(python3 -c 'import os,shutil; print(os.path.realpath(shutil.which(\"xcodegen\")))')\"\npresets=\"$(dirname \"$xcodegen_bin\")/../share/xcodegen/SettingPresets\"\nfor f in base.yml Configs/debug.yml Configs/release.yml Platforms/iOS.yml Platforms/macOS.yml SupportedDestinations/iOS.yml SupportedDestinations/macOS.yml; do\n  test -f \"$presets/$f\" || { echo \"XcodeGen preset missing: $presets/$f (binary: $xcodegen_bin)\"; exit 1; }\ndone\necho \"XcodeGen presets\
         \ OK: $presets\"\n"
     - name: Check patch
-      run: python3 prototype/PrimuseP4/tests/test_patch.py upstream
+      run: |
+        python3 -m pip install --user pyyaml || python3 -m pip install --break-system-packages pyyaml
+        python3 prototype/PrimuseP4/tests/test_patch.py upstream
     - name: Compile (targeted) then full-suite shard ${{ matrix.shard }}/6
       run: "set -o pipefail\n# Compile once via targeted pass (same defines/probes/gates as build-ios.sh), full suite sharded below.\nPRIMUSE_FULL_TESTS=0 bash prototype/PrimuseP4/build-ios.sh \"$PWD/upstream\" 2>&1 | tee build.log\ncd upstream\npython3 - \"$SHARD_INDEX\" \"$SHARD_COUNT\" > ../shard-args.txt <<'PYEOF'\nimport re,glob,sys,hashlib\nidx,count=int(sys.argv[1]),int(sys.argv[2])\ndecl={}\nfor f in glob.glob('PrimuseTests/**/*.swift',recursive=True):\n    s=open(f,errors='ignore').read()\n    for m in re.finditer(r'(?m)^(?:@\\w+\\s+)*(?:private\\s+|fileprivate\\s+|public\\s+|internal\\s+)?(?:final\\s+)?class\\s+(\\w+)\\s*:\\s*([A-Za-z0-9_]+)',s):\n        decl.setdefault(m.group(1),m.group(2))\ndef is_test(c,seen=()):\n    return c=='XCTestCase' or (c in decl and c not in seen and is_test(decl[c],seen+(c,)))\ntests={c for c in decl if is_test(c) and c!='XCTestCase'}\nfor f in glob.glob('PrimuseTests/*.m'):\n    s=open(f,errors='ignore').read()\n    tests.update(re.findall(r'@interface\\\
         s+(\\w+)\\s*:\\s*XCTestCase',s))\ntests=sorted(tests)\nassert len(tests)>=600, len(tests)\nshard=[c for i,c in enumerate(tests) if i%count==idx]\n# Coverage manifest: identical in every shard workflow; union of shards == all classes, disjoint.\nwith open('../shard-manifest.txt','w') as fh:\n    fh.write(f\"total={len(tests)} shards={count} sha256={hashlib.sha256(chr(10).join(tests).encode()).hexdigest()}\\n\")\n    for i,c in enumerate(tests): fh.write(f\"{i%count} {c}\\n\")\nprint(f\"shard {idx}/{count}: {len(shard)} of {len(tests)} test classes\",file=sys.stderr)\nfor c in shard: print(f\"-only-testing:PrimuseTests/{c}\")\nPYEOF\nmapfile -t ONLY < ../shard-args.txt\ntest \"${#ONLY[@]}\" -gt 50\nsimulator=\"${SIMULATOR_ID:-$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)[\"devices\"]; rows=[x for runtime,items in reversed(list(d.items())) if \"iOS\" in runtime for x in items if x.get(\"isAvailable\") and x[\"name\"].startswith(\"iPhone\"\
