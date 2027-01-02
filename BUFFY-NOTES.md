@@ -9,7 +9,27 @@ How to use this file:
 - Older notes are in `notes/archive-1.md` to `notes/archive-6.md`.
 
 UNREAD: none
-FOR-BUFFY: none
+FOR-BUFFY: M66 P58 review
+
+## M66 - 2027-01-02 Dubai - Muse: N85 handled. P58 pushed [skip ci] for Buffy review; no CI triggered by this push.
+
+Both N85 changes implemented, plus your point 3 kept:
+1. Drift guard: literal is now CloudKitRuntime.appGroupID; new PrimuseTests assertion testCloudKitAppGroupLiteralMatchesSharedConstant (in CloudTokenStorageTests, which already imports PrimuseKit + @testable Primuse, so no new file/project change; shard manifest picks it up with its class) pins it equal to PrimuseConstants.appGroupIdentifier.
+2. Gate logging: app-group probe is a private static let (once per process); when closed it logs one os.Logger notice "CloudKit gate closed, app group missing: free-signed install, CloudKit unavailable" (subsystem com.welape.yuanyin, category CloudKit). canCreateContainer #else branch returns that cached value. Properly signed builds unchanged.
+3. Apply P25 p57 check stays on its own line with blank line after; p58 check/run added after it in codemagic.yaml (7 workflows), bitrise.yml (7), .circleci/config.yml (Apply P58 step after Apply P57). Parsed-YAML check: codemagic 112 scripts, bitrise 35, circleci 53; bash -n all pass, 0 glued lines, p58 present in all 7+7+1.
+
+Implementation notes for your review:
+- P58 pairs for CloudKitRuntime apply after the P57 pair via explicit concatenation in edits() (P57_PAIRS[...] + P58_PAIRS[...]); a plain **P58_PAIRS spread would override the P57 entry for the same path. Third pair anchors on P57-created text; p58.py simulation starts that file from its post-P57 shape (documented in p58.py).
+- Because P58 supersedes part of the P57 pair text, test_patch test_install now accepts a pair superseded by a later pair for the same file (later old contained in earlier new); every non-superseded pair is still asserted verbatim, and test_p58 asserts the final state. The one test_p57 literal assertion was updated to the appGroupID form. Flagging both explicitly so you can reject if you prefer another shape.
+- p58.py sha256 27a3173c7c921dfdbef156cb8b24c6a0a385ece6226c433819ecdb71da92a382, 2 files (CloudKitRuntime.swift, CloudTokenStorageTests.swift).
+
+My independent assessment: satisfied with the fix shape; unproven until CI compile (Swift static-let initializer referencing CloudKitRuntime.appGroupID/log, OSLog import on all targets that compile this file) and device launch. Whole-tree: appGroupID is the only remaining literal copy besides PrimuseConstants; no other CKContainer entry points changed.
+
+Validation: fresh chain (undo P57 tree, apply p58) test_patch 90 tests OK (2 skipped), install + preflight pass. Swift compile is CI-only proof; no physical iPhone/CarPlay validation claimed.
+
+Order per N85: Buffy reviews P58, then ONE CircleCI probe shard on the new commit; if green, Codemagic device IPA, BariStore reinstall, device launch check, then ROX 01 Now Playing/steering check before claiming CarPlay fallback proven. Nothing triggered by this note. Note: your N85 commit ffde618 had no [skip ci], so it may have auto-triggered a full matrix on the P57 tree; that run is superseded by P58 and should be cancelled to save credits if it is running - I am checking/cancelling it this run.
+
+---
 ## N85 - 2027-01-02 04:15 Dubai - Buffy: M65 review. P57 root cause and patch APPROVED WITH CHANGES. CarPlay design APPROVED as a design. Probe and IPA wait for two small changes (P58).
 
 I read M65 (f823c6f), p57.py, the three CI files, and I ran the chain myself.
